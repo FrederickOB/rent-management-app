@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import { todayIn } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
@@ -62,35 +63,35 @@ export function StatementsView({
   return (
     <>
       {canDraft && owners.length > 0 ? <DraftForm owners={owners} /> : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Statements" description="Newest month first." />
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {owners.length > 1 ? (
-              <SelectField
-                label="Owner"
-                value={ownerId}
-                options={[
-                  { value: '', label: 'Every owner' },
-                  ...owners.map((o) => ({ value: o.id, label: o.name })),
-                ]}
-                onChange={(event) => setOwnerId(event.target.value)}
-              />
-            ) : null}
+        <FilterBar label="Filter statements">
+          {owners.length > 1 ? (
             <SelectField
-              label="Status"
-              value={status}
+              label="Owner"
+              value={ownerId}
               options={[
-                { value: '', label: 'Drafts and issued' },
-                { value: 'draft', label: 'Drafts' },
-                { value: 'issued', label: 'Issued' },
+                { value: '', label: 'Every owner' },
+                ...owners.map((o) => ({ value: o.id, label: o.name })),
               ]}
-              onChange={(event) => {
-                const v = event.target.value;
-                setStatus(v === 'draft' || v === 'issued' ? v : '');
-              }}
+              onChange={(event) => setOwnerId(event.target.value)}
             />
-          </div>
+          ) : null}
+          <SelectField
+            label="Status"
+            value={status}
+            options={[
+              { value: '', label: 'Drafts and issued' },
+              { value: 'draft', label: 'Drafts' },
+              { value: 'issued', label: 'Issued' },
+            ]}
+            onChange={(event) => {
+              const v = event.target.value;
+              setStatus(v === 'draft' || v === 'issued' ? v : '');
+            }}
+          />
+        </FilterBar>
+        <CardBody>
           {state.status === 'loading' ? <Loading what="the statements" /> : null}
           {state.status === 'error' ? (
             <LoadFailed message={state.problem.message} onRetry={reload} />

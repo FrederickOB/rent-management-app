@@ -9,6 +9,7 @@ import { CancelLink } from '@/components/cancel-link';
 import { FileField } from '@/components/file-field';
 import { LeasePicker } from '@/components/lease-picker';
 import { secondaryLink } from '@/components/link-styles';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -192,7 +193,12 @@ export function TransferForm({
 
   const needsOwner = !lease && draft.receivedInto === 'owner_account';
   return (
-    <form onSubmit={submit} noValidate aria-label="Record a transfer" className="space-y-6">
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label="Record a transfer"
+      className="max-w-3xl space-y-6"
+    >
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       <Card>
         <CardHeader
@@ -339,12 +345,12 @@ export function TransferForm({
       {tried && !working && !problem && (!parsed.input || proofError) ? (
         <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
+      <FormActions>
         <Button type="submit" pending={working}>
           Record the transfer
         </Button>
         <CancelLink href={lease ? `/leases/${lease.id}` : '/payments'} disabled={working} />
-      </div>
+      </FormActions>
     </form>
   );
 }

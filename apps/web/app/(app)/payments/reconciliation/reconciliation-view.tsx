@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { CheckboxField } from '@/components/ui/field';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import { toProblem } from '@/lib/errors';
 import { formatTime } from '@/lib/format';
@@ -48,8 +49,8 @@ export function ReconciliationView({ canResolve }: { readonly canResolve: boolea
   }, [gate, load]);
 
   return (
-    <Card data-testid="reconciliation">
-      <CardBody>
+    <Card data-testid="reconciliation" className="overflow-hidden">
+      <FilterBar label="Filter reconciliation exceptions">
         <CheckboxField
           label="Show resolved ones too"
           checked={showResolved}
@@ -58,6 +59,8 @@ export function ReconciliationView({ canResolve }: { readonly canResolve: boolea
             setShowResolved(event.target.checked);
           }}
         />
+      </FilterBar>
+      <CardBody>
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null && !problem ? <Loading what="reconciliation exceptions" /> : null}

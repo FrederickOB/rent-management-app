@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
 import { Table, Td, Th } from '@/components/ui/table';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import {
   CASH_RECORD_STATUS_LABELS,
@@ -155,12 +156,12 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
   const { state, reload } = useLoad(load);
   const rows = state.status === 'ready' ? state.data : [];
   return (
-    <Card data-testid="cash-records">
+    <Card data-testid="cash-records" className="overflow-hidden">
       <CardHeader
         title="Cash and cheques recorded"
         description="Nothing posts until a second person approves it. A landlord who works alone confirms it after the waiting time."
       />
-      <CardBody>
+      <FilterBar label="Filter cash records">
         <SelectField
           label="Show"
           value={status}
@@ -169,8 +170,9 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
             ...CASH_RECORD_STATUSES.map((s) => ({ value: s, label: CASH_RECORD_STATUS_LABELS[s] })),
           ]}
           onChange={(event) => setStatus(event.target.value)}
-          className="max-w-sm"
         />
+      </FilterBar>
+      <CardBody>
         {state.status === 'loading' ? <Loading what="cash records" /> : null}
         {state.status === 'error' ? (
           <LoadFailed message={state.problem.message} onRetry={reload} />
@@ -201,7 +203,9 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
                       Recorded {formatTime(row.createdAt, timeZone)}
                     </p>
                   </Td>
-                  <Td className="text-right tabular-nums">{formatMinor(row.amountMinor)}</Td>
+                  <Td className="text-right font-medium tabular-nums">
+                    {formatMinor(row.amountMinor)}
+                  </Td>
                   <Td>
                     {PAYMENT_METHOD_LABELS[row.method]}
                     {row.chequeNumber ? (

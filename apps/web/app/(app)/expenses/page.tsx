@@ -35,14 +35,14 @@ export default async function ExpensesPage({
       <PageHeader
         title="Expenses"
         description="Money spent on the properties: repairs, rates, insurance, utilities and the rest, each with its receipt. A repair’s cost is the sum of its expenses."
+        actions={
+          canRecord ? (
+            <Link href="/expenses/new" className={primaryLink}>
+              Record an expense
+            </Link>
+          ) : undefined
+        }
       />
-      {canRecord ? (
-        <div>
-          <Link href="/expenses/new" className={primaryLink}>
-            Record an expense
-          </Link>
-        </div>
-      ) : null}
       <ExpensesView
         initialJobId={jobId}
         saved={query.saved === '1'}

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { TextField } from '@/components/ui/field';
 import { Table, Td, Th } from '@/components/ui/table';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import { RECEIPT_KIND_LABELS } from '@/lib/billing-format';
 import { openFetchedLink } from '@/lib/browser-files';
@@ -65,22 +66,22 @@ export function ReceiptsView() {
   }
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter receipts">
+        <TextField
+          label="Issued from"
+          type="date"
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+        <TextField
+          label="Issued to"
+          type="date"
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
-          <TextField
-            label="Issued from"
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <TextField
-            label="Issued to"
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </div>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {pdfProblem ? <Alert tone="error">{pdfProblem}</Alert> : null}
         {rows === null && !problem ? <Loading what="receipts" /> : null}
@@ -119,7 +120,9 @@ export function ReceiptsView() {
                         <p className="font-mono text-xs text-muted-foreground">{row.unitCode}</p>
                       ) : null}
                     </Td>
-                    <Td className="text-right tabular-nums">{formatMinor(row.amountMinor)}</Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {formatMinor(row.amountMinor)}
+                    </Td>
                     <Td>
                       {/* BC-06: whether it reached the tenant, and how fast. */}
                       <ReceiptDelivery delivery={row.delivery} compact />

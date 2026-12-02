@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { TextField } from '@/components/ui/field';
 import { Table, Td, Th } from '@/components/ui/table';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import {
   ARREARS_BY,
@@ -71,7 +72,7 @@ export function ArrearsView({
   const linkRecord = (shown: ArrearsBy) => !OPENS_TENANT[shown] || seeTenants;
 
   return (
-    <Card data-testid="arrears">
+    <Card data-testid="arrears" className="overflow-hidden">
       <CardHeader
         title="Overdue invoices by age"
         description={
@@ -80,29 +81,32 @@ export function ArrearsView({
             : 'Days are counted from each line’s due date.'
         }
       />
-      <CardBody>
-        <div className="flex flex-wrap items-end gap-4">
-          <div role="group" aria-label="Group the arrears" className="flex flex-wrap gap-2">
-            {ARREARS_BY.map((option) => (
-              <Button
-                key={option}
-                variant={by === option ? 'primary' : 'secondary'}
-                aria-pressed={by === option}
-                onClick={() => setBy(option)}
-              >
-                {ARREARS_BY_LABELS[option]}
-              </Button>
-            ))}
-          </div>
-          <TextField
-            label="As of"
-            type="date"
-            max={today}
-            value={asOf}
-            onChange={(event) => setAsOf(event.target.value)}
-            className="w-48"
-          />
+      <FilterBar label="Filter arrears">
+        <div
+          role="group"
+          aria-label="Group the arrears"
+          className="flex flex-wrap gap-2 self-end sm:col-span-2 lg:col-span-3"
+        >
+          {ARREARS_BY.map((option) => (
+            <Button
+              key={option}
+              variant={by === option ? 'primary' : 'secondary'}
+              aria-pressed={by === option}
+              onClick={() => setBy(option)}
+            >
+              {ARREARS_BY_LABELS[option]}
+            </Button>
+          ))}
         </div>
+        <TextField
+          label="As of"
+          type="date"
+          max={today}
+          value={asOf}
+          onChange={(event) => setAsOf(event.target.value)}
+        />
+      </FilterBar>
+      <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {data === null && !problem ? <Loading what="arrears" /> : null}
         {data && data.rows.length === 0 ? (

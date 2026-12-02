@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { CheckboxField, SelectField, TextField } from '@/components/ui/field';
 import { Table, Td, Th } from '@/components/ui/table';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import { INVOICE_KIND_LABELS, invoiceStatusLabel, periodLabel } from '@/lib/billing-format';
 import { formatBusinessDate } from '@/lib/business-dates';
@@ -118,52 +119,52 @@ export function InvoicesView({
   const narrowed = filters.leaseId ? 'one lease' : filters.tenantId ? 'one tenant' : null;
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter invoices">
+        <SelectField
+          label="Status"
+          value={filters.status}
+          options={[
+            { value: '', label: 'Any' },
+            ...INVOICE_STATUSES.map((s) => ({ value: s, label: invoiceStatusLabel(s) })),
+          ]}
+          onChange={(event) => set({ status: event.target.value })}
+        />
+        <SelectField
+          label="Property"
+          value={filters.propertyId}
+          options={[{ value: '', label: 'Every property' }, ...properties]}
+          onChange={(event) => set({ propertyId: event.target.value })}
+        />
+        {filterOwners ? (
+          <SelectField
+            label="Owner"
+            value={filters.ownerId}
+            options={[{ value: '', label: 'Every owner' }, ...owners]}
+            onChange={(event) => set({ ownerId: event.target.value })}
+          />
+        ) : null}
+        <TextField
+          label="Due from"
+          type="date"
+          value={filters.dueFrom}
+          onChange={(event) => set({ dueFrom: event.target.value })}
+        />
+        <TextField
+          label="Due to"
+          type="date"
+          value={filters.dueTo}
+          onChange={(event) => set({ dueTo: event.target.value })}
+        />
+        <CheckboxField
+          label="Overdue only"
+          hint="Past the due date with something still to pay."
+          checked={filters.overdue}
+          onChange={(event) => set({ overdue: event.target.checked })}
+          className="self-end"
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SelectField
-            label="Status"
-            value={filters.status}
-            options={[
-              { value: '', label: 'Any' },
-              ...INVOICE_STATUSES.map((s) => ({ value: s, label: invoiceStatusLabel(s) })),
-            ]}
-            onChange={(event) => set({ status: event.target.value })}
-          />
-          <SelectField
-            label="Property"
-            value={filters.propertyId}
-            options={[{ value: '', label: 'Every property' }, ...properties]}
-            onChange={(event) => set({ propertyId: event.target.value })}
-          />
-          {filterOwners ? (
-            <SelectField
-              label="Owner"
-              value={filters.ownerId}
-              options={[{ value: '', label: 'Every owner' }, ...owners]}
-              onChange={(event) => set({ ownerId: event.target.value })}
-            />
-          ) : null}
-          <TextField
-            label="Due from"
-            type="date"
-            value={filters.dueFrom}
-            onChange={(event) => set({ dueFrom: event.target.value })}
-          />
-          <TextField
-            label="Due to"
-            type="date"
-            value={filters.dueTo}
-            onChange={(event) => set({ dueTo: event.target.value })}
-          />
-          <CheckboxField
-            label="Overdue only"
-            hint="Past the due date with something still to pay."
-            checked={filters.overdue}
-            onChange={(event) => set({ overdue: event.target.checked })}
-            className="self-end"
-          />
-        </div>
         {narrowed ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge tone="blue">Showing {narrowed}</Badge>
@@ -223,7 +224,9 @@ export function InvoicesView({
                     </Td>
                     <Td className="whitespace-nowrap">{formatBusinessDate(row.dueDate)}</Td>
                     <Td className="text-right tabular-nums">{formatMinor(row.totalMinor)}</Td>
-                    <Td className="text-right tabular-nums">{formatMinor(row.outstandingMinor)}</Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {formatMinor(row.outstandingMinor)}
+                    </Td>
                     <Td>
                       <InvoiceStatusBadge status={row.status} overdue={row.overdue} />
                       {row.unverifiedRules ? (

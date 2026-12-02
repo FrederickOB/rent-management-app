@@ -27,17 +27,17 @@ export default async function UnmatchedPage() {
   }
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Unmatched receipts"
-          description="Money that arrived without a pay link or a payment reference we could read, and transfers recorded before anyone knew the lease. Suggestions are ranked by the amount, the payer’s phone, the date and earlier payments; a person confirms each match."
-        />
-        {allowed(me, 'payment.record_transfer') ? (
-          <Link href="/payments/transfer" className={secondaryLink}>
-            Record a transfer
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Unmatched receipts"
+        description="Money that arrived without a pay link or a payment reference we could read, and transfers recorded before anyone knew the lease. Suggestions are ranked by the amount, the payer’s phone, the date and earlier payments; a person confirms each match."
+        actions={
+          allowed(me, 'payment.record_transfer') ? (
+            <Link href="/payments/transfer" className={secondaryLink}>
+              Record a transfer
+            </Link>
+          ) : undefined
+        }
+      />
       <UnmatchedView
         can={{
           match: allowed(me, 'payments.match'),

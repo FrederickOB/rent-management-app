@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/field';
+import { FilterBar } from '@/components/templates';
 import { api, keyedApi } from '@/lib/api';
 import { RECEIVING_ACCOUNT_LABELS } from '@/lib/billing-format';
 import { openFetchedLink } from '@/lib/browser-files';
@@ -88,55 +89,55 @@ export function ExpensesView({
   return (
     <>
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Filters" />
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField
-              label="Property"
-              value={filters.propertyId}
-              options={[
-                { value: '', label: 'Every property' },
-                ...properties.map((p) => ({ value: p.id, label: p.label })),
-              ]}
-              onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
-            />
-            <SelectField
-              label="Status"
-              value={filters.status}
-              options={[
-                { value: '', label: 'Any status' },
-                ...(['unpaid', 'paid', 'reversed'] as const).map((s) => ({
-                  value: s,
-                  label: EXPENSE_STATUS_LABELS[s],
-                })),
-              ]}
-              onChange={(event) =>
-                setFilters((f) => ({ ...f, status: expenseStatusOf(event.target.value) ?? '' }))
-              }
-            />
-            <SelectField
-              label="Category"
-              value={filters.category}
-              options={[{ value: '', label: 'Any category' }, ...CATEGORY_OPTIONS]}
-              onChange={(event) =>
-                setFilters((f) => ({ ...f, category: expenseCategoryOf(event.target.value) ?? '' }))
-              }
-            />
-            <TextField
-              label="From"
-              type="date"
-              value={filters.from}
-              onChange={(event) => setFilters((f) => ({ ...f, from: event.target.value }))}
-            />
-            <TextField
-              label="To"
-              type="date"
-              value={filters.to}
-              onChange={(event) => setFilters((f) => ({ ...f, to: event.target.value }))}
-            />
-          </div>
-          {filters.jobId ? (
+        <FilterBar label="Filter expenses" className="border-b-0">
+          <SelectField
+            label="Property"
+            value={filters.propertyId}
+            options={[
+              { value: '', label: 'Every property' },
+              ...properties.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
+          />
+          <SelectField
+            label="Status"
+            value={filters.status}
+            options={[
+              { value: '', label: 'Any status' },
+              ...(['unpaid', 'paid', 'reversed'] as const).map((s) => ({
+                value: s,
+                label: EXPENSE_STATUS_LABELS[s],
+              })),
+            ]}
+            onChange={(event) =>
+              setFilters((f) => ({ ...f, status: expenseStatusOf(event.target.value) ?? '' }))
+            }
+          />
+          <SelectField
+            label="Category"
+            value={filters.category}
+            options={[{ value: '', label: 'Any category' }, ...CATEGORY_OPTIONS]}
+            onChange={(event) =>
+              setFilters((f) => ({ ...f, category: expenseCategoryOf(event.target.value) ?? '' }))
+            }
+          />
+          <TextField
+            label="From"
+            type="date"
+            value={filters.from}
+            onChange={(event) => setFilters((f) => ({ ...f, from: event.target.value }))}
+          />
+          <TextField
+            label="To"
+            type="date"
+            value={filters.to}
+            onChange={(event) => setFilters((f) => ({ ...f, to: event.target.value }))}
+          />
+        </FilterBar>
+        {filters.jobId ? (
+          <CardBody className="border-t border-border">
             <p className="text-sm">
               Showing the expenses of one repair.{' '}
               <button
@@ -147,8 +148,8 @@ export function ExpensesView({
                 Show every expense
               </button>
             </p>
-          ) : null}
-        </CardBody>
+          </CardBody>
+        ) : null}
       </Card>
       <Card>
         <CardHeader

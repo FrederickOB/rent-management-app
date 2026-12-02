@@ -31,24 +31,26 @@ export default async function CashPage({
   const bank = allowed(me, 'cash.bank');
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Cash on hand"
-          description="Cash and cheques count as held once a second person has approved them, and leave the collector’s hands once their banking is approved."
-        />
-        <div className="flex flex-wrap gap-2">
-          {bank ? (
-            <Link href="/cash/banking" className={secondaryLink}>
-              Record banking
-            </Link>
-          ) : null}
-          {record ? (
-            <Link href="/cash/new" className={primaryLink}>
-              Record cash or cheque
-            </Link>
-          ) : null}
-        </div>
-      </div>
+      <PageHeader
+        title="Cash on hand"
+        description="Cash and cheques count as held once a second person has approved them, and leave the collector’s hands once their banking is approved."
+        actions={
+          bank || record ? (
+            <>
+              {bank ? (
+                <Link href="/cash/banking" className={secondaryLink}>
+                  Record banking
+                </Link>
+              ) : null}
+              {record ? (
+                <Link href="/cash/new" className={primaryLink}>
+                  Record cash or cheque
+                </Link>
+              ) : null}
+            </>
+          ) : undefined
+        }
+      />
       <CashView
         saved={typeof query.saved === 'string' ? query.saved : null}
         can={{
