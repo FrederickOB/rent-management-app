@@ -44,7 +44,17 @@ import { canPickPhotos, pickPhotos } from '../../src/photo-picker';
 import { toProblem } from '../../src/problems';
 import type { UploadPart } from '../../src/upload';
 import { useSession } from '../../src/session';
-import { BackLink, Button, colours, ErrorText, Loading, Notice, Small } from '../../src/ui';
+import { colours, fontFamily, fontWeight, radius, space, text as scale } from '../../src/theme';
+import {
+  BackLink,
+  Button,
+  ErrorText,
+  Loading,
+  Notice,
+  OfflineBanner,
+  Small,
+  textStyles,
+} from '../../src/ui';
 import { isPhotoType, MAX_PHOTOS, photoProblem, sizeLabel } from '../../src/upload';
 import { useCachedLoad } from '../../src/use-cached-load';
 import { useReloadOnReturn } from '../../src/use-load';
@@ -279,11 +289,11 @@ function ThreadScreen({ companyId }: { companyId: string }) {
             </View>
           ) : null}
           {view.status === 'ready' && view.offline ? (
-            <Notice testID="offline">
+            <OfflineBanner testID="offline">
               You are offline. These are the messages we last fetched, at{' '}
               {formatTime(view.fetchedAt)}, so there may be newer ones. You can still write: your
               message will show Not sent until you are back online and tap Try again.
-            </Notice>
+            </OfflineBanner>
           ) : null}
           {view.status === 'ready' && view.refreshProblem && view.refreshProblem.status !== 401 ? (
             <Notice testID="refresh-problem">
@@ -345,7 +355,7 @@ function ThreadScreen({ companyId }: { companyId: string }) {
               accessibilityLabel={`Message to ${landlordName ?? 'your landlord'}`}
               testID="message-input"
               placeholder="Write a message"
-              placeholderTextColor={colours.muted}
+              placeholderTextColor={colours.mutedForeground}
               multiline
               maxLength={MESSAGE_BODY_MAX}
               value={draft}
@@ -468,70 +478,85 @@ function PendingBubble({
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colours.page },
+  page: { flex: 1, backgroundColor: colours.background },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingHorizontal: space(4),
+    paddingTop: space(2),
+    paddingBottom: space(2),
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
   },
-  title: { fontSize: 24, fontWeight: '700', color: colours.ink, marginTop: 4 },
+  title: {
+    ...scale.title,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
   scroll: { flex: 1 },
   scrollBody: {
-    padding: 20,
-    gap: 10,
+    paddingHorizontal: space(4),
+    paddingVertical: space(3),
+    gap: space(3),
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
   },
-  stack: { gap: 12 },
-  bubble: { borderRadius: 12, padding: 12, gap: 4, maxWidth: '88%' },
-  own: { alignSelf: 'flex-end', backgroundColor: colours.okFill },
+  stack: { gap: space(3) },
+  bubble: { borderRadius: radius.card, padding: space(3), gap: space(1), maxWidth: '88%' },
+  own: { alignSelf: 'flex-end', backgroundColor: colours.infoSoft },
   theirs: {
     alignSelf: 'flex-start',
-    backgroundColor: colours.surface,
+    backgroundColor: colours.card,
     borderWidth: 1,
-    borderColor: colours.line,
+    borderColor: colours.border,
   },
-  pending: { opacity: 0.9 },
-  from: { fontSize: 13, fontWeight: '700', color: colours.muted },
-  body: { fontSize: 16, lineHeight: 22, color: colours.ink },
-  meta: { fontSize: 12, color: colours.muted },
-  notSent: { fontSize: 14, color: colours.danger },
+  // Not on the server yet: a dashed edge, not a fade, so its words keep their contrast.
+  pending: { borderWidth: 1, borderStyle: 'dashed', borderColor: colours.input },
+  from: {
+    ...scale.caption,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.mutedForeground,
+  },
+  body: textStyles.body,
+  meta: textStyles.caption,
+  notSent: textStyles.problem,
   composer: {
-    borderTopWidth: 1,
-    borderTopColor: colours.line,
-    backgroundColor: colours.surface,
-    padding: 12,
-    gap: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    backgroundColor: colours.card,
+    padding: space(3),
+    gap: space(2),
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
   },
-  chips: { gap: 4 },
+  chips: { gap: space(1) },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: space(2),
     borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderColor: colours.border,
+    borderRadius: radius.control,
+    paddingHorizontal: space(3),
   },
-  chipText: { fontSize: 14, color: colours.ink },
+  chipText: { ...scale.body, fontFamily, color: colours.foreground, flex: 1 },
   input: {
+    ...scale.bodyLarge,
+    fontFamily,
     borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    minHeight: 48,
+    borderColor: colours.input,
+    borderRadius: radius.control,
+    paddingHorizontal: space(3),
+    paddingVertical: space(3),
+    minHeight: space(12),
     maxHeight: 140,
-    color: colours.ink,
-    backgroundColor: colours.surface,
+    color: colours.foreground,
+    backgroundColor: colours.card,
   },
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', gap: space(2) },
   action: { flex: 1 },
 });

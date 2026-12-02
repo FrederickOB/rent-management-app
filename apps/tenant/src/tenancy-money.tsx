@@ -13,6 +13,7 @@ import {
 import { openFetchedUrl } from './open-url';
 import { toProblem, type Problem } from './problems';
 import { useSession } from './session';
+import { space } from './theme';
 import { Button, ErrorText, Fact, Small } from './ui';
 import { useCachedLoad } from './use-cached-load';
 
@@ -100,7 +101,7 @@ export function TenancyMoney({
   const figures = view.data;
   return (
     <View style={styles.money} testID="tenancy-money">
-      <Fact label="Due now" value={dueNowLabel(figures.dueNowMinor)} testID="due-now" />
+      <Fact label="Due now" value={dueNowLabel(figures.dueNowMinor)} testID="due-now" emphasis />
       <Fact
         label="Paid until"
         value={paidUntilLabel(figures.paidUntil, figures.partial)}
@@ -142,12 +143,12 @@ export function TenancyMoney({
 }
 
 /**
- * About the figures' height on a phone: 222 points with Pay, about 187 with nothing due (measured
- * on the e2e stack at 360 and 393 wide, M11 review).
+ * About the figures' height on a phone: 240 points with Pay and a payment reference, about 185
+ * with nothing due (worked out from the M13 styles; M11 measured 222 and 187 on the old ones).
  */
-const FIGURES_HEIGHT = 205;
+const FIGURES_HEIGHT = 230;
 
 const styles = StyleSheet.create({
-  money: { gap: 8, marginTop: 4 },
-  moneyLoading: { marginTop: 4, minHeight: FIGURES_HEIGHT },
+  money: { gap: space(2) },
+  moneyLoading: { minHeight: FIGURES_HEIGHT },
 });
