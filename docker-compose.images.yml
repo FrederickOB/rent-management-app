@@ -1,0 +1,177 @@
+# The four app images (M12 plan 4.3 and section 6) running against the local services, for the
+# end-to-end suites and Lighthouse. Run through scripts/e2e-images.sh, which creates the database,
+# builds the images, starts this file and runs the suites; it is not meant to be started by hand.
+#
+# A Compose project of its own, so it never recreates or stops the services of docker-compose.yml.
+# The api and worker join that project's network for PostgreSQL (`postgres`, which the seed guard
+# accepts as a local database); storage is reached through the host. This project brings its own
+# fake providers and Mailpit (`fake` and `mail`, names the other project does not use): both hold
+# state the suites read, so they are not shared with another stack.
+#
+# Ports on this machine: api 4700, web 4701, links 4702, fake providers 4710, Mailpit 8725 (SMTP
+# 1725). The tenant web build is served on 4091 by the script, outside Compose.
+#
+# Two addresses must be the same for the browser and for the containers, because the API signs or
+# hands out URLs the browser then opens: storage (presigned uploads and downloads) and the fake
+# providers (card checkout). Both use a *.localhost name, which browsers and this machine resolve to
+# loopback, and which the containers resolve to the host (s3.localhost) or the fake (fake.localhost).
+# Every value here is a published development value from .env.example; no secret is involved.
+
+name: rent-images
+
+x-app: &app
+  read_only: true
+  tmpfs:
+    - /tmp:size=512m,mode=1777
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: 'no'
+
+x-server-env: &server-env
+  NODE_ENV: ${E2E_IMAGES_NODE_ENV:-development}
+  DEPLOYMENT: ${E2E_IMAGES_DEPLOYMENT:-local}
+  APP_NAME: Rent Platform
+  # Set by scripts/e2e-images.sh, which refuses any database but its own.
+  DATABASE_URL: ${E2E_IMAGES_DATABASE_URL:?run scripts/e2e-images.sh}
+  E2E_DATABASE_OWNER_URL: ${E2E_IMAGES_DATABASE_OWNER_URL:?run scripts/e2e-images.sh}
+  API_BASE_URL: http://localhost:4700
+  WEB_ORIGIN: http://localhost:4701
+  LINKS_ORIGIN: http://localhost:4702
+  TENANT_WEB_ORIGIN: http://localhost:4091
+  BETTER_AUTH_SECRET: dev-only-better-auth-secret-0000000000000000
+  S3_ENDPOINT: http://s3.localhost:8333
+  S3_REGION: us-east-1
+  S3_ACCESS_KEY_ID: rentdev
+  S3_SECRET_ACCESS_KEY: rentdevsecret
+  S3_BUCKET_FILES: rent-files
+  S3_BUCKET_EVIDENCE: rent-evidence
+  SMTP_URL: smtp://mail:1025
+  MAIL_FROM: Rent Platform <no-reply@rent.local>
+  OPS_ALERT_EMAIL: ops@rent.local
+  FAKE_PROVIDERS_URL: http://fake.localhost:4710
+  LOCAL_KMS_MASTER_KEY: ZGV2LW9ubHkta21zLW1hc3Rlci1rZXktMzJieXRlcyE=
+  BLIND_INDEX_MASTER_KEY: ZGV2LW9ubHktYmxpbmQtaW5kZXgta2V5LTMyYnl0ZSE=
+  MALWARE_SCANNER: fake
+  # As CI's e2e job runs the API: the suites sign in many times from one address, and use the test
+  # controls. The configuration refuses both in production.
+  AUTH_RATE_LIMITS: 'off'
+  E2E_TEST_CONTROLS: 'on'
+
+x-server: &server
+  <<: *app
+  networks: [default, services]
+  # SeaweedFS of docker-compose.yml, published on the host.
+  extra_hosts: ['s3.localhost:host-gateway']
+  depends_on:
+    fake: { condition: service_healthy }
+    mail: { condition: service_healthy }
+
+networks:
+  # docker-compose.yml's network (its project is named rent-platform).
+  services:
+    name: rent-platform_default
+    external: true
+
+services:
+  fake:
+    build:
+      context: .
+      dockerfile: apps/fake-providers/Dockerfile
+    image: rent/fake-providers:e2e
+    environment:
+      PORT: '4710'
+      NODE_ENV: development
+      FAKE_WHATSAPP_WEBHOOK_URL: http://api:4700/webhooks/whatsapp
+      FAKE_SMS_INBOUND_URL: http://api:4700/webhooks/sms/inbound?secret=dev-only-messaging-webhook-secret
+      FAKE_SMS_STATUS_URL: http://api:4700/webhooks/sms/status?secret=dev-only-messaging-webhook-secret
+      FAKE_EMAIL_INBOUND_URL: http://api:4700/webhooks/email/inbound?secret=dev-only-messaging-webhook-secret
+      FAKE_EMAIL_EVENTS_URL: http://api:4700/webhooks/email/events?secret=dev-only-messaging-webhook-secret
+    networks:
+      default:
+        aliases: [fake.localhost]
+    ports:
+      - '127.0.0.1:4710:4710'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:4710/health || exit 1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.32@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+    ports:
+      - '127.0.0.1:1725:1025'
+      - '127.0.0.1:8725:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *server
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: rent/api:e2e
+    environment:
+      <<: *server-env
+    ports:
+      - '127.0.0.1:4700:4700'
+    healthcheck:
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 120s
+
+  worker:
+    <<: *server
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    image: rent/worker:e2e
+    environment:
+      <<: *server-env
+    healthcheck:
+      interval: 5s
+      start_period: 60s
+
+  web:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # The rewrites to the API are fixed at build time; inside this network it is `api`.
+        API_BASE_URL: http://api:4700
+    image: rent/web:e2e
+    environment:
+      API_BASE_URL: http://api:4700
+      PORT: '4701'
+    ports:
+      - '127.0.0.1:4701:4701'
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      interval: 2s
+      retries: 60
+
+  links:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/links/Dockerfile
+    image: rent/links:e2e
+    # The job sheet posts each photo from this server to the API's presigned upload, so it must
+    # reach storage by the name the API signs (SeaweedFS, published on the host).
+    extra_hosts: ['s3.localhost:host-gateway']
+    environment:
+      API_BASE_URL: http://api:4700
+      PORT: '4702'
+    ports:
+      - '127.0.0.1:4702:4702'
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      interval: 2s
+      retries: 60

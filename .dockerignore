@@ -1,0 +1,56 @@
+# What the image builds may read from the repository (M12 plan 4.3). Builds start from the repository
+# root; each Dockerfile then copies only what its app needs. Nothing secret and no `.env` file may
+# reach an image, and neither may anything built or installed on a developer's machine.
+
+# Secrets and local settings: never in an image (CLAUDE.md section 10).
+.env
+.env.*
+**/.env
+**/.env.*
+backups/
+.claude/
+.qodo/
+
+# Installed and built on the host: every image installs and builds its own, for Linux.
+**/node_modules/
+**/.next/
+**/.turbo/
+**/.expo/
+**/web-build/
+**/dist/
+**/coverage/
+**/*.tsbuildinfo
+**/.vite/
+**/.vite-temp/
+**/.vitest/
+**/next-env.d.ts
+apps/tenant/ios/
+apps/tenant/android/
+infra/cdk.out/
+
+# Tests and their output: no image runs a test.
+**/test-results/
+**/playwright-report/
+**/.lighthouseci/
+apps/links/lighthouse/.results/
+**/*.test.ts
+**/*.test.tsx
+**/__tests__/
+apps/*/e2e/
+apps/*/test/
+apps/links/lighthouse/
+packages/*/test/
+load/
+
+# Drizzle's schema snapshots are for `drizzle-kit generate` only; the migrator reads the SQL files
+# and meta/_journal.json.
+packages/db/migrations/meta/*_snapshot.json
+
+# Not part of any app.
+.git/
+.github/
+docs/
+BUILD_PLAYBOOK.md
+CLAUDE.md
+README.md
+**/.DS_Store

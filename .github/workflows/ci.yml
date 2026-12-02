@@ -52,13 +52,16 @@ jobs:
       # GHSA-mrhx-c7xc-m3w5, zod 3.25.76 inside @expo/cli, a build-time CLI that never ships in the
       # app bundle; zod 3 has no fixed release. Drop the ignore when Expo moves to zod 4.
       # The exception covers one zod version through two build-time tools only (M11 review B11).
-      - name: The audit exception still covers only zod 3.25.76 through @expo/cli and chromium-bidi
+      # Also ignored, approved by the founder on 2026-12-01 (M12 plan section 9): GHSA-ghv9-86vm-4v8m,
+      # cross-spawn 7.0.x on Windows only, until its fix is two weeks old. The check below fails
+      # from 2026-12-13 while the exception is still listed.
+      - name: The audit exceptions still hold (zod 3.25.76 through two build tools; cross-spawn until 2026-12-13)
         run: node scripts/ci-check-audit-exception.mjs
       - name: Production dependencies, failing on high and critical
-        run: pnpm audit --prod --audit-level high --ignore GHSA-mrhx-c7xc-m3w5
+        run: pnpm audit --prod --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m
       - name: Every dependency, dev included (advisory)
         continue-on-error: true
-        run: pnpm audit --audit-level high --ignore GHSA-mrhx-c7xc-m3w5
+        run: pnpm audit --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m
 
   unit:
     name: Unit tests
@@ -68,6 +71,26 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm test:unit
+
+  infrastructure:
+    # M12 decision 2 and section 6: the CDK app (infra/, ADR-015). Its tests check both
+    # environments' synthesised templates against what the plan promises and run cdk-nag's AWS
+    # Solutions pack; then a full `cdk synth`, which runs cdk-nag again and must need no AWS access
+    # (this job has no credentials). Also the region latency test page (tools/latency-test).
+    name: Infrastructure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Infrastructure tests (synthesised templates and cdk-nag)
+        run: pnpm --filter @rent/infra test
+      - name: cdk synth with cdk-nag, offline
+        run: pnpm --filter @rent/infra synth
+      - name: What M12b still has to fill in (reported, not failing)
+        run: pnpm --filter @rent/infra placeholders || true
+      - name: Latency test page
+        run: pnpm --filter @rent/latency-test test
 
   integration:
     name: Integration tests
@@ -143,80 +166,43 @@ jobs:
         run: pnpm --filter @rent/server exec vitest run --project integration test/dashboard-speed.int.test.ts test/statement-speed.int.test.ts --silent=false
 
   e2e:
+    # M12 plan 4.3 and section 6: the suites run against the container images, built here from the
+    # Dockerfiles the Images job scans (for this runner's architecture; the Images job builds
+    # Fargate's), not against `pnpm start`. scripts/e2e-images.sh does what this job used to do
+    # step by step: a fresh throwaway database, migrations and the demo seed run from the images,
+    # the images started with the e2e settings (AUTH_RATE_LIMITS=off, E2E_TEST_CONTROLS=on, the
+    # owner URL for the cooling-off control, all refused in production), and the tenant web build
+    # served on 4091. See docker-compose.images.yml for the ports and addresses.
     name: End-to-end tests
     runs-on: ubuntu-24.04
-    # 45 for the specs, and 10 to 15 more for the Lighthouse budgets' 16 runs (M11).
-    timeout-minutes: 70
+    # 45 for the specs, 10 to 15 for the Lighthouse budgets' 16 runs (M11), and about 15 for
+    # building the four images.
+    timeout-minutes: 90
+    env:
+      E2E_IMAGES_REPORTS: ${{ github.workspace }}/test-reports
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: cp .env.example .env
-      # pnpm test:e2e brings the services up again with --no-recreate, so the fake provider keeps
-      # the subaccounts and charges the seed made (it holds them in memory).
-      - name: Start every Compose service, fake-providers included
-        run: docker compose up -d --wait
-      - run: pnpm db:migrate
-      # Before the seed, which renders the demo notices' PDFs with Chromium (M7).
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm db:seed
-      - name: Build web and links
-        run: pnpm exec turbo run build --filter=@rent/web --filter=@rent/links
-      - name: Start api, worker, web and links
-        env:
-          # The web tests sign in many times from one address; Better Auth's per-IP limits
-          # would refuse them. The config refuses this setting in production.
-          AUTH_RATE_LIMITS: 'off'
-          # M10: the API's test controls (an overdue subscription invoice on demand). The
-          # config refuses this setting in production too.
-          E2E_TEST_CONTROLS: 'on'
-          # M11: the cooling-off test control runs as the owner role on the same (throwaway)
-          # database; it refuses any other database.
-          E2E_DATABASE_OWNER_URL: postgres://rent_owner:rent_owner_dev@localhost:54320/rent
-        run: |
-          mkdir -p "$RUNNER_TEMP/e2e-logs"
-          for app in api worker web links; do
-            nohup pnpm --filter "@rent/$app" start >"$RUNNER_TEMP/e2e-logs/$app.log" 2>&1 &
-            echo "$!" >"$RUNNER_TEMP/e2e-logs/$app.pid"
-          done
-      # Exported while the apps start.
-      - name: Export the Expo web build
-        run: pnpm --filter @rent/tenant build
-      - name: Serve the Expo web build on 8081
-        run: |
-          nohup node scripts/serve-spa.mjs apps/tenant/web-build 8081 \
-            >"$RUNNER_TEMP/e2e-logs/tenant-web.log" 2>&1 &
-      - name: Wait for the apps
-        run: |
-          for url in http://localhost:3700/health/ready http://localhost:3701 \
-            http://localhost:3702/health http://localhost:8081; do
-            if ! timeout 120 bash -c "until curl -fsS -o /dev/null $url; do sleep 1; done"; then
-              echo "::error::$url did not answer within 120 seconds"
-              exit 1
-            fi
-          done
-          # The worker has no HTTP port, so check that it is still running.
-          kill -0 "$(cat "$RUNNER_TEMP/e2e-logs/worker.pid")"
-      # What `pnpm test:e2e` does, one app at a time as its --concurrency=1 does, with Playwright's
-      # JSON report per app for the traceability table (M11 plan 4.10). A failing app does not stop
-      # the others (turbo's --continue). The reporters given here replace each config's own.
-      - name: End-to-end tests for web, links and the tenant web build
-        run: |
-          docker compose up -d --wait --no-recreate
-          mkdir -p "$GITHUB_WORKSPACE/test-reports"
-          status=0
-          for app in web links tenant; do
-            PLAYWRIGHT_JSON_OUTPUT_FILE="$GITHUB_WORKSPACE/test-reports/e2e-$app.json" \
-              pnpm --filter "@rent/$app" exec playwright test --reporter=list,html,json || status=1
-          done
-          exit "$status"
+      # The images sign storage and fake-provider URLs for these names, which the browser and the
+      # specs open (docker-compose.images.yml). systemd-resolved answers them too; this makes it so
+      # whatever resolver the runner has.
+      - name: The *.localhost names of the images e2e run resolve to this machine
+        run: echo '127.0.0.1 s3.localhost fake.localhost' | sudo tee -a /etc/hosts
+      - name: Build and start the images, migrate and seed from them, and serve the tenant web build
+        run: bash scripts/e2e-images.sh up
+      # What `pnpm test:e2e` does, one app at a time, with Playwright's JSON report per app for the
+      # traceability table (M11 plan 4.10). A failing app does not stop the others.
+      - name: End-to-end tests for web, links and the tenant web build, against the images
+        run: bash scripts/e2e-images.sh test web links tenant
       # M11 decision 8: Lighthouse budgets for every links page and the tenant web app's screens,
-      # over the 3G profile with a 4x slower CPU, against the stack started above (apps/links/
+      # over the 3G profile with a 4x slower CPU, against the images started above (apps/links/
       # lighthouse). A missed error-level budget fails the job. It runs even when a spec failed,
       # so both results are seen.
       - name: Lighthouse budgets
         if: ${{ !cancelled() }}
-        run: pnpm test:lighthouse
+        run: bash scripts/e2e-images.sh test lighthouse
       - name: Show the Lighthouse table in the run summary
         if: ${{ !cancelled() }}
         run: cat apps/links/lighthouse/.results/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
@@ -237,16 +223,43 @@ jobs:
           path: test-reports/e2e-*.json
           if-no-files-found: warn
           retention-days: 30
+      # The containers' logs into $RUNNER_TEMP/rent-e2e-images/logs, then the images stopped.
+      - name: Stop the images and keep their logs
+        if: always()
+        run: bash scripts/e2e-images.sh down
       - name: Upload app logs and Playwright results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: e2e-results
           path: |
-            ${{ runner.temp }}/e2e-logs
-            apps/*/test-results
-            apps/*/playwright-report
+            ${{ runner.temp }}/rent-e2e-images/*.log
+            ${{ runner.temp }}/rent-e2e-images/logs
+            ${{ runner.temp }}/rent-e2e-images/results
+            ${{ runner.temp }}/rent-e2e-images/html
           retention-days: 7
+
+  images:
+    # M12 plan 4.3: the four images Fargate runs, built natively for linux/arm64 on an arm64
+    # runner, and scanned. A high or critical finding with a fix fails the job. The scanner runs
+    # from its own container image pinned by digest; scripts/scan-images.sh says why and how it
+    # was chosen. The e2e job builds the same Dockerfiles for its own runner.
+    name: Images
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the api, worker, web and links images for linux/arm64
+        run: |
+          for app in api worker web links; do
+            docker build --file "apps/$app/Dockerfile" --tag "rent/$app:ci" .
+          done
+      - name: Image sizes
+        run: |
+          docker images 'rent/*' --format '| {{.Repository}}:{{.Tag}} | {{.Size}} |' |
+            { echo '| Image | Size |'; echo '| --- | ---: |'; cat; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Scan the images for high and critical vulnerabilities with a fix
+        run: bash scripts/scan-images.sh rent/api:ci rent/worker:ci rent/web:ci rent/links:ci
 
   expo:
     name: Expo tests and web export

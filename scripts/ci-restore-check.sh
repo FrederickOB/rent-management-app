@@ -9,6 +9,8 @@ compose() { docker compose --file "$root/docker-compose.yml" "$@"; }
 
 scratch=rent_restore_check
 workdir="$(mktemp -d)"
+# M12: the dump is encrypted; this run uses a key of its own unless one is named.
+export BACKUP_KEY_FILE="${BACKUP_KEY_FILE:-$workdir/backup.key}"
 
 drop_scratch() {
   compose exec -T --env PGOPTIONS='-c client_min_messages=warning' postgres \
