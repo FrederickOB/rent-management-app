@@ -58,7 +58,9 @@ export function ConfirmScreen({
         </p>
       ) : null}
       <form method="post" action={`/u/${token}/confirm`}>
-        <button type="submit">Stop emails</button>
+        <button className="wide" type="submit">
+          Stop emails
+        </button>
       </form>
       <p className="small">
         Nothing changes until you press the button. A one-time code you ask for can still come by

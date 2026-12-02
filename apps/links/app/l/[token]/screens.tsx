@@ -286,7 +286,7 @@ export function CopyScreen({ token, page }: { token: string; page: SigningPage }
           that you received the notice, not that you agree with it.
         </p>
         <p>
-          <a className="button" href={`/l/${token}/document`}>
+          <a className="button wide" href={`/l/${token}/document`}>
             Download the signed acknowledgement (PDF)
           </a>
         </p>
@@ -308,7 +308,7 @@ export function CopyScreen({ token, page }: { token: string; page: SigningPage }
         ends with a signing certificate that records each signature.
       </p>
       <p>
-        <a className="button" href={`/l/${token}/document`}>
+        <a className="button wide" href={`/l/${token}/document`}>
           Download the signed copy (PDF)
         </a>
       </p>
@@ -413,7 +413,7 @@ export function SignScreen({
               To sign, you need a 6-digit code. We will send it{' '}
               {code.channel === 'sms' ? 'by SMS to' : 'by email to'} {code.destinationMasked}.
             </p>
-            <button type="submit" disabled={code.sendsLeft === 0}>
+            <button className="wide" type="submit" disabled={code.sendsLeft === 0}>
               Send me a code
             </button>
             {code.sendsLeft === 0 ? (
@@ -445,7 +445,9 @@ export function SignScreen({
                   <label htmlFor="pad">Draw your signature</label>
                   <DrawPad name="drawing" />
                   <p className="small">
-                    <a href={`${base}#sign`}>Type your name instead</a>
+                    <a className="action" href={`${base}#sign`}>
+                      Type your name instead
+                    </a>
                   </p>
                 </>
               ) : (
@@ -462,7 +464,9 @@ export function SignScreen({
                     required
                   />
                   <p className="small">
-                    <a href={`${base}?draw=1#sign`}>Draw your signature instead</a>
+                    <a className="action" href={`${base}?draw=1#sign`}>
+                      Draw your signature instead
+                    </a>
                   </p>
                 </>
               )}
@@ -471,7 +475,9 @@ export function SignScreen({
                 <input type="checkbox" name="consent" value="yes" required />
                 <span>{page.consent?.text}</span>
               </label>
-              <button type="submit">{notice ? 'Sign to acknowledge receipt' : 'Sign'}</button>
+              <button className="wide" type="submit">
+                {notice ? 'Sign to acknowledge receipt' : 'Sign'}
+              </button>
             </form>
             <form method="post" action={`${base}/code`}>
               <button className="secondary" type="submit" disabled={code.sendsLeft === 0}>
@@ -482,7 +488,9 @@ export function SignScreen({
         )}
         {declinable && !declining ? (
           <p className="small">
-            <a href={`${base}?step=decline#sign`}>I do not want to sign</a>
+            <a className="action" href={`${base}?step=decline#sign`}>
+              I do not want to sign
+            </a>
           </p>
         ) : null}
       </section>

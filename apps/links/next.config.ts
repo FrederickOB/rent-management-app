@@ -11,7 +11,8 @@ const config: NextConfig = {
   // The e2e run builds into its own folder, so it never replaces files a running server reads.
   distDir: process.env.LINKS_DIST_DIR ?? '.next',
   // The shared contracts are TypeScript source (ADR-014); only server code imports them here.
-  transpilePackages: ['@rent/contracts', '@rent/domain'],
+  // The design tokens (ADR-017) are too: the root layout's inlined stylesheet is built from them.
+  transpilePackages: ['@rent/contracts', '@rent/domain', '@rent/tokens'],
 };
 
 export default config;

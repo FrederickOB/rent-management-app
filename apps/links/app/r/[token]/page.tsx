@@ -105,7 +105,7 @@ export default async function ReceiptLinkPage({
         </>
       ) : (
         <p>
-          <a className="button" href={`/r/${token}/document`}>
+          <a className="button wide" href={`/r/${token}/document`}>
             Download the receipt (PDF)
           </a>
         </p>
