@@ -3,6 +3,7 @@ import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { TABS, tabTestId } from '../../src/tabs';
 import { colours, fontFamily, fontWeight, MIN_TOUCH_TARGET, space, text } from '../../src/theme';
+import { InTabBar } from '../../src/ui';
 
 /**
  * The tab bar (M13 plan 4.7): Home, Payments, Repairs, Messages and Profile, the app's few
@@ -31,6 +32,10 @@ export default function TabsLayout() {
         tabBarItemStyle: styles.item,
         tabBarActiveTintColor: colours.foreground,
         tabBarInactiveTintColor: colours.mutedForeground,
+        // Labels only. Without these the navigator draws its placeholder icon ("⏷") above each
+        // label on a phone, and VoiceOver reads it twice in every tab's name (device run, M13c).
+        tabBarIcon: () => null,
+        tabBarIconStyle: styles.noIcon,
         tabBarLabel: ({ focused, color, children }) => (
           <TabLabel focused={focused} color={color}>
             {children}
@@ -55,7 +60,10 @@ interface TabNavigation {
   addListener(type: 'state', listener: () => void): () => void;
 }
 
-/** Renders a tab's screen only while that tab is the chosen one. */
+/**
+ * Renders a tab's screen only while that tab is the chosen one, telling its `Screen` that the tab
+ * bar is below it (src/ui.tsx `InTabBar`).
+ */
 function WhileChosen({
   navigation,
   routeKey,
@@ -73,7 +81,7 @@ function WhileChosen({
     const state = navigation.getState();
     return state.routes[state.index]?.key === routeKey;
   });
-  return chosen ? children : null;
+  return chosen ? <InTabBar.Provider value>{children}</InTabBar.Provider> : null;
 }
 
 /**
@@ -91,7 +99,18 @@ function TabLabel({
 }) {
   return (
     <View style={styles.label}>
-      <Text style={[styles.labelText, { color }]}>{children}</Text>
+      {/* One line that grows with the phone's text size, to twice its size (WCAG 1.4.4), as far
+          as the tab's width allows, then shrinks to fit: at the largest sizes the words ran past
+          their tab into the next (device run, M13c). Held down on an iPhone, a tab also shows its
+          name large (the navigator turns on the Large Content Viewer). */}
+      <Text
+        style={[styles.labelText, { color }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={2}
+      >
+        {children}
+      </Text>
       <View style={[styles.mark, focused && styles.markChosen]} />
     </View>
   );
@@ -105,7 +124,10 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   item: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-  label: { alignItems: 'center', gap: space(1) },
+  noIcon: { display: 'none' },
+  // Fills the tab's height and centres the words in it: the navigator stacks a tab's contents
+  // from the top, which left the labels against the bar's top edge once there was no icon.
+  label: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(1) },
   labelText: { ...text.caption, fontFamily, fontWeight: fontWeight.semibold },
   mark: { width: space(4), height: 2, borderRadius: 1, backgroundColor: 'transparent' },
   markChosen: { backgroundColor: colours.foreground },

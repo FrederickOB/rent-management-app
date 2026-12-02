@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import {
   AppState,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -253,10 +252,10 @@ function ThreadScreen({ companyId }: { companyId: string }) {
   const title = landlordName ?? 'Messages';
   return (
     <SafeAreaView style={styles.page}>
-      <KeyboardAvoidingView
-        style={styles.page}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      {/* The composer stays above the keyboard on both phones. Android draws the app edge to edge,
+          so the window no longer shrinks for the keyboard: without this the keyboard covered the
+          message field and Send (device run, M13c). */}
+      <KeyboardAvoidingView style={styles.page} behavior="padding">
         <View style={styles.header}>
           <BackLink onPress={back} label="Messages" />
           <Text accessibilityRole="header" style={styles.title} testID="thread-title">

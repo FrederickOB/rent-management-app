@@ -1,4 +1,4 @@
-import { Children, Fragment, type ReactNode } from 'react';
+import { Children, createContext, Fragment, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -38,6 +38,17 @@ export { colours } from './theme';
 const ripple = (color: string) =>
   Platform.OS === 'android' ? { color, foreground: true } : undefined;
 
+/**
+ * True inside one of the tab bar's places (app/(tabs)/_layout.tsx provides it). The tab bar keeps
+ * clear of the phone's home indicator itself, so a place leaves the bottom edge to it: kept here
+ * too, it left a blank band the height of the indicator between the content and the bar (device
+ * run, M13c). A screen pushed on top has no tab bar and keeps all four edges.
+ */
+export const InTabBar = createContext(false);
+
+const EVERY_EDGE = ['top', 'right', 'bottom', 'left'] as const;
+const ABOVE_THE_TAB_BAR = ['top', 'right', 'left'] as const;
+
 /** A screen with its title. `scroll` for screens whose content can outgrow a 5-inch phone. */
 export function Screen({
   title,
@@ -51,6 +62,7 @@ export function Screen({
   /** Shown above the title, such as a Back link. */
   top?: ReactNode;
 }) {
+  const edges = useContext(InTabBar) ? ABOVE_THE_TAB_BAR : EVERY_EDGE;
   const heading = (
     <Text accessibilityRole="header" style={styles.title}>
       {title}
@@ -58,7 +70,7 @@ export function Screen({
   );
   if (!scroll) {
     return (
-      <SafeAreaView style={styles.page}>
+      <SafeAreaView style={styles.page} edges={edges}>
         <View style={styles.body}>
           {top}
           {heading}
@@ -68,7 +80,7 @@ export function Screen({
     );
   }
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeAreaView style={styles.page} edges={edges}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
         {top}
         {heading}
