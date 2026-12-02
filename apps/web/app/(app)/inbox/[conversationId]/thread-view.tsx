@@ -192,13 +192,19 @@ export function ThreadView({
     <>
       <Breadcrumb title={title} />
       <div className="space-y-2">
-        <PageHeader title={title} />
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <ConversationStateBadge state={detail.state} />
-          {detail.overdue ? <Badge tone="red">Overdue</Badge> : null}
-          {detail.handoverReason ? (
-            <Badge tone="blue">{HANDOVER_REASON_LABELS[detail.handoverReason]}</Badge>
-          ) : null}
+        <PageHeader
+          title={title}
+          badges={
+            <>
+              <ConversationStateBadge state={detail.state} />
+              {detail.overdue ? <Badge tone="red">Overdue</Badge> : null}
+              {detail.handoverReason ? (
+                <Badge tone="blue">{HANDOVER_REASON_LABELS[detail.handoverReason]}</Badge>
+              ) : null}
+            </>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {detail.tenant ? (
             <Link href={`/tenants/${detail.tenant.id}`} className="underline underline-offset-2">
               Tenant profile
@@ -219,7 +225,12 @@ export function ThreadView({
 
       {refreshProblem ? <Alert tone="warning">{refreshProblem}</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      {/*
+       * A conversation reads top to bottom, so the thread and the composer come first and the
+       * conversation's facts and actions sit beside them (not the detail template's aside-first
+       * order, which would put the actions above the messages on a phone).
+       */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader

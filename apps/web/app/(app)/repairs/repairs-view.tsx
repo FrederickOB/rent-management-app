@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/app-context';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
+import { FilterBar } from '@/components/templates';
 import {
   CategoryBadge,
   JobStatusBadge,
@@ -146,60 +147,60 @@ export function RepairsView({ can }: { readonly can: BoardPermissions }) {
           history. The managers change them.
         </Alert>
       ) : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Filters" />
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField
-              label="Status"
-              value={filters.status}
-              options={STATUS_OPTIONS}
-              onChange={(event) => {
-                const value = event.target.value;
-                const status = value === 'open' || value === 'all' ? value : jobStatusOf(value);
-                if (status) setFilters((f) => ({ ...f, status }));
-              }}
+        <FilterBar label="Filter repairs" className="[&>div]:lg:grid-cols-3">
+          <SelectField
+            label="Status"
+            value={filters.status}
+            options={STATUS_OPTIONS}
+            onChange={(event) => {
+              const value = event.target.value;
+              const status = value === 'open' || value === 'all' ? value : jobStatusOf(value);
+              if (status) setFilters((f) => ({ ...f, status }));
+            }}
+          />
+          <SelectField
+            label="Priority"
+            value={filters.priority}
+            options={[{ value: '', label: 'Any priority' }, ...PRIORITY_OPTIONS]}
+            onChange={(event) =>
+              setFilters((f) => ({ ...f, priority: priorityOf(event.target.value) ?? '' }))
+            }
+          />
+          <SelectField
+            label="Category"
+            value={filters.category}
+            options={[{ value: '', label: 'Any category' }, ...CATEGORY_OPTIONS]}
+            onChange={(event) =>
+              setFilters((f) => ({ ...f, category: categoryOf(event.target.value) ?? '' }))
+            }
+          />
+          <SelectField
+            label="Property"
+            value={filters.propertyId}
+            options={[
+              { value: '', label: 'Every property' },
+              ...properties.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
+          />
+          <SelectField
+            label="Assigned to"
+            value={filters.assignee}
+            options={[{ value: '', label: 'Anyone, or nobody' }, ...assignees]}
+            onChange={(event) => setFilters((f) => ({ ...f, assignee: event.target.value }))}
+          />
+          <div className="flex items-end pb-2">
+            <CheckboxField
+              label="Overdue only"
+              hint="A target time missed and not yet met."
+              checked={filters.overdue}
+              onChange={(event) => setFilters((f) => ({ ...f, overdue: event.target.checked }))}
             />
-            <SelectField
-              label="Priority"
-              value={filters.priority}
-              options={[{ value: '', label: 'Any priority' }, ...PRIORITY_OPTIONS]}
-              onChange={(event) =>
-                setFilters((f) => ({ ...f, priority: priorityOf(event.target.value) ?? '' }))
-              }
-            />
-            <SelectField
-              label="Category"
-              value={filters.category}
-              options={[{ value: '', label: 'Any category' }, ...CATEGORY_OPTIONS]}
-              onChange={(event) =>
-                setFilters((f) => ({ ...f, category: categoryOf(event.target.value) ?? '' }))
-              }
-            />
-            <SelectField
-              label="Property"
-              value={filters.propertyId}
-              options={[
-                { value: '', label: 'Every property' },
-                ...properties.map((p) => ({ value: p.id, label: p.label })),
-              ]}
-              onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
-            />
-            <SelectField
-              label="Assigned to"
-              value={filters.assignee}
-              options={[{ value: '', label: 'Anyone, or nobody' }, ...assignees]}
-              onChange={(event) => setFilters((f) => ({ ...f, assignee: event.target.value }))}
-            />
-            <div className="flex items-end pb-2">
-              <CheckboxField
-                label="Overdue only"
-                hint="A target time missed and not yet met."
-                checked={filters.overdue}
-                onChange={(event) => setFilters((f) => ({ ...f, overdue: event.target.checked }))}
-              />
-            </div>
           </div>
+        </FilterBar>
+        <CardBody>
           <form
             onSubmit={searchFor}
             role="search"
@@ -276,7 +277,7 @@ function JobCard({ job }: { readonly job: MaintenanceJob }) {
       data-testid="repair-row"
       data-ticket={job.ticket}
       className={cn(
-        'space-y-2 rounded-lg border bg-card p-4 text-sm shadow-sm',
+        'space-y-2 rounded-card border bg-card p-4 text-sm',
         emergency ? 'border-l-8 border-destructive' : 'border-border',
       )}
     >

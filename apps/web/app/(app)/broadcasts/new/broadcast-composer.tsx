@@ -4,6 +4,7 @@ import type { BroadcastPreview } from '@rent/contracts';
 import { CHANNEL_LABELS } from '@rent/domain/messaging';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -187,7 +188,7 @@ export function BroadcastComposer() {
   }
 
   return (
-    <>
+    <FormColumn>
       <Card>
         <CardHeader title="Message" />
         <CardBody>
@@ -298,7 +299,7 @@ export function BroadcastComposer() {
       {preview && fresh ? (
         <PreviewCard preview={preview.result} sending={sending} onSend={() => void send()} />
       ) : null}
-    </>
+    </FormColumn>
   );
 }
 

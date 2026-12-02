@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/components/app-context';
 import { ConversationStateBadge, StreamStatusLine } from '@/components/inbox-badges';
 import { Empty, Loading } from '@/components/load-state';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -219,36 +220,36 @@ export function InboxView({ initial }: { readonly initial: InboxFilters }) {
         </ul>
       </nav>
 
-      <Card>
+      <Card className="overflow-hidden">
+        <FilterBar label="Filter conversations" className="[&>div]:lg:grid-cols-3">
+          <TextField
+            label="Search"
+            hint="A tenant’s name or a unit code."
+            type="search"
+            autoComplete="off"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <SelectField
+            label="Tag"
+            value={filters.tag}
+            options={[
+              { value: '', label: 'Any tag' },
+              ...tags.map((tag) => ({ value: tag, label: tag })),
+            ]}
+            onChange={(event) => choose({ tag: event.target.value })}
+          />
+          <SelectField
+            label="Property"
+            value={filters.propertyId}
+            options={[
+              { value: '', label: 'Every property' },
+              ...properties.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            onChange={(event) => choose({ propertyId: event.target.value })}
+          />
+        </FilterBar>
         <CardBody>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <TextField
-              label="Search"
-              hint="A tenant’s name or a unit code."
-              type="search"
-              autoComplete="off"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <SelectField
-              label="Tag"
-              value={filters.tag}
-              options={[
-                { value: '', label: 'Any tag' },
-                ...tags.map((tag) => ({ value: tag, label: tag })),
-              ]}
-              onChange={(event) => choose({ tag: event.target.value })}
-            />
-            <SelectField
-              label="Property"
-              value={filters.propertyId}
-              options={[
-                { value: '', label: 'Every property' },
-                ...properties.map((p) => ({ value: p.id, label: p.label })),
-              ]}
-              onChange={(event) => choose({ propertyId: event.target.value })}
-            />
-          </div>
           <StreamStatusLine status={stream.status} />
           {problem ? <Alert tone="error">{problem}</Alert> : null}
           {items === null && !problem ? <Loading what="conversations" /> : null}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/components/app-context';
 import { Empty, Loading } from '@/components/load-state';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -99,11 +100,10 @@ export function BroadcastsView() {
   }
 
   return (
-    <Card>
-      <CardBody>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter broadcasts">
         <SelectField
           label="Property"
-          className="max-w-md"
           value={propertyId}
           options={[
             { value: '', label: 'Every property' },
@@ -111,6 +111,8 @@ export function BroadcastsView() {
           ]}
           onChange={(event) => setPropertyId(event.target.value)}
         />
+      </FilterBar>
+      <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null && !problem ? <Loading what="broadcasts" /> : null}
         {rows?.length === 0 ? <Empty>No broadcast has been sent yet.</Empty> : null}

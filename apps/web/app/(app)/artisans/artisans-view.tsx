@@ -5,6 +5,7 @@ import { MAINTENANCE_CATEGORIES, MAINTENANCE_CATEGORY_LABELS } from '@rent/domai
 import { useCallback, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/app-context';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -69,7 +70,7 @@ export function ArtisansView() {
           </CardBody>
         </Card>
       ) : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader
           title={archived ? 'Archived artisans' : 'Artisans'}
           actions={
@@ -85,28 +86,27 @@ export function ArtisansView() {
             ) : null
           }
         />
+        <FilterBar label="Filter artisans">
+          <SelectField
+            label="Trade"
+            value={trade}
+            options={[
+              { value: '', label: 'Every trade' },
+              ...MAINTENANCE_CATEGORIES.map((c) => ({
+                value: c,
+                label: MAINTENANCE_CATEGORY_LABELS[c],
+              })),
+            ]}
+            onChange={(event) => setTrade(event.target.value)}
+          />
+          <CheckboxField
+            label="Show archived artisans"
+            checked={archived}
+            onChange={(event) => setArchived(event.target.checked)}
+            className="sm:self-end sm:pb-2"
+          />
+        </FilterBar>
         <CardBody>
-          <div className="flex flex-wrap items-end gap-4">
-            <SelectField
-              label="Trade"
-              value={trade}
-              options={[
-                { value: '', label: 'Every trade' },
-                ...MAINTENANCE_CATEGORIES.map((c) => ({
-                  value: c,
-                  label: MAINTENANCE_CATEGORY_LABELS[c],
-                })),
-              ]}
-              onChange={(event) => setTrade(event.target.value)}
-              className="min-w-48"
-            />
-            <CheckboxField
-              label="Show archived artisans"
-              checked={archived}
-              onChange={(event) => setArchived(event.target.checked)}
-              className="pb-2"
-            />
-          </div>
           {state.status === 'loading' ? <Loading what="the artisans" /> : null}
           {state.status === 'error' ? (
             <LoadFailed message={state.problem.message} onRetry={reload} />

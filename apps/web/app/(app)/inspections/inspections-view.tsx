@@ -7,6 +7,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/app-context';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
 import { PropertyUnitFields } from '@/components/property-unit-fields';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,35 +38,35 @@ export function InspectionsView({ canStartRoutine }: { readonly canStartRoutine:
   return (
     <>
       {canStartRoutine ? <StartRoutine /> : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Inspections" description="Newest first." />
+        <FilterBar label="Filter inspections">
+          <SelectField
+            label="Kind"
+            value={kind}
+            options={[
+              { value: '', label: 'Every kind' },
+              ...INSPECTION_KINDS.map((k) => ({ value: k, label: INSPECTION_KIND_LABELS[k] })),
+            ]}
+            onChange={(event) =>
+              setKind(INSPECTION_KINDS.find((k) => k === event.target.value) ?? '')
+            }
+          />
+          <SelectField
+            label="Status"
+            value={status}
+            options={[
+              { value: '', label: 'In progress and submitted' },
+              { value: 'in_progress', label: 'In progress' },
+              { value: 'submitted', label: 'Submitted' },
+            ]}
+            onChange={(event) => {
+              const value = event.target.value;
+              setStatus(value === 'in_progress' || value === 'submitted' ? value : '');
+            }}
+          />
+        </FilterBar>
         <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Kind"
-              value={kind}
-              options={[
-                { value: '', label: 'Every kind' },
-                ...INSPECTION_KINDS.map((k) => ({ value: k, label: INSPECTION_KIND_LABELS[k] })),
-              ]}
-              onChange={(event) =>
-                setKind(INSPECTION_KINDS.find((k) => k === event.target.value) ?? '')
-              }
-            />
-            <SelectField
-              label="Status"
-              value={status}
-              options={[
-                { value: '', label: 'In progress and submitted' },
-                { value: 'in_progress', label: 'In progress' },
-                { value: 'submitted', label: 'Submitted' },
-              ]}
-              onChange={(event) => {
-                const value = event.target.value;
-                setStatus(value === 'in_progress' || value === 'submitted' ? value : '');
-              }}
-            />
-          </div>
           {state.status === 'loading' ? <Loading what="the inspections" /> : null}
           {state.status === 'error' ? (
             <LoadFailed message={state.problem.message} onRetry={reload} />

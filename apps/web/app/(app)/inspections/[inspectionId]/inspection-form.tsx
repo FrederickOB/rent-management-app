@@ -15,6 +15,7 @@ import {
 } from '@/components/media';
 import { MoveInReportStatus } from '@/components/move-in-report';
 import { PageHeader } from '@/components/page-header';
+import { FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -178,17 +179,23 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
         <PageHeader
           title={`${kindLabel(inspection.kind)}, ${inspection.unit.code}`}
           description={`${inspection.property.name}${inspection.tenant ? ` · ${inspection.tenant.name}` : ''}`}
+          badges={
+            <>
+              <span data-testid="inspection-status">
+                <Badge tone={inspection.status === 'submitted' ? 'green' : 'amber'}>
+                  {inspectionStatusText(inspection)}
+                </Badge>
+              </span>
+              {moveOut && worse > 0 ? (
+                <Badge tone="amber">{worse} worse than at move-in</Badge>
+              ) : null}
+            </>
+          }
         />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span data-testid="inspection-status">
-            <Badge tone={inspection.status === 'submitted' ? 'green' : 'amber'}>
-              {inspectionStatusText(inspection)}
-            </Badge>
-          </span>
+        <p className="text-sm font-medium text-foreground">
           <span data-testid="inspection-progress">
             {progressText(inspection.itemsDone, inspection.itemCount)}
           </span>
-          {moveOut && worse > 0 ? <Badge tone="amber">{worse} worse than at move-in</Badge> : null}
         </p>
         <p className="text-sm text-muted-foreground">
           Started {formatTime(inspection.startedAt, timeZone)}
@@ -229,120 +236,122 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
           </Link>
         ) : null}
       </div>
-      {notice ? <Alert tone="success">{notice}</Alert> : null}
-      {moveOut && inspection.moveInInspectionId === null ? (
-        <Alert tone="warning" live={false}>
-          There is no move-in report for this lease, so nothing is compared item by item.
-        </Alert>
-      ) : null}
-      {moveOut && inspection.moveInInspectionId ? (
-        <p className="text-sm text-muted-foreground">
-          Each item shows its{' '}
-          <Link
-            href={`/inspections/${inspection.moveInInspectionId}`}
-            className="underline underline-offset-2"
-          >
-            move-in result
-          </Link>{' '}
-          beside it. Items now worse are marked.
-        </p>
-      ) : null}
+      <FormColumn>
+        {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {moveOut && inspection.moveInInspectionId === null ? (
+          <Alert tone="warning" live={false}>
+            There is no move-in report for this lease, so nothing is compared item by item.
+          </Alert>
+        ) : null}
+        {moveOut && inspection.moveInInspectionId ? (
+          <p className="text-sm text-muted-foreground">
+            Each item shows its{' '}
+            <Link
+              href={`/inspections/${inspection.moveInInspectionId}`}
+              className="underline underline-offset-2"
+            >
+              move-in result
+            </Link>{' '}
+            beside it. Items now worse are marked.
+          </p>
+        ) : null}
 
-      {inspection.moveInReport ? (
-        <Card>
-          <CardHeader
-            title="The move-in report"
-            description="Signed by every tenant party and the landlord’s representative."
-          />
+        {inspection.moveInReport ? (
+          <Card>
+            <CardHeader
+              title="The move-in report"
+              description="Signed by every tenant party and the landlord’s representative."
+            />
+            <CardBody>
+              <MoveInReportStatus report={inspection.moveInReport} />
+            </CardBody>
+          </Card>
+        ) : null}
+
+        {rooms.map((room) => (
+          <details
+            key={room.key}
+            open={editable || room.worsened > 0}
+            className="rounded-card border border-border bg-card"
+            data-testid="inspection-room"
+          >
+            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-base font-semibold text-foreground">
+              {room.label}
+              <span className="text-sm font-normal text-muted-foreground">
+                {room.done} of {room.items.length}
+              </span>
+              {room.worsened > 0 ? <Badge tone="amber">{room.worsened} worse</Badge> : null}
+            </summary>
+            <ul className="divide-y divide-border border-t border-border">
+              {room.items.map((item) => (
+                <ItemRow
+                  key={item.id}
+                  inspection={inspection}
+                  item={item}
+                  editable={editable}
+                  onChanged={itemChanged}
+                  onBusy={onBusy}
+                />
+              ))}
+            </ul>
+          </details>
+        ))}
+
+        <Card data-testid="inspection-submit">
           <CardBody>
-            <MoveInReportStatus report={inspection.moveInReport} />
+            {actionError ? <Alert tone="error">{actionError}</Alert> : null}
+            {inspection.status === 'in_progress' ? (
+              <>
+                <p
+                  className={cn(
+                    'text-sm',
+                    readiness.ready ? 'text-foreground' : 'font-medium text-foreground',
+                  )}
+                >
+                  {readiness.text}
+                </p>
+                {inspection.actions.submit && !confirming ? (
+                  <Button disabled={!readiness.ready} onClick={() => setConfirming(true)}>
+                    Submit the inspection
+                  </Button>
+                ) : null}
+                {confirming ? (
+                  <div
+                    className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
+                    role="group"
+                    aria-label="Confirm the submission"
+                  >
+                    <p>
+                      Submit it now? It is then frozen.
+                      {inspection.kind === 'move_in'
+                        ? ' It becomes the move-in report, which every party signs.'
+                        : ''}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button pending={pending} onClick={() => void submit()}>
+                        Submit
+                      </Button>
+                      <Button variant="ghost" onClick={() => setConfirming(false)}>
+                        Not yet
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Submitted inspections never change. A mistake is corrected by a new inspection that
+                refers to this one.
+              </p>
+            )}
+            {inspection.actions.correct ? (
+              <Button variant="secondary" pending={pending} onClick={() => void correct()}>
+                Correct this inspection
+              </Button>
+            ) : null}
           </CardBody>
         </Card>
-      ) : null}
-
-      {rooms.map((room) => (
-        <details
-          key={room.key}
-          open={editable || room.worsened > 0}
-          className="rounded-lg border border-border bg-card shadow-sm"
-          data-testid="inspection-room"
-        >
-          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-base font-semibold text-foreground">
-            {room.label}
-            <span className="text-sm font-normal text-muted-foreground">
-              {room.done} of {room.items.length}
-            </span>
-            {room.worsened > 0 ? <Badge tone="amber">{room.worsened} worse</Badge> : null}
-          </summary>
-          <ul className="divide-y divide-border border-t border-border">
-            {room.items.map((item) => (
-              <ItemRow
-                key={item.id}
-                inspection={inspection}
-                item={item}
-                editable={editable}
-                onChanged={itemChanged}
-                onBusy={onBusy}
-              />
-            ))}
-          </ul>
-        </details>
-      ))}
-
-      <Card data-testid="inspection-submit">
-        <CardBody>
-          {actionError ? <Alert tone="error">{actionError}</Alert> : null}
-          {inspection.status === 'in_progress' ? (
-            <>
-              <p
-                className={cn(
-                  'text-sm',
-                  readiness.ready ? 'text-foreground' : 'font-medium text-foreground',
-                )}
-              >
-                {readiness.text}
-              </p>
-              {inspection.actions.submit && !confirming ? (
-                <Button disabled={!readiness.ready} onClick={() => setConfirming(true)}>
-                  Submit the inspection
-                </Button>
-              ) : null}
-              {confirming ? (
-                <div
-                  className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
-                  role="group"
-                  aria-label="Confirm the submission"
-                >
-                  <p>
-                    Submit it now? It is then frozen.
-                    {inspection.kind === 'move_in'
-                      ? ' It becomes the move-in report, which every party signs.'
-                      : ''}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button pending={pending} onClick={() => void submit()}>
-                      Submit
-                    </Button>
-                    <Button variant="ghost" onClick={() => setConfirming(false)}>
-                      Not yet
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Submitted inspections never change. A mistake is corrected by a new inspection that
-              refers to this one.
-            </p>
-          )}
-          {inspection.actions.correct ? (
-            <Button variant="secondary" pending={pending} onClick={() => void correct()}>
-              Correct this inspection
-            </Button>
-          ) : null}
-        </CardBody>
-      </Card>
+      </FormColumn>
     </>
   );
 }

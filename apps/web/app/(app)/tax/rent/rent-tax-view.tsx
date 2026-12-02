@@ -4,12 +4,13 @@ import type { ApiClient } from '@rent/contracts/client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/components/app-context';
-import { primaryLink, secondaryLink } from '@/components/link-styles';
+import { secondaryLink } from '@/components/link-styles';
 import { Empty, Loading, LoadFailed } from '@/components/load-state';
 import { RentTaxTable } from '@/components/rent-tax-table';
 import { RuleList } from '@/components/rule-list';
 import { RulesWarning } from '@/components/rules-warning';
 import { TaxFileButton } from '@/components/tax-file-button';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -63,11 +64,7 @@ export function RentTaxView({
   const today = todayIn(timeZone);
   return (
     <>
-      <DueSection
-        today={today}
-        canPay={canPay}
-        ownerNames={new Map(owners.map((o) => [o.id, o.label]))}
-      />
+      <DueSection today={today} ownerNames={new Map(owners.map((o) => [o.id, o.label]))} />
       <NotAssessedSection ownerNames={new Map(owners.map((o) => [o.id, o.label]))} />
       <ReportSection
         owners={owners}
@@ -87,11 +84,9 @@ export function RentTaxView({
  */
 function DueSection({
   today,
-  canPay,
   ownerNames,
 }: {
   readonly today: string;
-  readonly canPay: boolean;
   readonly ownerNames: ReadonlyMap<string, string>;
 }) {
   const load = useCallback(() => api().rentTax.due({}), []);
@@ -109,13 +104,6 @@ function DueSection({
           state.status === 'ready' && items.length
             ? `${items.length} item${items.length === 1 ? '' : 's'} owed: ${counts.overdue} overdue, ${counts.alerted} past an alert day. Rent tax is ${rule.due}${rule.alerts ? `; accountants and admins are alerted ${rule.alerts}` : ''}.`
             : 'What is owed to GRA, oldest due first, with the alerts its rules set.'
-        }
-        actions={
-          canPay ? (
-            <Link href="/tax/rent/payments/new" className={primaryLink}>
-              Record a GRA payment
-            </Link>
-          ) : null
         }
       />
       <CardBody>
@@ -306,34 +294,36 @@ function ReportSection({
         title="Rent tax report"
         description="For one owner and a period: each receipt with the base it was taxed on, the rate, the tax, the due date and where it stands, then GRA payments. A past month regenerates exactly."
       />
-      <CardBody>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField
-            label="Owner"
-            value={ownerId}
-            options={[
-              { value: '', label: owners.length ? 'Choose the owner' : 'No owners to choose from' },
-              ...owners.map((o) => ({ value: o.id, label: o.label })),
-            ]}
-            onChange={(event) => setOwnerId(event.target.value)}
-          />
-          <TextField
-            label="From"
-            type="date"
-            value={from}
-            max={to || undefined}
-            error={from && to && !period ? 'Choose a start on or before the end' : null}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <TextField
-            label="To"
-            type="date"
-            value={to}
-            min={from || undefined}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </div>
-        <div role="group" aria-label="Choose a month" className="flex flex-wrap gap-2">
+      <FilterBar label="Filter the rent tax report">
+        <SelectField
+          label="Owner"
+          value={ownerId}
+          options={[
+            { value: '', label: owners.length ? 'Choose the owner' : 'No owners to choose from' },
+            ...owners.map((o) => ({ value: o.id, label: o.label })),
+          ]}
+          onChange={(event) => setOwnerId(event.target.value)}
+        />
+        <TextField
+          label="From"
+          type="date"
+          value={from}
+          max={to || undefined}
+          error={from && to && !period ? 'Choose a start on or before the end' : null}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+        <TextField
+          label="To"
+          type="date"
+          value={to}
+          min={from || undefined}
+          onChange={(event) => setTo(event.target.value)}
+        />
+        <div
+          role="group"
+          aria-label="Choose a month"
+          className="flex flex-wrap items-end gap-2 sm:self-end"
+        >
           <Button size="sm" variant="secondary" onClick={() => month(previousMonth(today))}>
             Last month
           </Button>
@@ -341,7 +331,8 @@ function ReportSection({
             This month
           </Button>
         </div>
-
+      </FilterBar>
+      <CardBody>
         {!ownerId ? <Empty>Choose an owner to see their rent tax.</Empty> : null}
         {owner?.lettingBusiness ? (
           <Alert tone="info" title="Taxed on income">

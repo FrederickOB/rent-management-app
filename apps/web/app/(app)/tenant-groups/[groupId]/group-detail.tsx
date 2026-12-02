@@ -7,6 +7,7 @@ import { useApp } from '@/components/app-context';
 import { ConfirmBox } from '@/components/confirm-box';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
 import { PageHeader } from '@/components/page-header';
+import { DetailLayout, Fact, Facts } from '@/components/templates';
 import { TenantPicker } from '@/components/record-pickers';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -101,19 +102,22 @@ export function GroupDetail({ groupId }: { readonly groupId: string }) {
   return (
     <>
       {breadcrumb}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
-          <PageHeader title={group.name} description={group.description ?? undefined} />
-          {group.archivedAt ? (
+      <PageHeader
+        title={group.name}
+        description={group.description ?? undefined}
+        badges={
+          group.archivedAt ? (
             <Badge tone="dark">Archived {formatTime(group.archivedAt, timeZone)}</Badge>
-          ) : null}
-        </div>
-        {live && !archiving ? (
-          <Button variant="ghost" onClick={() => setArchiving(true)}>
-            Archive the group
-          </Button>
-        ) : null}
-      </div>
+          ) : null
+        }
+        actions={
+          live && !archiving ? (
+            <Button variant="secondary" onClick={() => setArchiving(true)}>
+              Archive the group
+            </Button>
+          ) : null
+        }
+      />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       {archiving ? (
@@ -127,25 +131,41 @@ export function GroupDetail({ groupId }: { readonly groupId: string }) {
           Archive {group.name}? Broadcasts already sent to it keep their record.
         </ConfirmBox>
       ) : null}
-      {live ? (
-        <Rename
+      <DetailLayout
+        asideLabel="Group summary"
+        aside={
+          <Card>
+            <CardHeader title="Summary" />
+            <CardBody>
+              <Facts columns={1}>
+                <Fact label="Members">
+                  {group.memberCount === 1 ? '1 member' : `${group.memberCount} members`}
+                </Fact>
+              </Facts>
+            </CardBody>
+          </Card>
+        }
+      >
+        {live ? (
+          <Rename
+            group={group}
+            onSaved={(next) => {
+              setGroup(next);
+              setNotice(`Saved ${next.name}.`);
+            }}
+          />
+        ) : null}
+        <Members
           group={group}
-          onSaved={(next) => {
+          members={members}
+          canChange={live}
+          onChanged={async (next, text) => {
             setGroup(next);
-            setNotice(`Saved ${next.name}.`);
+            setNotice(text);
+            setMembers(await api().tenantGroups.members({ groupId }));
           }}
         />
-      ) : null}
-      <Members
-        group={group}
-        members={members}
-        canChange={live}
-        onChanged={async (next, text) => {
-          setGroup(next);
-          setNotice(text);
-          setMembers(await api().tenantGroups.members({ groupId }));
-        }}
-      />
+      </DetailLayout>
     </>
   );
 }

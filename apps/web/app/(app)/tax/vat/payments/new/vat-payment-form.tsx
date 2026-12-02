@@ -7,6 +7,7 @@ import { useApp } from '@/components/app-context';
 import { CancelLink } from '@/components/cancel-link';
 import { FileField } from '@/components/file-field';
 import { secondaryLink } from '@/components/link-styles';
+import { FormActions, FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -137,119 +138,121 @@ export function VatPaymentForm({
     );
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Record a VAT payment" className="space-y-6">
-      {problem ? <Alert tone="error">{problem}</Alert> : null}
-      <Card>
-        <CardHeader title="The payment" />
-        <CardBody className="grid gap-4 sm:grid-cols-2 sm:space-y-0">
-          <SelectField
-            label="Owner"
-            value={ownerId}
-            error={errors.owner}
-            options={[
-              {
-                value: '',
-                label: owners.length ? 'Choose the owner' : 'No owner is registered for VAT',
-              },
-              ...owners.map((o) => ({ value: o.id, label: o.label })),
-            ]}
-            disabled={working}
-            onChange={(event) => setOwnerId(event.target.value)}
-          />
-          <TextField
-            label="Month of the return"
-            type="month"
-            hint="Year and month, such as 2026-10."
-            max={monthOf(today)}
-            value={draft.month}
-            error={errors.month}
-            onChange={(event) => set({ month: event.target.value })}
-          />
-          <TextField
-            label="Amount paid (GH₵)"
-            inputMode="decimal"
-            autoComplete="off"
-            value={draft.amount}
-            error={errors.amount}
-            onChange={(event) => set({ amount: event.target.value })}
-          />
-          <TextField
-            label="Date paid"
-            type="date"
-            max={today}
-            value={draft.paidOn}
-            error={errors.paidOn}
-            onChange={(event) => set({ paidOn: event.target.value })}
-          />
-          <TextField
-            label="GRA receipt number"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={GRA_LIMITS.receiptNumberMax}
-            value={draft.graReceiptNumber}
-            error={errors.graReceiptNumber}
-            onChange={(event) => set({ graReceiptNumber: event.target.value })}
-          />
-          {agency ? (
+    <FormColumn>
+      <form onSubmit={submit} noValidate aria-label="Record a VAT payment" className="space-y-6">
+        {problem ? <Alert tone="error">{problem}</Alert> : null}
+        <Card>
+          <CardHeader title="The payment" />
+          <CardBody className="grid gap-4 sm:grid-cols-2 sm:space-y-0">
             <SelectField
-              label="Paid from"
-              value={draft.paidFrom}
-              error={errors.paidFrom}
+              label="Owner"
+              value={ownerId}
+              error={errors.owner}
               options={[
-                { value: '', label: 'Choose the account' },
-                ...RECEIVING_ACCOUNTS.map((a) => ({
-                  value: a,
-                  label: RECEIVING_ACCOUNT_LABELS[a],
-                })),
+                {
+                  value: '',
+                  label: owners.length ? 'Choose the owner' : 'No owner is registered for VAT',
+                },
+                ...owners.map((o) => ({ value: o.id, label: o.label })),
               ]}
-              onChange={(event) =>
-                set({
-                  paidFrom:
-                    RECEIVING_ACCOUNTS.find(
-                      (a): a is ReceivingAccount => a === event.target.value,
-                    ) ?? '',
-                })
-              }
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">Paid from your own account.</p>
-          )}
-          <TextAreaField
-            label="Note (optional)"
-            rows={2}
-            maxLength={GRA_LIMITS.noteMax}
-            value={draft.note}
-            error={errors.note}
-            onChange={(event) => set({ note: event.target.value })}
-            className="sm:col-span-2 [&_textarea]:font-sans"
-          />
-          <div className="sm:col-span-2">
-            <FileField
-              ref={receipt}
-              label="GRA’s receipt"
-              rule={TAX_FILE_UPLOAD}
               disabled={working}
-              error={fileError}
-              note="A photo or scan of the receipt GRA issued for this payment."
+              onChange={(event) => setOwnerId(event.target.value)}
             />
-          </div>
-        </CardBody>
-      </Card>
-      {status ? <Alert tone="info">{status}</Alert> : null}
-      {reused ? (
-        <Button variant="secondary" onClick={another}>
-          Start again
-        </Button>
-      ) : null}
-      {tried && !working && !problem && (!parsed.input || fileError) ? (
-        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" pending={working}>
-          Record the VAT payment
-        </Button>
-        <CancelLink href="/tax/vat" disabled={working} />
-      </div>
-    </form>
+            <TextField
+              label="Month of the return"
+              type="month"
+              hint="Year and month, such as 2026-10."
+              max={monthOf(today)}
+              value={draft.month}
+              error={errors.month}
+              onChange={(event) => set({ month: event.target.value })}
+            />
+            <TextField
+              label="Amount paid (GH₵)"
+              inputMode="decimal"
+              autoComplete="off"
+              value={draft.amount}
+              error={errors.amount}
+              onChange={(event) => set({ amount: event.target.value })}
+            />
+            <TextField
+              label="Date paid"
+              type="date"
+              max={today}
+              value={draft.paidOn}
+              error={errors.paidOn}
+              onChange={(event) => set({ paidOn: event.target.value })}
+            />
+            <TextField
+              label="GRA receipt number"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={GRA_LIMITS.receiptNumberMax}
+              value={draft.graReceiptNumber}
+              error={errors.graReceiptNumber}
+              onChange={(event) => set({ graReceiptNumber: event.target.value })}
+            />
+            {agency ? (
+              <SelectField
+                label="Paid from"
+                value={draft.paidFrom}
+                error={errors.paidFrom}
+                options={[
+                  { value: '', label: 'Choose the account' },
+                  ...RECEIVING_ACCOUNTS.map((a) => ({
+                    value: a,
+                    label: RECEIVING_ACCOUNT_LABELS[a],
+                  })),
+                ]}
+                onChange={(event) =>
+                  set({
+                    paidFrom:
+                      RECEIVING_ACCOUNTS.find(
+                        (a): a is ReceivingAccount => a === event.target.value,
+                      ) ?? '',
+                  })
+                }
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">Paid from your own account.</p>
+            )}
+            <TextAreaField
+              label="Note (optional)"
+              rows={2}
+              maxLength={GRA_LIMITS.noteMax}
+              value={draft.note}
+              error={errors.note}
+              onChange={(event) => set({ note: event.target.value })}
+              className="sm:col-span-2 [&_textarea]:font-sans"
+            />
+            <div className="sm:col-span-2">
+              <FileField
+                ref={receipt}
+                label="GRA’s receipt"
+                rule={TAX_FILE_UPLOAD}
+                disabled={working}
+                error={fileError}
+                note="A photo or scan of the receipt GRA issued for this payment."
+              />
+            </div>
+          </CardBody>
+        </Card>
+        {status ? <Alert tone="info">{status}</Alert> : null}
+        {reused ? (
+          <Button variant="secondary" onClick={another}>
+            Start again
+          </Button>
+        ) : null}
+        {tried && !working && !problem && (!parsed.input || fileError) ? (
+          <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
+        ) : null}
+        <FormActions>
+          <Button type="submit" pending={working}>
+            Record the VAT payment
+          </Button>
+          <CancelLink href="/tax/vat" disabled={working} />
+        </FormActions>
+      </form>
+    </FormColumn>
   );
 }

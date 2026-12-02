@@ -8,6 +8,7 @@ import { secondaryLink } from '@/components/link-styles';
 import { Empty, Loading } from '@/components/load-state';
 import { RulesWarning } from '@/components/rules-warning';
 import { TaxFileButton } from '@/components/tax-file-button';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField, TextField } from '@/components/ui/field';
@@ -79,30 +80,30 @@ export function VatView({
           ) : null
         }
       />
+      <FilterBar label="Filter the VAT report">
+        <SelectField
+          label="Owner"
+          value={ownerId}
+          options={[
+            {
+              value: '',
+              label: owners.length ? 'Choose the owner' : 'No owner is registered for VAT',
+            },
+            ...owners.map((o) => ({ value: o.id, label: o.label })),
+          ]}
+          onChange={(event) => setOwnerId(event.target.value)}
+        />
+        <TextField
+          label="Month"
+          type="month"
+          hint="Year and month, such as 2026-10."
+          max={monthOf(today)}
+          value={month}
+          error={month && !valid ? 'Choose a month' : null}
+          onChange={(event) => setMonth(event.target.value)}
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label="Owner"
-            value={ownerId}
-            options={[
-              {
-                value: '',
-                label: owners.length ? 'Choose the owner' : 'No owner is registered for VAT',
-              },
-              ...owners.map((o) => ({ value: o.id, label: o.label })),
-            ]}
-            onChange={(event) => setOwnerId(event.target.value)}
-          />
-          <TextField
-            label="Month"
-            type="month"
-            hint="Year and month, such as 2026-10."
-            max={monthOf(today)}
-            value={month}
-            error={month && !valid ? 'Choose a month' : null}
-            onChange={(event) => setMonth(event.target.value)}
-          />
-        </div>
         {!ownerId ? <Empty>Choose an owner registered for VAT.</Empty> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {ownerId && valid && !report && !problem ? <Loading what="the VAT report" /> : null}
