@@ -1,17 +1,53 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 /*
- * Company branding arrives at run time (AD-01), so the brand colours are CSS variables that
- * the app shell sets from the company profile. The defaults are the platform's own colours.
+ * The design tokens (ADR-017), from packages/tokens. lib/tokens-parity.test.ts fails when a value
+ * here differs from the package, so change a colour there and copy it here, never only here.
+ *
+ * Company branding arrives at run time (AD-01): the app shell sets --brand-primary and the rest
+ * from the company profile. The defaults below are the platform's own colours.
  */
-@theme inline {
-  --color-brand: var(--brand-primary);
-  --color-brand-contrast: var(--brand-on-primary);
-  --color-brand-accent: var(--brand-accent);
-  --color-brand-accent-contrast: var(--brand-on-accent);
-}
-
 :root {
+  --background: #fafafa;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #111111;
+  --muted: #f4f4f5;
+  --muted-foreground: #5f5f68;
+  --accent: #f4f4f5;
+  --accent-foreground: #111111;
+  --border: #e4e4e7;
+  --input: #8a8a93;
+  --ring: #0369a1;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fee2e2;
+  --destructive-soft-foreground: #7f1d1d;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-soft: #dcfce7;
+  --success-soft-foreground: #14532d;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fef3c7;
+  --warning-soft-foreground: #7a4a06;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --info-soft: #e0f2fe;
+  --info-soft-foreground: #0c4a6e;
+  --neutral-soft: #f4f4f5;
+  --neutral-soft-foreground: #3f3f46;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+
   --brand-primary: #0f766e;
   --brand-on-primary: #ffffff;
   --brand-accent: #f59e0b;
@@ -19,12 +55,73 @@
   color-scheme: light;
 }
 
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-soft-foreground: var(--neutral-soft-foreground);
+
+  --color-brand: var(--brand-primary);
+  --color-brand-contrast: var(--brand-on-primary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-contrast: var(--brand-on-accent);
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+}
+
 @layer base {
+  * {
+    @apply border-border;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: 'cv11';
+  }
+
+  /* Money and other figures line up in columns (M13 plan 4.2). */
+  td,
+  th,
+  dd {
+    font-variant-numeric: tabular-nums;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-sky-600;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 }

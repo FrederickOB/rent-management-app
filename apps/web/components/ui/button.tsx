@@ -2,21 +2,10 @@
 
 import { useSyncExternalStore, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
+import { buttonVariants } from './button-variants';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'md' | 'sm';
-
-const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-brand-contrast enabled:hover:opacity-90 border border-transparent',
-  secondary: 'bg-white text-slate-900 border border-slate-300 enabled:hover:bg-slate-100',
-  danger: 'bg-red-700 text-white border border-transparent enabled:hover:bg-red-800',
-  ghost: 'bg-transparent text-slate-700 border border-transparent enabled:hover:bg-slate-100',
-};
-
-const SIZES: Record<Size, string> = {
-  md: 'min-h-11 px-4 py-2 text-sm',
-  sm: 'min-h-9 px-3 py-1.5 text-sm',
-};
 
 const noSubscription = () => () => {};
 
@@ -62,10 +51,8 @@ export function Button({
       disabled={off || !hydrated}
       aria-busy={pending || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition',
+        buttonVariants({ variant, size }),
         off && 'cursor-not-allowed opacity-60',
-        VARIANTS[variant],
-        SIZES[size],
         className,
       )}
       {...rest}

@@ -32,9 +32,9 @@ export function ConfirmBox({
       tabIndex={-1}
       role="group"
       aria-label={label}
-      className="flex flex-wrap items-center gap-3 rounded-md border border-red-200 bg-red-50 p-4"
+      className="flex flex-wrap items-center gap-3 rounded-card border border-destructive/40 bg-destructive-soft p-4"
     >
-      <div className="text-sm text-red-900">{children}</div>
+      <div className="text-sm text-destructive-soft-foreground">{children}</div>
       <div className="flex flex-wrap gap-2">
         <Button variant="danger" size="sm" pending={pending} onClick={onConfirm}>
           {confirmText}
