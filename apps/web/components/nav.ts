@@ -374,3 +374,91 @@ export function navFor(me: Me, features: readonly PlanFeature[] = []): NavItem[]
       (item.feature === undefined || features.includes(item.feature)),
   );
 }
+
+/** Every menu entry, before policy and plan: for tests that check each one has a group. */
+export const ALL_NAV_ITEMS: readonly NavItem[] = ITEMS;
+
+/**
+ * The menu's groups (M13 plan 4.4), in the order the sidebar shows them. The first has no heading:
+ * Home, Approvals and Tasks are what a person checks first. Groups are headings, always open, so
+ * no entry is ever hidden behind one.
+ */
+export const NAV_GROUPS = [
+  { key: 'start', label: null },
+  { key: 'portfolio', label: 'Portfolio' },
+  { key: 'tenancies', label: 'Tenancies' },
+  { key: 'money-in', label: 'Money in' },
+  { key: 'owners-money', label: 'Owners’ money' },
+  { key: 'tax', label: 'Tax and compliance' },
+  { key: 'messages', label: 'Messages' },
+  { key: 'maintenance', label: 'Maintenance' },
+  { key: 'settings', label: 'Settings' },
+  { key: 'platform', label: 'Platform' },
+] as const;
+
+export type NavGroupKey = (typeof NAV_GROUPS)[number]['key'];
+
+const GROUP_OF: Readonly<Record<string, NavGroupKey>> = {
+  '/': 'start',
+  '/approvals': 'start',
+  '/tasks': 'start',
+  '/portfolio': 'portfolio',
+  '/owners': 'portfolio',
+  '/portfolio/import': 'portfolio',
+  '/onboarding': 'portfolio',
+  '/tenants': 'tenancies',
+  '/leases': 'tenancies',
+  '/lease-templates': 'tenancies',
+  '/notices': 'tenancies',
+  '/invoices': 'money-in',
+  '/payments': 'money-in',
+  '/cash': 'money-in',
+  '/payments/unmatched': 'money-in',
+  '/payments/reconciliation': 'money-in',
+  '/arrears': 'money-in',
+  '/receipts': 'money-in',
+  '/statements': 'owners-money',
+  '/owner-money': 'owners-money',
+  '/expenses': 'owners-money',
+  '/tax/rent': 'tax',
+  '/tax/vat': 'tax',
+  '/compliance/advance-rent': 'tax',
+  '/compliance': 'tax',
+  '/inbox': 'messages',
+  '/broadcasts': 'messages',
+  '/tenant-groups': 'messages',
+  '/messaging/templates': 'messages',
+  '/repairs': 'maintenance',
+  '/inspections': 'maintenance',
+  '/artisans': 'maintenance',
+  '/audit': 'settings',
+};
+
+/** The group an entry belongs to, or null for one nobody has placed (a test fails on it). */
+export function navGroupOf(href: string): NavGroupKey | null {
+  if (href.startsWith('/platform/')) return 'platform';
+  if (href.startsWith('/settings/')) return 'settings';
+  return GROUP_OF[href] ?? null;
+}
+
+export interface NavSection {
+  readonly key: NavGroupKey | 'other';
+  readonly label: string | null;
+  readonly items: readonly NavItem[];
+}
+
+/**
+ * The entries a person may see, under their headings, each group in the menu's own order. Empty
+ * groups are left out, so a caretaker sees two short groups, not ten headings. An entry with no
+ * group still shows, last, under "More", rather than disappearing.
+ */
+export function navSections(items: readonly NavItem[]): NavSection[] {
+  const sections: NavSection[] = NAV_GROUPS.map((group) => ({
+    key: group.key,
+    label: group.label,
+    items: items.filter((item) => navGroupOf(item.href) === group.key),
+  }));
+  const other = items.filter((item) => navGroupOf(item.href) === null);
+  if (other.length > 0) sections.push({ key: 'other', label: 'More', items: other });
+  return sections.filter((section) => section.items.length > 0);
+}

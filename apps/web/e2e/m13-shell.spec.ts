@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import { nav, PEOPLE, signIn } from './helpers';
+
+// M13 plan 4.4: the redesigned shell. The menu under headings, the command palette and the phone's
+// menu sheet. Needs pnpm db:seed and the running stack.
+
+async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test.describe('M13 4.4 the menu under headings', () => {
+  test('groups the manager’s links under headings and marks the current page', async ({ page }) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    const menu = nav(page);
+    await expect(menu.getByText('Money in', { exact: true })).toBeVisible();
+    await expect(menu.getByRole('list', { name: 'Money in' }).getByRole('link')).not.toHaveCount(0);
+    await menu.getByRole('link', { name: 'Arrears', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arrears');
+    await expect(menu.getByRole('link', { name: 'Arrears', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});
+
+test.describe('M13 4.4 AD-02 the command palette', () => {
+  test('opens with Ctrl K, finds a page by name and goes there', async ({ page }) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    await page.keyboard.press('Control+k');
+    const palette = page.getByRole('dialog', { name: 'Go to a page' });
+    await expect(palette).toBeVisible();
+    await palette.getByRole('combobox').fill('Receipts');
+    await expect(palette.getByRole('option', { name: /Receipts/ }).first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(palette).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Receipts');
+  });
+
+  test('lists exactly the entries of the person’s menu, and nothing the menu hides', async ({
+    page,
+  }) => {
+    await signIn(page, PEOPLE.accountant.email);
+    const menuLinks = await nav(page).getByRole('link').allInnerTexts();
+    await page.getByTestId('open-command-palette').click();
+    const palette = page.getByRole('dialog', { name: 'Go to a page' });
+    const options = palette.getByRole('option');
+    await expect(options).toHaveCount(menuLinks.length);
+    const offered = await options.evaluateAll((items) =>
+      items.map((item) => item.querySelector('span')?.textContent ?? ''),
+    );
+    expect(offered.sort()).toEqual(menuLinks.map((text) => text.trim()).sort());
+    await page.keyboard.press('Escape');
+    await expect(palette).toBeHidden();
+  });
+});
+
+test.describe('M13 4.4 NFR-DEV the shell on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('the menu opens in a sheet, takes a tap, closes, and nothing scrolls sideways', async ({
+    page,
+  }) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    await expectNoSidewaysScroll(page);
+    // The sidebar is off screen on a phone; the Menu button opens the same links.
+    await expect(nav(page)).toBeHidden();
+    const open = page.getByRole('button', { name: 'Menu' });
+    const box = await open.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await open.click();
+    const sheet = page.getByRole('dialog', { name: 'Menu' });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('link', { name: 'Payments', exact: true }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Payments');
+    await expectNoSidewaysScroll(page);
+  });
+});
