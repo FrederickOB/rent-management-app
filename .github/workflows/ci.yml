@@ -21,6 +21,28 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
 
 jobs:
+  changes:
+    # Whether this run needs the test jobs (scripts/ci-changes.mjs). A push to a pull request
+    # that changes only docs/ or Markdown, on top of a commit whose run passed in full, skips them:
+    # a skipped job counts as passed, and the commit's code was already tested. Every other run,
+    # and every run on main, checks everything. The static checks and the audit always run.
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+      - id: changes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci-changes.mjs
+
   static:
     name: Format, lint and typecheck
     runs-on: ubuntu-24.04
@@ -65,6 +87,8 @@ jobs:
 
   unit:
     name: Unit tests
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -78,6 +102,8 @@ jobs:
     # Solutions pack; then a full `cdk synth`, which runs cdk-nag again and must need no AWS access
     # (this job has no credentials). Also the region latency test page (tools/latency-test).
     name: Infrastructure
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -94,6 +120,8 @@ jobs:
 
   integration:
     name: Integration tests
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -154,6 +182,8 @@ jobs:
     # a slow or failed run never fails the build. A job of its own, because building the fixture
     # through the services takes about 15 minutes, which the integration job's 30 cannot spare.
     name: Speed check at 5,000 units (advisory)
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     # Two test files each build the 5,000-unit fixture (about 15 minutes each, side by side).
     timeout-minutes: 75
@@ -178,6 +208,8 @@ jobs:
     # owner URL for the cooling-off control, all refused in production), and the tenant web build
     # served on 4091. See docker-compose.images.yml for the ports and addresses.
     name: End-to-end tests
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     # 45 for the specs, 10 to 15 for the Lighthouse budgets' 16 runs (M11), and about 15 for
     # building the four images.
@@ -187,8 +219,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # The browser download is cached per Playwright version; the system libraries it needs are
+      # installed every run (install-deps), as the runner image does not keep them.
+      - name: Playwright's version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright's Chromium
+        id: chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium for Playwright
+        if: steps.chromium.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Chromium's system libraries (the browser came from the cache)
+        if: steps.chromium.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       # The images sign storage and fake-provider URLs for these names, which the browser and the
       # specs open (docker-compose.images.yml). systemd-resolved answers them too; this makes it so
       # whatever resolver the runner has.
@@ -249,6 +296,8 @@ jobs:
     # from its own container image pinned by digest; scripts/scan-images.sh says why and how it
     # was chosen. The e2e job builds the same Dockerfiles for its own runner.
     name: Images
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
@@ -267,6 +316,8 @@ jobs:
 
   expo:
     name: Expo tests and web export
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -291,6 +342,8 @@ jobs:
 
   backup:
     name: Backup and restore
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -312,8 +365,8 @@ jobs:
     # run) and fails when an MVP ID has no passing test. It runs even when a test job failed, so the
     # table shows what that failure cost.
     name: Traceability
-    needs: [integration, e2e, expo]
-    if: ${{ !cancelled() }}
+    needs: [changes, integration, e2e, expo]
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
