@@ -342,6 +342,13 @@ export const collectorCashSchema = z.object({
   oldestUnbankedOn: isoDate.nullable(),
 });
 
+/** BC-05: what /collectors/cash lists, totalled on the server, so no browser adds up money. */
+export const collectorCashTotalSchema = z.object({
+  heldMinor: minor,
+  bankingPendingMinor: minor,
+  bankableMinor: minor,
+});
+
 export const unmatchedReceiptSchema = z.object({
   paymentId: uuid,
   amountMinor: minor,
@@ -561,6 +568,14 @@ export const paymentsContract = {
       summary: 'Undeposited cash per collector and owner; a caretaker sees their own (BC-05)',
     })
     .output(z.array(collectorCashSchema)),
+  collectorsCashTotal: oc
+    .route({
+      method: 'GET',
+      path: '/collectors/cash/total',
+      summary:
+        'The cash on hand the caller may see, totalled on the server over the same rows as /collectors/cash (BC-05)',
+    })
+    .output(collectorCashTotalSchema),
   list: oc
     .route({ method: 'GET', path: '/payments' })
     .input(

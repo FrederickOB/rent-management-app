@@ -951,21 +951,38 @@ export const expenseRowSchema = z.object({
 });
 export type ExpenseRow = z.infer<typeof expenseRowSchema>;
 
+const expenseFilter = z.object({
+  propertyId: uuid.optional(),
+  ownerId: uuid.optional(),
+  jobId: uuid.optional(),
+  status: z.enum(EXPENSE_STATUSES).optional(),
+  category: z.enum(EXPENSE_CATEGORIES).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+
+/** AC-03: what /expenses lists for the same filters, totalled on the server. */
+export const expenseTotalSchema = z.object({
+  /** Expenses listed, reversed ones included. */
+  count: z.number().int().nonnegative(),
+  /** The amount of those still in force (not reversed), as a job's cost counts them. */
+  inForceMinor: minor,
+});
+export type ExpenseTotal = z.infer<typeof expenseTotalSchema>;
+
 export const expensesContract = {
   list: oc
     .route({ method: 'GET', path: '/expenses', summary: 'Expenses, newest first (AC-03)' })
-    .input(
-      z.object({
-        propertyId: uuid.optional(),
-        ownerId: uuid.optional(),
-        jobId: uuid.optional(),
-        status: z.enum(EXPENSE_STATUSES).optional(),
-        category: z.enum(EXPENSE_CATEGORIES).optional(),
-        from: isoDate.optional(),
-        to: isoDate.optional(),
-      }),
-    )
+    .input(expenseFilter)
     .output(z.array(expenseRowSchema)),
+  total: oc
+    .route({
+      method: 'GET',
+      path: '/expense-totals',
+      summary: 'The expenses /expenses lists for the same filters, counted and totalled (AC-03)',
+    })
+    .input(expenseFilter)
+    .output(expenseTotalSchema),
   get: oc
     .route({ method: 'GET', path: '/expenses/{expenseId}' })
     .input(z.object({ expenseId: uuid }))

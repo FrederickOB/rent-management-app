@@ -25,7 +25,6 @@ import {
   needsReceiptFlag,
   expenseQuery,
   expenseStatusOf,
-  expensesTotal,
   PAID_BY_LABELS,
   payInput,
   type ExpenseFilters,
@@ -61,7 +60,14 @@ export function ExpensesView({
   const [open, setOpen] = useState<{ id: string; what: 'pay' | 'reverse' } | null>(null);
   const keepers = useKeepers();
   const query = useMemo(() => expenseQuery(filters), [filters]);
-  const load = useCallback(() => api().expenses.list(query), [query]);
+  // The rows and their total together: the total is the server's (CLAUDE.md section 4).
+  const load = useCallback(
+    () =>
+      Promise.all([api().expenses.list(query), api().expenses.total(query)]).then(
+        ([rows, total]) => ({ rows, total }),
+      ),
+    [query],
+  );
   const { state, reload } = useLoad(load);
 
   useEffect(() => {
@@ -156,7 +162,7 @@ export function ExpensesView({
           title="Expenses"
           description={
             state.status === 'ready'
-              ? `${state.data.length} shown, ${formatMinor(expensesTotal(state.data))} not counting reversed ones.`
+              ? `${state.data.total.count} shown, ${formatMinor(state.data.total.inForceMinor)} not counting reversed ones.`
               : undefined
           }
         />
@@ -165,12 +171,12 @@ export function ExpensesView({
           {state.status === 'error' ? (
             <LoadFailed message={state.problem.message} onRetry={reload} />
           ) : null}
-          {state.status === 'ready' && state.data.length === 0 ? (
+          {state.status === 'ready' && state.data.rows.length === 0 ? (
             <Empty>No expense matches.</Empty>
           ) : null}
-          {state.status === 'ready' && state.data.length > 0 ? (
+          {state.status === 'ready' && state.data.rows.length > 0 ? (
             <ul className="divide-y divide-border">
-              {state.data.map((row) => (
+              {state.data.rows.map((row) => (
                 <ExpenseItem
                   key={row.id}
                   row={row}

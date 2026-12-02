@@ -1527,6 +1527,27 @@ export class BillingReadService {
     });
   }
 
+  /**
+   * BC-05: the cash on hand `collectorsCash` lists for this caller, totalled here so the page
+   * shows the server's figure (CLAUDE.md section 4). The same rows, so the total always agrees with
+   * them: a caretaker's covers their own cash only.
+   */
+  async collectorsCashTotal(actor: Actor | null): Promise<{
+    readonly heldMinor: number;
+    readonly bankingPendingMinor: number;
+    readonly bankableMinor: number;
+  }> {
+    const rows = await this.collectorsCash(actor);
+    return rows.reduce(
+      (total, row) => ({
+        heldMinor: total.heldMinor + row.heldMinor,
+        bankingPendingMinor: total.bankingPendingMinor + row.bankingPendingMinor,
+        bankableMinor: total.bankableMinor + row.bankableMinor,
+      }),
+      { heldMinor: 0, bankingPendingMinor: 0, bankableMinor: 0 },
+    );
+  }
+
   // Unmatched receipts (P23) -------------------------------------------------------------------------
 
   async unmatched(actor: Actor | null): Promise<UnmatchedView[]> {

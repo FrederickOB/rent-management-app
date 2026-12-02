@@ -118,6 +118,9 @@ export class BillingController {
       collectorsCash: implement(contract.payments.collectorsCash).handler(async () =>
         serialize(await this.read.collectorsCash(ctx.actor)),
       ),
+      collectorsCashTotal: implement(contract.payments.collectorsCashTotal).handler(async () =>
+        serialize(await this.read.collectorsCashTotal(ctx.actor)),
+      ),
       list: implement(contract.payments.list).handler(async ({ input }) =>
         serialize(await this.read.payments(ctx.actor, input)),
       ),

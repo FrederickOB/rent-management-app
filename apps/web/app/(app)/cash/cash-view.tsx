@@ -57,10 +57,17 @@ export function CashView({
 
 function Holdings({ can }: { readonly can: CashPermissions }) {
   const { me } = useApp();
-  const load = useCallback(() => api().payments.collectorsCash(), []);
+  // The rows and their total together: the total is the server's (CLAUDE.md section 4).
+  const load = useCallback(
+    () =>
+      Promise.all([api().payments.collectorsCash(), api().payments.collectorsCashTotal()]).then(
+        ([rows, total]) => ({ rows, total }),
+      ),
+    [],
+  );
   const { state, reload } = useLoad(load);
-  const rows = state.status === 'ready' ? state.data : [];
-  const total = rows.reduce((sum, r) => sum + r.heldMinor, 0);
+  const rows = state.status === 'ready' ? state.data.rows : [];
+  const total = state.status === 'ready' ? state.data.total.heldMinor : 0;
   return (
     <Card data-testid="cash-on-hand">
       <CardHeader
