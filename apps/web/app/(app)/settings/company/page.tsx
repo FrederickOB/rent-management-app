@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { SettingsStack } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getCompany, getMe } from '@/lib/server/session';
 import { BrandingForm } from './branding-form';
@@ -30,12 +31,11 @@ export default async function CompanySettingsPage() {
             : 'You can view these settings. Ask an administrator to change them.'
         }
       />
-      {/* The settings template (M13 plan 4.5): one card per subject, each saved on its own. */}
-      <div className="max-w-4xl space-y-6">
+      <SettingsStack>
         <BrandingForm company={company} canEdit={canEdit} />
         <LogoUpload company={company} canEdit={canEdit} />
         <SettingsForm company={company} canEdit={canEdit} />
-      </div>
+      </SettingsStack>
     </>
   );
 }

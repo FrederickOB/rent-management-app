@@ -28,6 +28,7 @@ import {
 } from '@/lib/payment-upload';
 import { formatMinor } from '@/lib/tenancy-format';
 import { fileProblem, StorageUploadError } from '@/lib/upload';
+import { FormActions } from '@/components/templates';
 
 interface Done {
   readonly text: string;
@@ -321,13 +322,12 @@ export function CashForm({
       {tried && !working && !problem && (!parsed.input || photoError) ? (
         <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
-      {/* The form template (M13 plan 4.5): the action bar stays in reach on a long form. */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border">
+      <FormActions>
         <Button type="submit" pending={working}>
           {cheque ? 'Record the cheque' : 'Record the cash'}
         </Button>
         <CancelLink href="/cash" disabled={working} />
-      </div>
+      </FormActions>
     </form>
   );
 }

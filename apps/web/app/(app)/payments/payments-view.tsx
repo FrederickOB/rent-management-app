@@ -17,6 +17,7 @@ import { formatBusinessDate } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
 import { useRequestGate } from '@/lib/request-gate';
 import { formatMinor } from '@/lib/tenancy-format';
+import { FilterBar } from '@/components/templates';
 
 const LIMIT = 200;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,45 +61,38 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
 
   return (
     <Card className="overflow-hidden">
-      {/* The index template (M13 plan 4.5): filters above the table, in a bar of their own. */}
-      <div
-        role="search"
-        aria-label="Filter payments"
-        className="border-b border-border bg-muted/60 px-4 py-4 sm:px-6"
-      >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SelectField
-            label="Status"
-            value={status}
-            options={[
-              { value: '', label: 'Any' },
-              ...PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] })),
-            ]}
-            onChange={(event) => setStatus(event.target.value)}
-          />
-          <SelectField
-            label="How it was paid"
-            value={method}
-            options={[
-              { value: '', label: 'Any way' },
-              ...PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
-            ]}
-            onChange={(event) => setMethod(event.target.value)}
-          />
-          <TextField
-            label="Received from"
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <TextField
-            label="Received to"
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </div>
-      </div>
+      <FilterBar label="Filter payments">
+        <SelectField
+          label="Status"
+          value={status}
+          options={[
+            { value: '', label: 'Any' },
+            ...PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] })),
+          ]}
+          onChange={(event) => setStatus(event.target.value)}
+        />
+        <SelectField
+          label="How it was paid"
+          value={method}
+          options={[
+            { value: '', label: 'Any way' },
+            ...PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
+          ]}
+          onChange={(event) => setMethod(event.target.value)}
+        />
+        <TextField
+          label="Received from"
+          type="date"
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+        <TextField
+          label="Received to"
+          type="date"
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+        />
+      </FilterBar>
       <CardBody>
         {leaseId ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
