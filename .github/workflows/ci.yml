@@ -120,10 +120,14 @@ jobs:
       # test-results/. The tenant app's Jest suites run in the Expo job, on a runner of their own:
       # here they shared the CPUs with every database suite, and a first render took past their
       # 60 s timeout (M3).
+      # The infrastructure tests run in their own job (Infrastructure). Synthesising the CDK stacks
+      # is CPU-heavy, and alongside every other package on a two-core runner it slowed a domain
+      # property test past its 30 s limit (M12 report, verification item 6). The traceability
+      # table reads only apps/* and packages/* reports, so nothing is lost.
       - name: Unit and integration tests
         run: |
           docker compose up -d --wait
-          pnpm exec turbo run test --continue --filter='!@rent/tenant' -- \
+          pnpm exec turbo run test --continue --filter='!@rent/tenant' --filter='!@rent/infra' -- \
             --reporter=default --reporter=json --outputFile.json=test-results/vitest.json
       - name: Keep the test reports for the traceability table
         if: ${{ !cancelled() }}
