@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, PEOPLE, signIn, unique } from './helpers';
+import { nav, PEOPLE, signInFresh, unique } from './helpers';
 
 test.describe('AD-06 devices and remote sign-out', () => {
   test('signing out another device from the devices page ends that session', async ({
@@ -16,8 +16,9 @@ test.describe('AD-06 devices and remote sign-out', () => {
     try {
       const here = await first.newPage();
       const there = await second.newPage();
-      await signIn(there, PEOPLE.managerTwo.email);
-      await signIn(here, PEOPLE.managerTwo.email);
+      // Two real sign-ins, not the run's saved session (M12); the second waits for a fresh code.
+      await signInFresh(there, PEOPLE.managerTwo.email);
+      await signInFresh(here, PEOPLE.managerTwo.email);
 
       await nav(here).getByRole('link', { name: 'My security' }).click();
       await expect(here.getByRole('heading', { level: 1 })).toHaveText('My security');

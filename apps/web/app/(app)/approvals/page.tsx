@@ -9,10 +9,22 @@ export const metadata: Metadata = { title: 'Approvals' };
 
 /**
  * Requests that need a second person (AD-05; M3 decision 6), such as cancelling a signed lease
- * before it starts. Whoever asked can never approve their own request.
+ * before it starts. Whoever asked can never approve their own request. M12 (plan 4.9): a platform
+ * admin sees the platform's own requests here, such as signing everyone out.
  */
 export default async function ApprovalsPage() {
   const me = await getMe();
+  if (me && !allowed(me, 'approval.view') && allowed(me, 'platform.sessions.revoke_all')) {
+    return (
+      <>
+        <PageHeader
+          title="Approvals"
+          description="Requests between platform admins that need a second one before they take effect, such as signing everyone out. Whoever asked cannot approve their own request."
+        />
+        <ApprovalsView names={[]} source="platform" />
+      </>
+    );
+  }
   if (!me || !allowed(me, 'approval.view')) {
     return (
       <>
