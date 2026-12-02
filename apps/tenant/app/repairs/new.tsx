@@ -44,19 +44,21 @@ import {
   type RepairFile,
 } from '../../src/repair-rules';
 import { useSession } from '../../src/session';
+import { colours, MIN_TOUCH_TARGET, pressed as pressedFill, radius, space } from '../../src/theme';
 import {
   BackLink,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
   Field,
   Heading,
   Loading,
   Notice,
+  OfflineBanner,
   Screen,
   Small,
+  textStyles,
 } from '../../src/ui';
 import { useCachedLoad } from '../../src/use-cached-load';
 
@@ -387,7 +389,7 @@ export default function ReportRepair() {
           accessibilityLabel="This is an emergency"
           value={emergency}
           onValueChange={setEmergency}
-          trackColor={{ true: colours.danger, false: colours.line }}
+          trackColor={{ true: colours.destructive, false: colours.input }}
         />
       </View>
 
@@ -536,11 +538,11 @@ function Sent({ outcome, onDone }: { outcome: Outcome; onDone: () => void }) {
           </Notice>
         )
       ) : outcome.kind === 'waiting' ? (
-        <Notice testID="repair-waiting">
+        <OfflineBanner testID="repair-waiting">
           {outcome.offline
             ? 'You are offline, so your request is saved on this phone. It will be sent when you are back online: there is no need to write it again.'
             : 'We could not send your request just now, so it is saved on this phone. It will be sent by itself: there is no need to write it again.'}
-        </Notice>
+        </OfflineBanner>
       ) : (
         <ErrorText testID="repair-refused">{outcome.problem}</ErrorText>
       )}
@@ -550,29 +552,42 @@ function Sent({ outcome, onDone }: { outcome: Outcome; onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  homes: { gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
+  homes: { gap: space(2) },
   chip: {
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderColor: colours.input,
+    borderRadius: radius.pill,
+    paddingHorizontal: space(4),
+    paddingVertical: space(2),
+    backgroundColor: colours.card,
   },
-  choice: { borderWidth: 1, borderColor: colours.line, borderRadius: 10, padding: 12, gap: 2 },
-  selected: { borderColor: colours.brand, borderWidth: 2, backgroundColor: colours.okFill },
-  pressed: { opacity: 0.8 },
-  choiceText: { fontSize: 15, color: colours.ink },
-  selectedText: { fontWeight: '700' },
-  emergency: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  emergencyText: { flex: 1, gap: 4 },
-  label: { fontSize: 16, fontWeight: '600', color: colours.ink },
+  choice: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderWidth: 1,
+    borderColor: colours.input,
+    borderRadius: radius.control,
+    padding: space(3),
+    gap: 0,
+    backgroundColor: colours.card,
+  },
+  selected: { borderColor: colours.primary, borderWidth: 2, backgroundColor: colours.muted },
+  pressed: { backgroundColor: pressedFill.row },
+  choiceText: textStyles.body,
+  selectedText: textStyles.bodyStrong,
+  emergency: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  emergencyText: { flex: 1, gap: space(1) },
+  label: textStyles.bodyStrong,
   file: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: colours.line,
+    gap: space(2),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(2),
   },
-  fileText: { fontSize: 15, color: colours.ink },
+  fileText: { ...StyleSheet.flatten(textStyles.body), flex: 1 },
 });

@@ -252,3 +252,99 @@ The founder's choice: the native app on this Mac's Android 14 emulator and iOS 1
 - **The three Android fixes hold on iOS:** uploads (MT-0021 with its photo), offline (MT-0022, once) and the device name ("iPhone (iOS 17.0.1)").
 - **Found, minor, not changed:** a receipt downloads named by its storage id rather than its receipt number; Repairs keeps its "offline" banner after the connection is back until it is opened again; the files of a request being written when the app is killed stay on the phone until sign-out; the device list does not mark the current device; a development build's warning "configured linking in multiple places" (Expo Router) shows in its toast; a receipt's "Paid towards" table lists each month as "Rent (invoice …)" without the month, so a 24-month advance prints 24 identical lines (the receipt template); the voice recorder shows nothing while it starts, so a microphone that never answers (as on the iOS simulator) leaves the button looking dead.
 - **Minimum versions:** React Native 0.88 supports Android 7 (API 24) and up, which covers Android 8. iOS 16.4 is the app's minimum (ADR-010).
+
+## 6. M13c simulator and emulator run (2026-12-02)
+
+The tenant app after the M13c redesign (the tab bar, Home leading with what is due, grouped lists, one offline banner), on this Mac's simulator and emulator. The stack was the throwaway one from `scripts/e2e-images.sh` (database `rent_m12_images`, seeded), signed in as +233 20 000 0021. Development builds, with the JavaScript from Metro. Push needs an EAS project and was not tested.
+
+### How it was run
+
+- **iOS:** the iPhone 15 simulator on the iOS 17.0 runtime (it reports 17.0.1). `npx expo run:ios --port 8092` with `EXPO_PUBLIC_API_URL=http://localhost:4720`: a TCP pass-through on 4720 to the API on 4700, so that stopping it takes the app offline (section 1).
+  - **CocoaPods needs a UTF-8 locale.** From a non-interactive shell, `pod install` failed ("Unicode Normalization not appropriate for ASCII-8BIT") until `LANG=en_US.UTF-8` was set.
+  - **With `CI=1`, Metro does not watch files.** To see edits, restart it with `npx expo start --port 8092`.
+  - **Maestro's driver took over 4 minutes to start** the first time, past the 240-second timeout. `MAESTRO_DRIVER_STARTUP_TIMEOUT=600000` got it going; `maestro test --no-reinstall-driver` then kept it between runs (about 20 seconds a run instead of minutes). Stop its `xcodebuild test-without-building` afterwards.
+  - **Maestro cannot make the iOS edge swipe.** Its swipe from the left edge did not go back even in the Settings app, so the back gesture was not tested on iOS.
+  - **Largest text:** `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`; back with `large`.
+- **Android:** a temporary AVD, `rent_m13_pixel5_api34` (Pixel 5: 1080 × 2340 at 440 dpi, 393 × 851 dp; Google APIs, Android 14, arm64). This Mac has no `avdmanager`, so its two files were written by hand from the installed image. Started with `-no-audio`; deleted afterwards. `npx expo run:android --port 8093` with `EXPO_PUBLIC_API_URL=http://10.0.2.2:4700`, and `adb reverse` for 4702, 4710 and 8333. Maestro drives Android too; adb for the rest.
+  - **360 × 640 dp:** `adb shell wm size 720x1280` and `wm density 320`, then force-stop the app and open it again. A debug app left running keeps the old hairline width (1/2.75 dp), which at density 2 can round to nothing: one list separator vanished until the app was restarted. Not a bug on a real 5-inch phone.
+  - **Largest text:** `adb shell settings put system font_scale 2.0` (Android 14's largest), then back to `1.0`.
+  - **Offline:** `adb shell cmd connectivity airplane-mode enable`, with the app already open.
+  - **The development build's toasts** ("configured linking in multiple places", "Open debugger to view warnings") sit over the tab bar and take taps. Close them first.
+
+### iOS 17.0 simulator (iPhone 15, iOS 17.0.1, development build)
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Tab bar: five places in order, labels readable | **fail, fixed** | Each tab showed the navigator's placeholder icon "⏷" above its label, and the name VoiceOver reads for each tab was "⏷, ⏷, Home". Fix 1. Then: Home, Payments, Repairs, Messages, Profile, each named by its label, 78 × 49 pt. |
+| The chosen tab marked by more than colour | pass | A bar under the chosen label, and darker words; the accessibility tree marks it selected. |
+| Switching tabs | pass | Each tab opens its place; a tab loads afresh when chosen. |
+| Back from a tab to Home | pass | "‹ Home" on Payments, Repairs, Messages and Profile opens Home, with Home chosen. |
+| Platform back on pushed screens | n/a | The edge swipe could not be made (above). The Back links on a tenancy, a conversation, a new repair and To sign return to the tab underneath, still chosen. The stack keeps its default gesture; nothing turns it off. |
+| Only one tab bar | pass | Pushed screens cover the bar. An app link to Payments, opened while a conversation was open, closed the conversation and showed one bar. The notification path needs an EAS project. |
+| Home leads with what is due, Pay in ink | pass | Each tenancy: Due now in large type, paid until, the next payment, then Pay rent in ink when something is due (GH₵27,000.00 on TEM-EST-B1-01). The lease row follows. |
+| Home's grouped list | pass | Messages, Repairs, Payments and receipts, Profile and devices on one surface, inset hairlines between them; rows 48 pt. |
+| Content runs to the tab bar | **fail, fixed** | Every tab's content stopped 34 pt above the bar, leaving a blank band: the home-indicator inset was applied by the screen and again by the tab bar. Fix 2. |
+| Grouped lists at 393 pt | pass | Landlord cards, conversations and devices: no clipped text, no sideways scroll. Rows 48 pt, conversation rows 102 pt, Back 55 × 44 pt, Sign out 48 pt. |
+| One offline banner | pass | Pass-through stopped and the app opened again: Home, Payments, Repairs, Messages and a conversation each showed the one banner, with the cached figures and their time. Back online, Repairs cleared it by itself; the others on their next load. |
+| Largest text (AX5) | **fail, fixed** | Text grows and wraps; every screen scrolls; Pay, the grouped rows and the forms stay usable. The tab labels did not fit: "Hor Pay Ren Mes Prof", cut off and running into each other. Fix 3. Titles break inside a word at this size ("Messa/ges"), still readable (open items). |
+| Home's loading placeholders | pass | Measured: a landlord with one tenancy and Pay, 504 pt (placeholder 490); with two tenancies and nothing due, 869 pt (895). A tenancy's figures: 215 pt with nothing due, 243 with Pay (placeholder 230). On a cold start the lease row moved up about 15 pt when the figures arrived. No large jump. |
+| Sign in with a code | pass | Local form 020 000 0021; a wrong code: "That code is not right, or it has expired."; the right code opens Home. Still signed in after the app was stopped and opened again. |
+| Payments and receipts | pass | Rows per landlord with their receipt numbers. The download was not repeated (M11). |
+| A tenancy | pass | ACC-ELG-B1-06, with its terms and the signed lease. |
+| Messages and a conversation | pass | One card per landlord; the conversation opens with its composer. |
+| Repairs and a new repair | pass | The form opens with the homes and the kinds of repair. Photos and voice notes: n/a on the simulator (M11). |
+| To sign | pass | Nothing waits for this tenant, so it was opened by its app link: "Nothing is waiting for your signature…". Back returns to the tab underneath. |
+| Profile and devices | pass | "iPhone (iOS 17.0.1)", marked This device. |
+| Sign out | pass | The sign-in screen, no tab bar. |
+
+21 checks: 17 pass, 3 failed and fixed, 1 n/a.
+
+### Android 14 emulator (Pixel 5 profile, Google APIs, development build)
+
+Fixes 1 to 3 were already in the build.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Tab bar: five places in order, labels readable | pass | No placeholder icon; each tab named by its label; 79 × 49 dp (72 × 48 dp at 360 dp). |
+| The chosen tab marked by more than colour | pass | The bar under the label; marked selected. |
+| Switching tabs | pass | |
+| Back from a tab to Home | pass | The back button on Payments, and on Repairs, opens Home with Home chosen. |
+| Platform back on pushed screens | pass | The back button on a tenancy, a conversation, a new repair and To sign returns to the tab underneath, still chosen. |
+| Only one tab bar | pass | The same app-link check as on iOS: Payments chosen, the conversation closed, one bar. |
+| Home leads with what is due, Pay in ink | pass | As on iOS. |
+| Content runs to the tab bar | pass | The scrolling content ends at the bar; the bar keeps clear of the gesture handle. |
+| Grouped lists at 393 and 360 dp | pass | At 360 × 640 dp (cold start): Home, Payments, Messages, a conversation, Profile, a new repair and a tenancy. No clipped text, nothing wider than 360 dp, rows 48 dp. |
+| One offline banner | pass | Airplane mode with the app open: Payments, Repairs, Messages and Home each showed the one banner. Airplane mode off: Home's Try again cleared it; the other tabs loaded without it. |
+| Largest text (font scale 2.0, at 360 dp) | pass | Labels fit the tabs (fix 3); text wraps everywhere; Pay, the lists and the composer stay usable. |
+| Home's loading placeholders | pass | A tenancy's figures: 212 dp with nothing due, 240 with Pay (placeholder 230); a landlord with one tenancy and Pay, 499 dp (490). |
+| Sign in with a code | pass | Wrong code, then the right one, as on iOS. Still signed in after a force-stop. |
+| Payments and receipts | pass | |
+| A tenancy | pass | |
+| Messages and a conversation | **fail, fixed** | With the keyboard open, it covered the message field and Send: the tenant could not see what they typed or send it. Fix 4. Then the field and Send sit above the keyboard. |
+| Repairs and a new repair | pass | The description field stays in view while typing; the rest of the form stays behind the keyboard until it closes (open items). Photos: n/a. |
+| To sign | pass | Opened by its app link; the back button returns to the tab underneath. |
+| Profile and devices | pass | "Android phone (Android 14)", marked This device. |
+| Sign out | pass | The sign-in screen. The first try missed: Sign out moved down as the device list arrived (open items). |
+
+20 checks: 19 pass, 1 failed and fixed.
+
+### Fixes made (apps/tenant)
+
+1. `app/(tabs)/_layout.tsx`: the tabs have no icon (`tabBarIcon` returns nothing and the icon's place is hidden), so no "⏷" shows or is read out; the label fills the tab and sits in its middle.
+2. `src/ui.tsx` and `app/(tabs)/_layout.tsx`: inside a tab, `Screen` leaves the bottom edge to the tab bar (`InTabBar`, given by the tab layout). Screens pushed on top keep all four edges.
+3. `app/(tabs)/_layout.tsx`: a tab's label is one line. It grows with the phone's text size up to twice its size while it fits, then shrinks to fit the tab.
+4. `app/messages/[companyId].tsx`: the conversation keeps its composer above the keyboard on Android as well as iOS (`KeyboardAvoidingView` with `padding` on both). The app is drawn edge to edge on Android (`edgeToEdgeEnabled`), so the window no longer shrinks for the keyboard. This dates from M6, not M13c.
+
+Every label, role, test id and piece of copy is unchanged, and no test was edited. After the fixes: typecheck, lint and Prettier clean; Jest 50 suites, 388 tests passed. Fixes 1 to 3 were checked on the simulator and the emulator, fix 4 on the emulator (iOS behaves as before).
+
+### Open items
+
+- **Tab labels at the largest text sizes are uneven.** The long words (Payments, Messages) shrink more than the short ones. iOS's own tab bars keep their labels small and show them large when held (the navigator turns that on here too). Keep as is, cap all five at one size, or add icons: a design choice.
+- **Titles break inside a word at the largest iOS text size** ("Messa/ges"). Readable. Capping the display size at about twice would keep words whole.
+- **Profile's Sign out moves when the device list arrives.** Nothing shows under Devices while it loads (a few seconds here), then Sign out moves down. A tap at that moment can miss, as Maestro's did. A placeholder for the list, as Home has for the tenancies, would hold its place. Not changed: it predates M13c and would add a loading state the tests do not expect.
+- **Android forms in a scrolling screen and the keyboard.** The new-repair form does not shrink for the keyboard, so the rest of the form stays behind it until it closes. The field being typed in stays in view. Same cause as fix 4; not changed, as the fix would touch every scrolling screen.
+- **Home offline:** "We could not check for anything to sign…" sits above the offline banner and says the same thing.
+- **A tenancy with nothing due** says "Nothing due now" (the figure) and then "Nothing is due now" (the API's reason Pay is missing).
+- **To sign's Back link says "‹ Home"** but returns to whichever tab was underneath. Copy kept.
+- **Conversations are one card per landlord,** not one grouped list, like Payments and Repairs (each landlord in a box of its own, TL-12). Noted because the plan names grouped lists; it reads well.
+- **Still to test on a real phone:** the iOS edge-swipe back, a notification opening a tab (needs an EAS project), and VoiceOver and TalkBack on the tab bar.

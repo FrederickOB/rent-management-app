@@ -27,6 +27,7 @@ import {
 } from './push-registration';
 import { hrefForPush } from './push-routing';
 import { useSession } from './session';
+import { openFromOutside } from './tabs';
 
 /** Whether this build can have push: the phone apps, with an EAS project for the tokens (push.ts). */
 const pushSupported = pushAvailable();
@@ -106,7 +107,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!pending || !personId || NOT_YET.has(pathname)) return;
     setPending(null);
-    router.push(pending);
+    // A place in the tab bar is gone back to, not pushed: one tab bar (M13).
+    openFromOutside(router, pending, pathname);
   }, [pending, personId, pathname, router]);
 
   useEffect(() => {

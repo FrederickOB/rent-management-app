@@ -28,8 +28,12 @@ function paidUntilText(page: PayPage): string {
     : until;
 }
 
-/** What is due now, and what identifies the tenancy, for any screen that names the money. */
-function Figures({ page, token }: { page: PayPage; token: string }) {
+/**
+ * What is due now, for any screen that names the money (M13 plan 4.6: the amount leads). The
+ * tenancy's facts sit inside it, or, on the pay form, after the form, so the amount leads straight
+ * into paying.
+ */
+function Figures({ page, token, facts = true }: { page: PayPage; token: string; facts?: boolean }) {
   return (
     <section className="panel" aria-labelledby="due">
       <h2 id="due" className="label">
@@ -41,33 +45,40 @@ function Figures({ page, token }: { page: PayPage; token: string }) {
           ? 'This invoice and anything older. A payment always pays the oldest amount first.'
           : 'Nothing is due now. Anything you pay is kept as credit for the months ahead.'}
       </p>
-      <dl className="facts">
-        <div>
-          <dt>Tenant</dt>
-          <dd>{page.tenantName}</dd>
-        </div>
-        <div>
-          <dt>Unit</dt>
-          <dd>
-            {page.unitCode}, {page.propertyName}
-          </dd>
-        </div>
-        <div>
-          <dt>Invoice</dt>
-          <dd>
-            <a href={`/p/${token}/invoice`}>{page.invoiceNumber} (PDF)</a>
-          </dd>
-        </div>
-        <div>
-          <dt>Payment reference</dt>
-          <dd>{page.paymentReference}</dd>
-        </div>
-        <div>
-          <dt>Paid until</dt>
-          <dd>{paidUntilText(page)}</dd>
-        </div>
-      </dl>
+      {facts ? <Facts page={page} token={token} /> : null}
     </section>
+  );
+}
+
+/** What identifies the tenancy and the invoice. */
+function Facts({ page, token }: { page: PayPage; token: string }) {
+  return (
+    <dl className="facts">
+      <div>
+        <dt>Tenant</dt>
+        <dd>{page.tenantName}</dd>
+      </div>
+      <div>
+        <dt>Unit</dt>
+        <dd>
+          {page.unitCode}, {page.propertyName}
+        </dd>
+      </div>
+      <div>
+        <dt>Invoice</dt>
+        <dd>
+          <a href={`/p/${token}/invoice`}>{page.invoiceNumber} (PDF)</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Payment reference</dt>
+        <dd>{page.paymentReference}</dd>
+      </div>
+      <div>
+        <dt>Paid until</dt>
+        <dd>{paidUntilText(page)}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -183,9 +194,9 @@ export function PayScreen({
           We could not get the invoice PDF just now. Try again in a minute.
         </p>
       ) : null}
-      <Figures page={page} token={token} />
+      <Figures page={page} token={token} facts={false} />
 
-      <section aria-labelledby="pay">
+      <section className="panel" aria-labelledby="pay">
         <h2 id="pay">Pay</h2>
         <form method="post" action={`${base}/pay`}>
           <input type="hidden" name="submissionId" value={submissionId} />
@@ -252,9 +263,12 @@ export function PayScreen({
               </p>
             </>
           ) : null}
-          <button type="submit">Pay</button>
+          <button className="wide" type="submit">
+            Pay
+          </button>
         </form>
       </section>
+      <Facts page={page} token={token} />
       <LandlordContact landlord={page.landlord} />
       <LinkFooter page={page} />
     </>
@@ -286,7 +300,9 @@ export function WaitingScreen({
   const checkout = returnedFromCheckout ? null : checkoutHref(intent.checkoutUrl);
   const again = (
     <p className="small">
-      <a href={`${base}?step=again`}>Pay another way</a>
+      <a className="action" href={`${base}?step=again`}>
+        Pay another way
+      </a>
     </p>
   );
   if (checkout) {
@@ -299,7 +315,7 @@ export function WaitingScreen({
           call.
         </p>
         <p>
-          <a className="button" href={checkout}>
+          <a className="button wide" href={checkout}>
             Continue to pay {cedis(intent.amountMinor)}
           </a>
         </p>
