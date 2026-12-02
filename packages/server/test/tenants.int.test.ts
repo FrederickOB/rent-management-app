@@ -759,8 +759,11 @@ describe('AD-07 audit of tenants', () => {
         ),
     );
     expect(events.rows.map((e) => e.action)).toEqual(['tenant.insert', 'tenant.update']);
-    expect(events.rows[1]!.data.redacted_changed).toEqual(['email']);
-    expect(events.rows[1]!.data.after?.occupation).toBe('Nurse');
+    // M12 (founder, 2026-11-19; migration 0084): the occupation is recorded only as changed, as
+    // the email is.
+    expect(events.rows[1]!.data.redacted_changed).toEqual(['email', 'occupation']);
+    expect(events.rows[1]!.data.after?.occupation).toBe('[redacted]');
+    expect(JSON.stringify(events.rows)).not.toContain('Nurse');
     expect(JSON.stringify(events.rows)).not.toContain('example.org');
     expect(JSON.stringify(events.rows)).not.toContain('200000054');
     const timeline = await s.tenants.timeline(manager, tenant.id);

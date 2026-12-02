@@ -1397,6 +1397,71 @@ describe('NFR-SEC RLS coverage', () => {
     );
     expect(system!.rolcanlogin).toBe(false);
   });
+
+  it('ADR-016 gives rent_system every row of every RLS table through system_access, never BYPASSRLS', async () => {
+    // A cluster bootstrapped before ADR-016: run packages/db/sql/bootstrap.sql again, once every
+    // database on it is migrated to 0085.
+    const [system] = await runSql<{ rolbypassrls: boolean; rolcanlogin: boolean }>(
+      db.ownerUrl,
+      "select rolbypassrls, rolcanlogin from pg_roles where rolname = 'rent_system'",
+    );
+    expect(system).toEqual({ rolbypassrls: false, rolcanlogin: false });
+    const tables = await runSql<{ name: string; policy: Record<string, unknown> | null }>(
+      db.ownerUrl,
+      `select c.oid::regclass::text as name,
+              (select json_build_object('permissive', p.permissive, 'roles', p.roles, 'cmd', p.cmd,
+                                        'qual', p.qual, 'with_check', p.with_check)
+               from pg_policies p where p.schemaname = n.nspname and p.tablename = c.relname
+                 and p.policyname = 'system_access') as policy
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where c.relrowsecurity order by 1`,
+    );
+    expect(tables.length).toBeGreaterThan(40);
+    const onlyRentSystem = expect.stringMatching(/^\(CURRENT_USER = 'rent_system'(::name)?\)$/);
+    for (const table of tables)
+      expect(table.policy, `${table.name}: system_access`).toEqual({
+        permissive: 'PERMISSIVE',
+        roles: ['rent_system'],
+        cmd: 'ALL',
+        qual: onlyRentSystem,
+        with_check: onlyRentSystem,
+      });
+  });
+
+  it('ADR-016 applies every other policy to the application side only: rent_app, ledger_writer and rent_owner', async () => {
+    const policies = await runSql<{ name: string; roles: string[] }>(
+      db.ownerUrl,
+      `select schemaname || '.' || tablename || ': ' || policyname as name, roles::text[] as roles
+       from pg_policies where policyname <> 'system_access' order by 1`,
+    );
+    expect(policies.length).toBeGreaterThan(40);
+    for (const policy of policies)
+      expect([...policy.roles].sort(), policy.name).toEqual([
+        'ledger_writer',
+        'rent_app',
+        'rent_owner',
+      ]);
+    // rent_system has none of their rights, so none of their policies applies to it, and the
+    // application never has rent_system's. (rent_owner does: hence current_user in system_access.)
+    const [rights] = await runSql<Record<string, boolean>>(
+      db.ownerUrl,
+      `select pg_has_role('rent_system', 'rent_app', 'usage') as system_app,
+              pg_has_role('rent_system', 'ledger_writer', 'usage') as system_ledger,
+              pg_has_role('rent_system', 'rent_owner', 'usage') as system_owner,
+              pg_has_role('rent_app', 'rent_system', 'usage') as app_system,
+              pg_has_role('ledger_writer', 'rent_system', 'usage') as ledger_system`,
+    );
+    expect(Object.values(rights!)).toEqual([false, false, false, false, false]);
+    // system_access tests current_user, which is the role a policy is checked for only when no
+    // view runs as its owner: every view must be a security invoker.
+    const ownerViews = await runSql<{ name: string }>(
+      db.ownerUrl,
+      `select c.oid::regclass::text as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where c.relkind in ('v', 'm') and n.nspname in ('public', 'app', 'audit')
+         and not coalesce('security_invoker=true' = any(c.reloptions), false)`,
+    );
+    expect(ownerViews).toEqual([]);
+  });
 });
 
 describe('NFR-SEC RLS isolation', () => {

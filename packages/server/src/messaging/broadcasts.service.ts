@@ -26,7 +26,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { staffActor, type StaffActor } from '../companies/companies.service';
 import { EntitlementsService } from '../companies/entitlements.service';
 import type { Clock } from '../core/clock';
-import type { AppConfig } from '../core/config';
+import { broadcastPreviewKeyOf, type AppConfig } from '../core/config';
 import { conflict, invalid, notFound } from '../core/errors';
 import { queueMessage, storedBody } from '../core/messages';
 import { enqueueOutbox } from '../core/outbox';
@@ -149,7 +149,8 @@ export class BroadcastsService {
       body: input.body,
       recipients: planned.map((p) => `${p.tenantId}:${p.channel ?? p.reason}`).sort(),
     });
-    const mac = createHmac('sha256', this.config.BETTER_AUTH_SECRET)
+    // M12 decision 7: its own secret (BROADCAST_PREVIEW_SECRET), not Better Auth's.
+    const mac = createHmac('sha256', broadcastPreviewKeyOf(this.config))
       .update(`broadcast:${facts}`)
       .digest('base64url');
     return `${issuedAt.toString(36)}.${mac}`;

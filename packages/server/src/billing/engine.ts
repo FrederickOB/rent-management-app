@@ -126,7 +126,8 @@ import {
 } from './records';
 
 export const INVOICE_TEMPLATE = { key: 'billing.invoice', version: 1 } as const;
-export const RECEIPT_TEMPLATE = { key: 'billing.receipt', version: 1 } as const;
+/** M12 decision 15: version 2 names each line's period; receipts issued before keep version 1. */
+export const RECEIPT_TEMPLATE = { key: 'billing.receipt', version: 2 } as const;
 /** Emitted when a payment is posted; M4b's payments module sends the receipt from it (BC-06). */
 export const PAYMENT_POSTED_EVENT = 'payment.posted';
 
@@ -2367,10 +2368,14 @@ export class BillingEngine {
       amountMinor: payment.amountMinor,
       allocations: allocations.map((a) => {
         const line = linesById.get(a.lineId)!;
+        // A VAT or levy line names the period of the rent line it is charged on.
+        const covering = line.baseLineId ? (linesById.get(line.baseLineId) ?? line) : line;
         return {
           label: lineLabel(line),
           invoiceNumber: formatInvoiceNumber(line.invoiceNumber),
           amountMinor: a.amountMinor,
+          periodStart: covering.periodStart,
+          periodEnd: covering.periodEnd,
         };
       }),
       creditMinor: input.creditMinor,

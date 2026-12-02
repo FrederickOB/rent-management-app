@@ -1040,91 +1040,56 @@ async function repairPhotos(
   return `MT-${String(job!.ticket_number).padStart(4, '0')}`;
 }
 
-describe('NFR-DP B7 an export over the size cap still answers the request (M11 review round)', () => {
-  it('leaves out the largest photos and recordings until it fits, lists them, and the register shows it split', async () => {
+describe('NFR-DP B7 an export holds every file, whatever its size (M11 review round; M12 plan 4.6)', () => {
+  it('keeps every photo and recording and the lease scan, and the register shows nothing left out', async () => {
     const esi = await movedOut('Esi Media', '+233241110007');
     const big = Buffer.alloc(400, 'b');
     const small = Buffer.alloc(200, 's');
-    const ticket = await repairPhotos(esi, [big, small]);
-    // Room for the lease scan and one photo, not both.
-    const capped = new DataProtectionService(
-      ctx.database,
-      s.policy,
-      s.rules,
-      s.documents,
-      ctx.audit,
-      ctx.clock,
-      ctx.storage,
-      ctx.config,
-      { maxExportBytes: SAMPLE_PDF.length + 250 },
-    );
+    await repairPhotos(esi, [big, small]);
+    // M12: the archive is streamed, so no cap leaves anything out (M11's cap would have left
+    // the larger photo out).
     const req = await dp.create(c.admin, {
       tenantId: esi.tenantId,
       kind: 'access',
       receivedOn: today,
     });
-    // Never refused.
-    const started = await capped.exportCreate(c.admin, req.id);
-    expect(await capped.prepareExport(c.companyId, started.id)).toBe('ready');
-    expect(await capped.exportGet(c.admin, started.id)).toMatchObject({
+    const started = await dp.exportCreate(c.admin, req.id);
+    expect(await dp.prepareExport(c.companyId, started.id)).toBe('ready');
+    expect(await dp.exportGet(c.admin, started.id)).toMatchObject({
       status: 'ready',
       url: expect.any(String),
-      split: true,
-      leftOut: 1,
+      split: false,
+      leftOut: 0,
     });
-    expect((await dp.get(c.admin, req.id)).export).toMatchObject({ split: true, leftOut: 1 });
+    expect((await dp.get(c.admin, req.id)).export).toMatchObject({ split: false, leftOut: 0 });
 
-    const archiveOf = async (exportId: string) => {
-      const [row] = (
-        await system(c.companyId, (tx) =>
-          tx.execute<{ document_id: string }>(
-            sql`select document_id from data_protection_export where id = ${exportId}::uuid`,
-          ),
-        )
-      ).rows;
-      return unzip((await s.documents.documentFile(c.companyId, row!.document_id))!.bytes);
-    };
-    const entries = await archiveOf(started.id);
+    const [row] = (
+      await system(c.companyId, (tx) =>
+        tx.execute<{ document_id: string }>(
+          sql`select document_id from data_protection_export where id = ${started.id}::uuid`,
+        ),
+      )
+    ).rows;
+    const entries = unzip((await s.documents.documentFile(c.companyId, row!.document_id))!.bytes);
     const media = [...entries.keys()].filter((n) => n.startsWith('photos-and-recordings/'));
-    expect(media).toEqual([`photos-and-recordings/repair-${today}-002.jpg`]);
-    expect(entries.get(media[0]!)!.equals(small)).toBe(true);
-    // Every record and the lease scan are still there.
+    expect(media.sort()).toEqual([
+      `photos-and-recordings/repair-${today}-001.jpg`,
+      `photos-and-recordings/repair-${today}-002.jpg`,
+    ]);
+    expect(entries.get(`photos-and-recordings/repair-${today}-001.jpg`)!.equals(big)).toBe(true);
+    expect(entries.get(`photos-and-recordings/repair-${today}-002.jpg`)!.equals(small)).toBe(true);
+    // Every record and the lease scan are there too.
     expect([...entries.keys()].some((n) => n.startsWith('leases/'))).toBe(true);
     const [about] = (await readXlsxFile(entries.get('personal-data.xlsx')!)) as unknown as {
       sheet: string;
       data: unknown[][];
     }[];
     expect(about!.sheet).toBe('About');
-    const rows = about!.data.map((r) => r.map((cell) => (cell === null ? null : String(cell))));
-    const heading = rows.findIndex((r) => r[0] === 'Not included in this archive');
-    expect(heading).toBeGreaterThan(0);
-    expect(rows[heading + 1]![0]).toMatch(/staff can download each one from the record/);
-    const listed = rows.slice(heading + 3);
-    expect(listed).toHaveLength(1);
-    expect(listed[0]!.slice(0, 4)).toEqual([
-      `photos-and-recordings/repair-${today}-001.jpg`,
-      'Added to a repair report',
-      today,
-      `Repair ${ticket}`,
-    ]);
-
-    // Under the cap, nothing is left out.
-    const whole = await dp.create(c.admin, {
-      tenantId: esi.tenantId,
-      kind: 'access',
-      receivedOn: today,
-    });
-    const full = await dp.exportCreate(c.admin, whole.id);
-    expect(await dp.prepareExport(c.companyId, full.id)).toBe('ready');
-    expect(await dp.exportGet(c.admin, full.id)).toMatchObject({ split: false, leftOut: 0 });
-    const fullEntries = await archiveOf(full.id);
-    expect(
-      [...fullEntries.keys()].filter((n) => n.startsWith('photos-and-recordings/')),
-    ).toHaveLength(2);
-    const [fullAbout] = (await readXlsxFile(fullEntries.get('personal-data.xlsx')!)) as unknown as {
-      data: unknown[][];
-    }[];
-    expect(JSON.stringify(fullAbout!.data)).not.toContain('Not included in this archive');
+    const text = JSON.stringify(about!.data);
+    expect(text).not.toContain('Not included in this archive');
+    // Each photo is listed with its fingerprint.
+    for (const photo of [big, small])
+      expect(text).toContain(createHash('sha256').update(photo).digest('hex'));
   });
 });
 

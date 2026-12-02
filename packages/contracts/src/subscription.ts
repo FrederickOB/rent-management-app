@@ -14,6 +14,7 @@ import {
   SUPPORT_GRANT_MAX_HOURS,
 } from '@rent/domain/subscription';
 import { z } from 'zod';
+import { approvalSchema } from './approvals';
 
 /**
  * Subscription billing and the platform admin console (M10: AD-08, AD-10, PB-01 to PB-05, PB-07,
@@ -867,4 +868,49 @@ export const platformAdminContract = {
     })
     .input(recoveryInput)
     .output(recoveryResultSchema),
+  // M12 (M11 section 11): platform-wide session revocation, for an incident. One platform admin
+  // starts it with a reason; a second decides it through the approvals engine (or the starter
+  // self-confirms where OQ-29's single-user rule applies); approving signs everyone out.
+  startSessionRevocation: oc
+    .route({
+      method: 'POST',
+      path: '/platform/sessions/revoke-all',
+      summary: 'Start signing everyone out of every company, for an incident (two platform admins)',
+    })
+    .input(z.object({ reason: z.string().trim().min(10).max(500) }))
+    .output(approvalSchema),
+  sessionRevocations: oc
+    .route({
+      method: 'GET',
+      path: '/platform/sessions/revocations',
+      summary: 'Platform-wide session revocations: open requests first, then the last 20 closed',
+    })
+    .input(z.object({}))
+    .output(z.array(approvalSchema)),
+  decideSessionRevocation: oc
+    .route({
+      method: 'POST',
+      path: '/platform/sessions/revocations/{requestId}/decide',
+      summary: 'Approve, reject or self-confirm a platform-wide session revocation',
+    })
+    .input(
+      z.object({
+        requestId: uuid,
+        decision: z.enum(['approve', 'reject', 'self_confirm']),
+        reason: z.string().max(500).optional(),
+        code: z
+          .string()
+          .regex(/^\d{6}$/)
+          .optional(),
+      }),
+    )
+    .output(approvalSchema),
+  cancelSessionRevocation: oc
+    .route({
+      method: 'POST',
+      path: '/platform/sessions/revocations/{requestId}/cancel',
+      summary: 'Cancel a platform-wide session revocation you started',
+    })
+    .input(z.object({ requestId: uuid }))
+    .output(approvalSchema),
 };

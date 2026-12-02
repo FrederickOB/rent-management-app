@@ -13,9 +13,11 @@ BEGIN
   END IF;
   -- Owns the narrow SECURITY DEFINER system functions of ADR-002 (membership lookup at sign-in,
   -- scheduler company list, company onboarding, outbox claim). It cannot log in, and the
-  -- application role never becomes it; only those functions run with its rights.
+  -- application role never becomes it; only those functions run with its rights. No BYPASSRLS
+  -- (ADR-016): RDS can't grant it, so no environment has it. Each table's system_access policy
+  -- (migration 0085) shows it every row instead.
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rent_system') THEN
-    CREATE ROLE rent_system NOLOGIN BYPASSRLS;
+    CREATE ROLE rent_system NOLOGIN NOBYPASSRLS;
   END IF;
   -- Holds INSERT on journal tables from M4a (ADR-003). The application switches to it with
   -- SET LOCAL ROLE inside the posting transaction only.
@@ -31,6 +33,9 @@ $$;
 GRANT ledger_writer TO rent_app WITH INHERIT FALSE, SET TRUE;
 -- Lets migrations hand function ownership to rent_system.
 GRANT rent_system TO rent_owner;
+-- ADR-016: a cluster made before it gave rent_system BYPASSRLS; running this again removes it.
+-- Migrate every database on the cluster to 0085 first, or its system functions see no rows.
+ALTER ROLE rent_system NOBYPASSRLS;
 
 SELECT 'CREATE DATABASE rent OWNER rent_owner'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'rent') \gexec

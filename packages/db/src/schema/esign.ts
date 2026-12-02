@@ -288,6 +288,16 @@ export const secureLink = pgTable(
      */
     failedCodeAttempts: integer().notNull().default(0),
     codeLockedUntil: ts(),
+    /**
+     * M12 (plan section 4.3; M8 open item 2): the uploads an artisan has made on a job sheet and not
+     * yet sent, kept on the link rather than in one links server's memory, until
+     * `keptUploadsUntil`. Upload ids only; the files stay in their upload intents.
+     */
+    keptUploadIds: uuid()
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    keptUploadsUntil: ts(),
     createdBy: uuid().references(() => person.id),
     createdAt: tsNow(),
   },

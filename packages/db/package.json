@@ -6,13 +6,16 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing": "./src/testing/index.ts",
+    "./urls": "./src/urls.ts",
+    "./seed-guard": "./src/seed-guard.ts"
   },
   "scripts": {
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc -p tsconfig.json",
     "generate": "drizzle-kit generate",
     "migrate": "tsx --env-file-if-exists=../../.env src/cli/migrate.ts",
+    "bootstrap:rds": "tsx src/cli/bootstrap-rds.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit --passWithNoTests"
   },

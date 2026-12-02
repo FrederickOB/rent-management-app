@@ -150,6 +150,8 @@ const MATRIX: Partial<Record<PolicyAction, string>> = {
   'settlement_account.change_agency': '10100000',
   'person.two_factor.reset': '00000001',
   'person.sessions.revoke': '00000001',
+  // M12: platform-wide session revocation.
+  'platform.sessions.revoke_all': '00000001',
 };
 
 function actorFor(

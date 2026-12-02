@@ -39,10 +39,22 @@ export interface AuditSearch {
 /**
  * Row-change columns that the audit triggers now record only as changed, but that events written
  * before then hold by value. They are shown to staff as the triggers show them today: a tenant's
- * person link is a uuidv7, which tells when the person was first created (M3 review finding 13).
+ * person link is a uuidv7, which tells when the person was first created (M3 review finding 13);
+ * and from M12 the names of tenants and their contacts (migration 0082; M11 founder decision 13)
+ * and the other personal fields an erasure clears (migration 0084; founder, 2026-11-19). The
+ * stored events keep their values, so the chain still verifies (counsel: OQ-65).
  */
-const REDACTED_SINCE: Readonly<Record<string, readonly string[]>> = {
-  tenant: ['person_id'],
+export const REDACTED_SINCE: Readonly<Record<string, readonly string[]>> = {
+  tenant: [
+    'person_id',
+    'display_name',
+    'legal_name',
+    'occupation',
+    'notes',
+    'registration_number',
+    'business_type',
+  ],
+  tenant_contact: ['name', 'relationship', 'organisation', 'position', 'notes'],
 };
 const REDACTED_VALUE = '[redacted]';
 

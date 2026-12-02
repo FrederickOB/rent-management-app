@@ -13,9 +13,12 @@ export {
 export { renderHtml, renderTemplateContent, renderTemplateHtml } from './render';
 export {
   invoiceV1,
+  periodName,
   receiptV1,
+  receiptV2,
   type InvoiceDocumentData,
   type ReceiptDocumentData,
+  type ReceiptV1DocumentData,
 } from './billing';
 export { leaseV1, type LeaseDocumentData } from './lease';
 export { noticeV1, servicePackV1, type NoticeDocumentData, type ServicePackData } from './notice';

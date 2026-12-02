@@ -1,20 +1,31 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 /**
- * Key management (CLAUDE.md section 10): generates and unwraps data keys. AWS KMS replaces the
- * local adapter at first deployment; the local one keeps a master key in the environment.
+ * Key management (CLAUDE.md section 10): generates and unwraps data keys. AWS KMS in deployed
+ * environments (`AwsKms`, M12 decision 7); the local adapter keeps a master key in the environment.
  */
 export interface DataKey {
   readonly plaintext: Buffer;
   /** The data key encrypted under the master key; safe to store. */
   readonly wrapped: Buffer;
+  /**
+   * The master key that wrapped it, as the key service names it (for AWS KMS, the key's ARN even
+   * when the adapter was given an alias). Stored with the wrapped key and passed back to
+   * `decryptDataKey`, so a later change of master key keeps old data readable.
+   */
   readonly keyId: string;
 }
 
 export interface KeyManagementPort {
+  /** The master key new data keys are generated under. */
   readonly keyId: string;
   generateDataKey(context: Record<string, string>): Promise<DataKey>;
-  decryptDataKey(wrapped: Buffer, context: Record<string, string>): Promise<Buffer>;
+  /**
+   * Unwraps a data key under the same encryption context. `keyId` is the one recorded with the
+   * wrapped key (`DataKey.keyId`); the adapter refuses a key wrapped under any other. Without it,
+   * the adapter's own `keyId` is expected.
+   */
+  decryptDataKey(wrapped: Buffer, context: Record<string, string>, keyId?: string): Promise<Buffer>;
 }
 
 // JSON of the sorted pairs: no two different contexts share an encoding. (A `k=v&k=v` join let
@@ -56,7 +67,13 @@ export class LocalKms implements KeyManagementPort {
     return { plaintext, wrapped, keyId: this.keyId };
   }
 
-  async decryptDataKey(wrapped: Buffer, context: Record<string, string>): Promise<Buffer> {
+  async decryptDataKey(
+    wrapped: Buffer,
+    context: Record<string, string>,
+    keyId?: string,
+  ): Promise<Buffer> {
+    if (keyId !== undefined && keyId !== this.keyId)
+      throw new Error('This data key was wrapped under another master key');
     if (wrapped.length !== WRAPPED_BYTES) throw new Error('wrapped data key has the wrong length');
     const iv = wrapped.subarray(0, IV_BYTES);
     const tag = wrapped.subarray(IV_BYTES, IV_BYTES + TAG_BYTES);

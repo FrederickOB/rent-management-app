@@ -174,6 +174,13 @@ export class JobSheetsController {
       attachment: implement(contract.jobSheets.attachment).handler(async ({ input }) =>
         s.attachmentUrl(input.token, clientOf(input.client), input.attachmentId),
       ),
+      // M12 (plan 4.3): unsent uploads kept on the link, so any links server finds them.
+      keepUploads: implement(contract.jobSheets.keepUploads).handler(({ input }) =>
+        s.keepUploads(input.token, clientOf(input.client), input.uploadIds),
+      ),
+      keptUploads: implement(contract.jobSheets.keptUploads).handler(({ input }) =>
+        s.keptUploads(input.token, clientOf(input.client)),
+      ),
     };
   }
 }
