@@ -65,6 +65,18 @@ export function OwnerReporting({
         description={
           owner ? `Times on this owner’s statements are in ${owner.timeZone}.` : undefined
         }
+        actions={
+          owner && can.reporting ? (
+            <>
+              <Link href={`/statements?ownerId=${owner.id}`} className={secondaryLink}>
+                Statements
+              </Link>
+              <Link href={`/owner-money?ownerId=${owner.id}`} className={secondaryLink}>
+                Remittances
+              </Link>
+            </>
+          ) : undefined
+        }
       />
       {state.status === 'loading' ? <Loading what="the owner" /> : null}
       {state.status === 'error' ? (
@@ -73,16 +85,6 @@ export function OwnerReporting({
         ) : (
           <LoadFailed message={state.problem.message} onRetry={reload} />
         )
-      ) : null}
-      {owner && can.reporting ? (
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/statements?ownerId=${owner.id}`} className={secondaryLink}>
-            Statements
-          </Link>
-          <Link href={`/owner-money?ownerId=${owner.id}`} className={secondaryLink}>
-            Remittances
-          </Link>
-        </div>
       ) : null}
       {owner && can.fees ? <FeeTermsCard ownerId={owner.id} can={can} /> : null}
       {owner && !can.onPlan ? (

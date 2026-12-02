@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/components/app-context';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
 import { NoticeOutcomeBadge, NoticeStatusBadge } from '@/components/notice-badges';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -130,61 +131,61 @@ export function NoticesView() {
           onLate={() => set({ servedTooLate: true, status: 'all' })}
         />
       ) : null}
-      <Card>
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SelectField
-              label="Status"
-              value={filters.status}
-              options={[
-                { value: 'open', label: 'Open (issued, not closed)' },
-                { value: 'all', label: 'Every status' },
-                ...NOTICE_STATUSES.map((s) => ({ value: s, label: NOTICE_STATUS_LABELS[s] })),
-              ]}
-              onChange={(event) => set({ status: event.target.value as Filters['status'] })}
+      <Card className="overflow-hidden">
+        <FilterBar label="Filter notices">
+          <SelectField
+            label="Status"
+            value={filters.status}
+            options={[
+              { value: 'open', label: 'Open (issued, not closed)' },
+              { value: 'all', label: 'Every status' },
+              ...NOTICE_STATUSES.map((s) => ({ value: s, label: NOTICE_STATUS_LABELS[s] })),
+            ]}
+            onChange={(event) => set({ status: event.target.value as Filters['status'] })}
+          />
+          <SelectField
+            label="Type"
+            value={filters.type}
+            options={[
+              { value: '', label: 'Every type' },
+              ...NOTICE_TYPES.map((t) => ({ value: t, label: NOTICE_TYPE_LABELS[t] })),
+            ]}
+            onChange={(event) => set({ type: event.target.value as Filters['type'] })}
+          />
+          <SelectField
+            label="Property"
+            value={filters.propertyId}
+            options={[
+              { value: '', label: 'Every property' },
+              ...properties.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            onChange={(event) => set({ propertyId: event.target.value })}
+          />
+          <SelectField
+            label="Outcome"
+            value={filters.outcome}
+            options={[
+              { value: '', label: 'Any outcome' },
+              ...NOTICE_OUTCOMES.map((o) => ({ value: o, label: NOTICE_OUTCOME_LABELS[o] })),
+            ]}
+            onChange={(event) => set({ outcome: event.target.value as Filters['outcome'] })}
+          />
+          <TextField
+            label="Search"
+            hint="A notice number, a tenant or a unit code."
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <div className="flex items-end pb-2">
+            <CheckboxField
+              label="Served too late for their date"
+              checked={filters.servedTooLate}
+              onChange={(event) => set({ servedTooLate: event.target.checked })}
             />
-            <SelectField
-              label="Type"
-              value={filters.type}
-              options={[
-                { value: '', label: 'Every type' },
-                ...NOTICE_TYPES.map((t) => ({ value: t, label: NOTICE_TYPE_LABELS[t] })),
-              ]}
-              onChange={(event) => set({ type: event.target.value as Filters['type'] })}
-            />
-            <SelectField
-              label="Property"
-              value={filters.propertyId}
-              options={[
-                { value: '', label: 'Every property' },
-                ...properties.map((p) => ({ value: p.id, label: p.label })),
-              ]}
-              onChange={(event) => set({ propertyId: event.target.value })}
-            />
-            <SelectField
-              label="Outcome"
-              value={filters.outcome}
-              options={[
-                { value: '', label: 'Any outcome' },
-                ...NOTICE_OUTCOMES.map((o) => ({ value: o, label: NOTICE_OUTCOME_LABELS[o] })),
-              ]}
-              onChange={(event) => set({ outcome: event.target.value as Filters['outcome'] })}
-            />
-            <TextField
-              label="Search"
-              hint="A notice number, a tenant or a unit code."
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <div className="flex items-end pb-2">
-              <CheckboxField
-                label="Served too late for their date"
-                checked={filters.servedTooLate}
-                onChange={(event) => set({ servedTooLate: event.target.checked })}
-              />
-            </div>
           </div>
+        </FilterBar>
+        <CardBody>
           {problem ? <LoadFailed message={problem} onRetry={() => void load()} /> : null}
           {rows === null && !problem ? <Loading what="notices" /> : null}
           {rows?.length === 0 ? <Empty>No notice matches.</Empty> : null}
@@ -278,7 +279,7 @@ function SummaryCards({
         <CardHeader title="Open, by status" level={2} />
         <CardBody>
           {open.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No open notice.</p>
+            <Empty>No open notice.</Empty>
           ) : (
             <ul className="space-y-1 text-sm">
               {open.map((s) => (

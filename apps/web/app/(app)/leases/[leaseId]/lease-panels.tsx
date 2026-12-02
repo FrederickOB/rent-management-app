@@ -3,6 +3,7 @@
 import type { LeaseDetailView } from '@rent/contracts';
 import { checkLeaseTerms } from '@rent/domain/tenancy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Empty } from '@/components/load-state';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -91,9 +92,7 @@ export function LeaseSchedule({
             Loading…
           </p>
         ) : null}
-        {signed && rows?.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No periods recorded.</p>
-        ) : null}
+        {signed && rows?.length === 0 ? <Empty>No periods recorded.</Empty> : null}
         {shown.length ? (
           <>
             <Table caption="Rent schedule">
@@ -241,7 +240,7 @@ export function LeaseDocuments({ lease }: { readonly lease: LeaseDetailView }) {
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {present.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No documents yet.</p>
+          <Empty>No documents yet.</Empty>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {present.map((file) => (

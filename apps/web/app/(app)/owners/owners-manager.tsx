@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { ConfirmBox } from '@/components/confirm-box';
 import { ReasonForm } from '@/components/reason-form';
+import { Empty } from '@/components/load-state';
+import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,11 +41,14 @@ type Notice = { readonly tone: 'success' | 'error'; readonly text: string } | nu
  * whose access runs through them.
  */
 export function OwnersManager({
+  description,
   initialRows,
   canManage,
   linkedUsers,
   showReporting = true,
 }: {
+  /** The page's description, under its title. */
+  readonly description: string;
   readonly initialRows: readonly OwnerRow[];
   /** From the policy (owner.manage); the API refuses anything else regardless. */
   readonly canManage: boolean;
@@ -71,6 +76,22 @@ export function OwnersManager({
 
   return (
     <>
+      <PageHeader
+        title="Owners"
+        description={description}
+        actions={
+          canManage && !adding ? (
+            <Button
+              onClick={() => {
+                setAdding(true);
+                setNotice(null);
+              }}
+            >
+              Add an owner
+            </Button>
+          ) : undefined
+        }
+      />
       {canManage && adding ? (
         <Card>
           <CardHeader
@@ -95,18 +116,6 @@ export function OwnersManager({
         <CardHeader
           title="Owners"
           description={`${shown.length} ${shown.length === 1 ? 'owner' : 'owners'}${archivedCount && !showArchived ? `, and ${archivedCount} archived` : ''}.`}
-          actions={
-            canManage && !adding ? (
-              <Button
-                onClick={() => {
-                  setAdding(true);
-                  setNotice(null);
-                }}
-              >
-                Add an owner
-              </Button>
-            ) : null
-          }
         />
         <CardBody>
           {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
@@ -118,7 +127,7 @@ export function OwnersManager({
             />
           ) : null}
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No owners yet.</p>
+            <Empty>No owners yet.</Empty>
           ) : (
             <ul className="divide-y divide-border">
               {shown.map((owner) => (

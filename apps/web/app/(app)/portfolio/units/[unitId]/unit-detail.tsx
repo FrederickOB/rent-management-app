@@ -24,7 +24,10 @@ import { UnitConversations } from './unit-conversations';
 import { UnitLeases } from './unit-leases';
 import { useApp } from '@/components/app-context';
 import { ConfirmBox } from '@/components/confirm-box';
+import { textLink } from '@/components/link-styles';
+import { Empty } from '@/components/load-state';
 import { PageHeader } from '@/components/page-header';
+import { DetailLayout } from '@/components/templates';
 import { StatusBadge } from '@/components/status-badge';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -115,32 +118,32 @@ export function UnitDetail({
         </Link>{' '}
         <span aria-hidden="true">›</span> <span className="font-mono">{unit.code}</span>
       </nav>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
-          <PageHeader
-            title={unit.code}
-            description={`${unit.propertyName}, block ${unit.blockCode} · ${unitTypeLabel(unit.unitType, unit.bedrooms)}`}
-          />
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title={unit.code}
+        description={`${unit.propertyName}, block ${unit.blockCode} · ${unitTypeLabel(unit.unitType, unit.bedrooms)}`}
+        badges={
+          <>
             <StatusBadge status={unit.status} underRepair={unit.underRepair} />
             {unit.archived ? <Badge tone="dark">Archived</Badge> : null}
-          </div>
-        </div>
-        {can.manage && live && !editing ? (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              Edit unit
-            </Button>
-            <Button
-              variant="secondary"
-              aria-expanded={archiving}
-              onClick={() => setArchiving((a) => !a)}
-            >
-              Archive
-            </Button>
-          </div>
-        ) : null}
-      </div>
+          </>
+        }
+        actions={
+          can.manage && live && !editing ? (
+            <>
+              <Button
+                variant="secondary"
+                aria-expanded={archiving}
+                onClick={() => setArchiving((a) => !a)}
+              >
+                Archive
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                Edit unit
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       {archiving ? (
@@ -155,81 +158,91 @@ export function UnitDetail({
         </ConfirmBox>
       ) : null}
 
-      {editing ? (
-        <EditUnitForm
-          unit={unit}
-          onSaved={(next) => {
-            setEditing(false);
-            saved(next, `Saved ${next.code}.`);
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <Card data-testid="unit-details">
-          <CardHeader title="Details" />
-          <CardBody>
-            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Item label="Type" value={UNIT_TYPE_LABELS[unit.unitType]} />
-              {bedroomsRule(unit.unitType) !== 'none' ? (
-                <Item
-                  label="Bedrooms"
-                  value={unit.bedrooms === null ? null : String(unit.bedrooms)}
-                />
-              ) : null}
-              <Item label="Floor" value={unit.floor} />
-              <Item label="Owner" value={unit.owner?.displayName ?? null} />
-              <Item label="Description" value={unit.description} wide />
-              <Item
-                label="Amenities"
-                value={
-                  unit.amenities.length
-                    ? unit.amenities.map((a) => AMENITY_LABELS[a]).join(', ')
-                    : null
-                }
-                wide
-              />
-            </dl>
-          </CardBody>
-        </Card>
-      )}
+      {/*
+       * The detail template (M13 plan 4.5): the unit's details and meters beside the record; its
+       * leases, availability, billing band and history in the main column.
+       */}
+      <DetailLayout
+        asideLabel="Unit summary"
+        aside={
+          <>
+            {editing ? null : (
+              <Card data-testid="unit-details">
+                <CardHeader title="Details" />
+                <CardBody>
+                  <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+                    <Item label="Type" value={UNIT_TYPE_LABELS[unit.unitType]} />
+                    {bedroomsRule(unit.unitType) !== 'none' ? (
+                      <Item
+                        label="Bedrooms"
+                        value={unit.bedrooms === null ? null : String(unit.bedrooms)}
+                      />
+                    ) : null}
+                    <Item label="Floor" value={unit.floor} />
+                    <Item label="Owner" value={unit.owner?.displayName ?? null} />
+                    <Item label="Description" value={unit.description} wide />
+                    <Item
+                      label="Amenities"
+                      value={
+                        unit.amenities.length
+                          ? unit.amenities.map((a) => AMENITY_LABELS[a]).join(', ')
+                          : null
+                      }
+                      wide
+                    />
+                  </dl>
+                </CardBody>
+              </Card>
+            )}
+            <Card>
+              <CardHeader title="Meters" />
+              <CardBody>
+                {unit.meters.length === 0 ? (
+                  <Empty>No meter serves this unit.</Empty>
+                ) : (
+                  <ul className="divide-y divide-border text-sm">
+                    {unit.meters.map((m) => (
+                      <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
+                        <span>
+                          {UTILITY_LABELS[m.utility]} · {m.supplier} ·{' '}
+                          <span className="font-mono">{m.meterNumber}</span>
+                        </span>
+                        <Badge>{METER_TYPE_LABELS[m.meterType]}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Link href={`/portfolio/properties/${unit.propertyId}`} className={textLink}>
+                  Manage meters on the property page
+                </Link>
+              </CardBody>
+            </Card>
+          </>
+        }
+      >
+        {editing ? (
+          <EditUnitForm
+            unit={unit}
+            onSaved={(next) => {
+              setEditing(false);
+              saved(next, `Saved ${next.code}.`);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : null}
+        {can.seeLeases ? (
+          <UnitLeases unit={unit} canDraft={Boolean(can.draftLease) && live} />
+        ) : null}
+        {can.conversations ? <UnitConversations unitId={unit.id} /> : null}
+        {can.assessments ? (
+          <RentAssessments unitId={unit.id} canRecord={Boolean(can.recordAssessment) && live} />
+        ) : null}
 
-      {can.seeLeases ? <UnitLeases unit={unit} canDraft={Boolean(can.draftLease) && live} /> : null}
-      {can.conversations ? <UnitConversations unitId={unit.id} /> : null}
-      {can.assessments ? (
-        <RentAssessments unitId={unit.id} canRecord={Boolean(can.recordAssessment) && live} />
-      ) : null}
+        <AvailabilityCard unit={unit} canChange={can.manage && live} onSaved={saved} />
+        <BandCard unit={unit} canOverride={can.overrideBand && live} onSaved={saved} />
 
-      <AvailabilityCard unit={unit} canChange={can.manage && live} onSaved={saved} />
-      <BandCard unit={unit} canOverride={can.overrideBand && live} onSaved={saved} />
-
-      <Card>
-        <CardHeader title="Meters" />
-        <CardBody>
-          {unit.meters.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No meter serves this unit.</p>
-          ) : (
-            <ul className="divide-y divide-border text-sm">
-              {unit.meters.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <span>
-                    {UTILITY_LABELS[m.utility]} · {m.supplier} ·{' '}
-                    <span className="font-mono">{m.meterNumber}</span>
-                  </span>
-                  <Badge>{METER_TYPE_LABELS[m.meterType]}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link
-            href={`/portfolio/properties/${unit.propertyId}`}
-            className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2"
-          >
-            Manage meters on the property page
-          </Link>
-        </CardBody>
-      </Card>
-
-      <History unit={unit} />
+        <History unit={unit} />
+      </DetailLayout>
     </>
   );
 }
@@ -244,7 +257,7 @@ function Item({
   readonly wide?: boolean;
 }) {
   return (
-    <div className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
+    <div className={wide ? 'min-w-0 sm:col-span-2 lg:col-span-1' : 'min-w-0'}>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words">
         {value ?? <span className="text-muted-foreground">Not recorded</span>}

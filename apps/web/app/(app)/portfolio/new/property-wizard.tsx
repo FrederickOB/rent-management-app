@@ -12,6 +12,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { textLink } from '@/components/link-styles';
 import { UnitBatches } from '@/components/unit-batches';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -239,7 +240,7 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
             className={cn(
               'rounded-full border px-3 py-1',
               s === step
-                ? 'border-brand bg-brand text-brand-contrast'
+                ? 'border-primary bg-primary text-primary-foreground'
                 : i < index
                   ? 'border-input bg-card text-foreground'
                   : 'border-border bg-muted text-muted-foreground',
@@ -516,10 +517,7 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
               <Button type="submit" pending={pending}>
                 {step === 'review' ? 'Create property' : 'Continue'}
               </Button>
-              <Link
-                href="/portfolio"
-                className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline underline-offset-2"
-              >
+              <Link href="/portfolio" className={cn(textLink, 'px-3')}>
                 Cancel
               </Link>
             </div>

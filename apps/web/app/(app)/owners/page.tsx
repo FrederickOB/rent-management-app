@@ -7,6 +7,9 @@ import { allowed } from '@/lib/policy';
 import { getCompany, getMe, loadMemberships, loadOwners } from '@/lib/server/session';
 import { OwnersManager } from './owners-manager';
 
+const OWNERS_DESCRIPTION =
+  'Who owns each property, and how to reach them. Owners are archived, never deleted.';
+
 export const metadata: Metadata = { title: 'Owners' };
 
 /** Owner records (AD-02): an agency's clients, or the landlord in their own company. */
@@ -32,22 +35,20 @@ export default async function OwnersPage() {
     company?.kind ??
     'landlord';
   const linkedUsers = people?.ok ? usersByOwner(people.data, companyKind) : null;
-  return (
-    <>
-      <PageHeader
-        title="Owners"
-        description="Who owns each property, and how to reach them. Owners are archived, never deleted."
-      />
-      {owners.ok ? (
-        <OwnersManager
-          initialRows={owners.data}
-          canManage={allowed(me, 'owner.manage')}
-          linkedUsers={linkedUsers}
-          showReporting={hasFeature(company, 'owner_reporting')}
-        />
-      ) : (
+  if (!owners.ok)
+    return (
+      <>
+        <PageHeader title="Owners" description={OWNERS_DESCRIPTION} />
         <NoAccess what="owners" />
-      )}
-    </>
+      </>
+    );
+  return (
+    <OwnersManager
+      description={OWNERS_DESCRIPTION}
+      initialRows={owners.data}
+      canManage={allowed(me, 'owner.manage')}
+      linkedUsers={linkedUsers}
+      showReporting={hasFeature(company, 'owner_reporting')}
+    />
   );
 }

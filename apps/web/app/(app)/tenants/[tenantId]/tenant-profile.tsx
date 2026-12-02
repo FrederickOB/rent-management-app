@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ConfirmBox } from '@/components/confirm-box';
 import { primaryLink, secondaryLink } from '@/components/link-styles';
 import { PageHeader } from '@/components/page-header';
+import { DetailLayout } from '@/components/templates';
 import { LeaseStatusBadge } from '@/components/tenancy-badges';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -207,61 +208,63 @@ export function TenantProfile({
   return (
     <>
       <Breadcrumb name={tenant.displayName} />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
-          <PageHeader
-            title={tenant.displayName}
-            description={
-              company
-                ? [TENANT_KIND_LABELS.company, tenant.businessType].filter(Boolean).join(' · ')
-                : (tenant.occupation ?? undefined)
-            }
-          />
-          <div className="flex flex-wrap gap-2">
-            {company ? <Badge>{TENANT_KIND_LABELS.company}</Badge> : null}
-            {tenant.archived ? <Badge tone="dark">Archived</Badge> : null}
-            {tenant.units.map((code) => (
-              <Badge key={code} tone="blue">
-                {code}
-              </Badge>
-            ))}
-          </div>
-        </div>
-        {live ? (
-          <div className="flex flex-wrap gap-2">
-            {can.lease ? (
-              <>
-                <Link href={`/leases/new?tenantId=${tenant.id}`} className={primaryLink}>
-                  Start a lease
-                </Link>
-                <Link href={`/leases/paper?tenantId=${tenant.id}`} className={secondaryLink}>
-                  Record a paper lease
-                </Link>
-              </>
-            ) : null}
-            {can.manage && !editing ? (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setDuplicates([]);
-                    setEditing(true);
-                  }}
-                >
-                  Edit details
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-expanded={archiving}
-                  onClick={() => setArchiving((a) => !a)}
-                >
-                  Archive
-                </Button>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      <PageHeader
+        title={tenant.displayName}
+        description={
+          company
+            ? [TENANT_KIND_LABELS.company, tenant.businessType].filter(Boolean).join(' · ')
+            : (tenant.occupation ?? undefined)
+        }
+        badges={
+          company || tenant.archived || tenant.units.length ? (
+            <>
+              {company ? <Badge>{TENANT_KIND_LABELS.company}</Badge> : null}
+              {tenant.archived ? <Badge tone="dark">Archived</Badge> : null}
+              {tenant.units.map((code) => (
+                <Badge key={code} tone="blue">
+                  {code}
+                </Badge>
+              ))}
+            </>
+          ) : undefined
+        }
+        actions={
+          live && (can.lease || (can.manage && !editing)) ? (
+            <>
+              {can.manage && !editing ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    aria-expanded={archiving}
+                    onClick={() => setArchiving((a) => !a)}
+                  >
+                    Archive
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setDuplicates([]);
+                      setEditing(true);
+                    }}
+                  >
+                    Edit details
+                  </Button>
+                </>
+              ) : null}
+              {can.lease ? (
+                <>
+                  <Link href={`/leases/paper?tenantId=${tenant.id}`} className={secondaryLink}>
+                    Record a paper lease
+                  </Link>
+                  <Link href={`/leases/new?tenantId=${tenant.id}`} className={primaryLink}>
+                    Start a lease
+                  </Link>
+                </>
+              ) : null}
+            </>
+          ) : undefined
+        }
+      />
 
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       {duplicates.length ? <DuplicateTenants duplicates={duplicates} /> : null}
@@ -278,106 +281,121 @@ export function TenantProfile({
         </ConfirmBox>
       ) : null}
 
-      {editing ? (
-        <EditDetails
-          tenant={tenant}
-          onSaved={(next, found) => {
-            setTenant(next);
-            setEditing(false);
-            setNotice({
-              tone: 'success',
-              text: found.length
-                ? `Saved ${next.displayName}. Check below that you do not have them twice.`
-                : `Saved ${next.displayName}.`,
-            });
-            setDuplicates(found);
-            setTimelineVersion((v) => v + 1);
-          }}
-          onCancel={() => setEditing(false)}
+      {/*
+       * The detail template (M13 plan 4.5): the tenant's details, ID check and tenancies beside
+       * the record; contacts, consent, notices and the timeline in the main column. While the
+       * details are being edited, the form takes the top of the main column instead.
+       */}
+      <DetailLayout
+        asideLabel="Tenant summary"
+        aside={
+          <>
+            {editing ? null : (
+              <Card data-testid="tenant-details">
+                <CardHeader title="Details" />
+                <CardBody>
+                  <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+                    {company ? <Item label="Registered name" value={tenant.legalName} /> : null}
+                    <Item label="Phone" value={tenant.phone} />
+                    <Item label="WhatsApp" value={tenant.whatsappPhone} />
+                    <Item label="Email" value={tenant.email} />
+                    {company ? (
+                      <>
+                        <Item label="Business type" value={tenant.businessType} />
+                        <Item label="Registration number" value={tenant.registrationNumber} />
+                      </>
+                    ) : (
+                      <Item label="Occupation" value={tenant.occupation} />
+                    )}
+                    <Item label="Notes" value={tenant.notes} />
+                  </dl>
+                </CardBody>
+              </Card>
+            )}
+            <IdentityCard
+              key={revealScope}
+              tenant={tenant}
+              can={can}
+              onChanged={(text) => refresh(text)}
+            />
+            <Card>
+              <CardHeader
+                title="Tenancies"
+                description="Every lease with this tenant, newest first."
+              />
+              <CardBody>
+                {tenant.leases.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No lease yet.</p>
+                ) : (
+                  <ul className="divide-y divide-border text-sm" aria-label="Tenancies">
+                    {tenant.leases.map((lease) => (
+                      <li
+                        key={lease.id}
+                        data-testid="tenancy-row"
+                        className="flex flex-wrap items-center justify-between gap-2 py-3"
+                      >
+                        <Link
+                          href={`/leases/${lease.id}`}
+                          className="font-medium underline underline-offset-2"
+                        >
+                          <span className="font-mono">{lease.unitCode}</span>{' '}
+                          {termLabel(lease.startDate, lease.endDate)}
+                        </Link>
+                        <LeaseStatusBadge status={lease.status} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardBody>
+            </Card>
+          </>
+        }
+      >
+        {editing ? (
+          <EditDetails
+            tenant={tenant}
+            onSaved={(next, found) => {
+              setTenant(next);
+              setEditing(false);
+              setNotice({
+                tone: 'success',
+                text: found.length
+                  ? `Saved ${next.displayName}. Check below that you do not have them twice.`
+                  : `Saved ${next.displayName}.`,
+              });
+              setDuplicates(found);
+              setTimelineVersion((v) => v + 1);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : null}
+        <ConsentCard
+          channels={channelsOf(null)}
+          problem={consentProblem}
+          onRetry={() => void loadConsent()}
+          canManage={can.manage && live}
+          onRecord={(channel, action) => recordConsent(null, channel, action)}
         />
-      ) : (
-        <Card data-testid="tenant-details">
-          <CardHeader title="Details" />
-          <CardBody>
-            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              {company ? <Item label="Registered name" value={tenant.legalName} /> : null}
-              <Item label="Phone" value={tenant.phone} />
-              <Item label="WhatsApp" value={tenant.whatsappPhone} />
-              <Item label="Email" value={tenant.email} />
-              {company ? (
-                <>
-                  <Item label="Business type" value={tenant.businessType} />
-                  <Item label="Registration number" value={tenant.registrationNumber} />
-                </>
-              ) : (
-                <Item label="Occupation" value={tenant.occupation} />
-              )}
-              <Item label="Notes" value={tenant.notes} />
-            </dl>
-          </CardBody>
-        </Card>
-      )}
+        <ContactsCard
+          tenant={tenant}
+          canManage={can.manage && live}
+          onChanged={(text) => refresh(text)}
+          consentOf={(contact) => channelsOf(contact)}
+          consentProblem={consentProblem}
+          onRecordConsent={recordConsent}
+        />
 
-      <IdentityCard
-        key={revealScope}
-        tenant={tenant}
-        can={can}
-        onChanged={(text) => refresh(text)}
-      />
-      <ConsentCard
-        channels={channelsOf(null)}
-        problem={consentProblem}
-        onRetry={() => void loadConsent()}
-        canManage={can.manage && live}
-        onRecord={(channel, action) => recordConsent(null, channel, action)}
-      />
-      <ContactsCard
-        tenant={tenant}
-        canManage={can.manage && live}
-        onChanged={(text) => refresh(text)}
-        consentOf={(contact) => channelsOf(contact)}
-        consentProblem={consentProblem}
-        onRecordConsent={recordConsent}
-      />
+        {can.notices ? (
+          <NoticesCard tenant={tenant} canDraft={Boolean(can.draftNotice) && live} />
+        ) : null}
 
-      <Card>
-        <CardHeader title="Tenancies" description="Every lease with this tenant, newest first." />
-        <CardBody>
-          {tenant.leases.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No lease yet.</p>
-          ) : (
-            <ul className="divide-y divide-border text-sm" aria-label="Tenancies">
-              {tenant.leases.map((lease) => (
-                <li
-                  key={lease.id}
-                  data-testid="tenancy-row"
-                  className="flex flex-wrap items-center justify-between gap-2 py-3"
-                >
-                  <Link
-                    href={`/leases/${lease.id}`}
-                    className="font-medium underline underline-offset-2"
-                  >
-                    <span className="font-mono">{lease.unitCode}</span>{' '}
-                    {termLabel(lease.startDate, lease.endDate)}
-                  </Link>
-                  <LeaseStatusBadge status={lease.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
-
-      {can.notices ? (
-        <NoticesCard tenant={tenant} canDraft={Boolean(can.draftNotice) && live} />
-      ) : null}
-
-      <TimelineCard
-        tenantId={tenant.id}
-        version={timelineVersion}
-        withMessages={Boolean(can.messages)}
-        canWrite={Boolean(can.write) && live}
-      />
+        <TimelineCard
+          tenantId={tenant.id}
+          version={timelineVersion}
+          withMessages={Boolean(can.messages)}
+          canWrite={Boolean(can.write) && live}
+        />
+      </DetailLayout>
     </>
   );
 }

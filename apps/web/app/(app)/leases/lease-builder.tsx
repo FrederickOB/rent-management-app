@@ -9,6 +9,7 @@ import { useApp } from '@/components/app-context';
 import { LeasePartiesEditor } from '@/components/lease-parties-editor';
 import { LeaseTermsFields } from '@/components/lease-terms-fields';
 import { TenantPicker, UnitPicker } from '@/components/record-pickers';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -153,7 +154,7 @@ export function LeaseBuilder({
       onSubmit={submit}
       noValidate
       aria-label={editing ? 'Edit the draft' : 'New lease'}
-      className="space-y-6"
+      className="max-w-3xl space-y-6"
     >
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       {editing && lease.advanceFlag ? <AdvanceFlagAlert flag={lease.advanceFlag} saved /> : null}
@@ -301,7 +302,7 @@ export function LeaseBuilder({
           {problem}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <FormActions>
         <Button type="submit" pending={pending}>
           {editing ? 'Save the draft' : 'Save as a draft'}
         </Button>
@@ -311,7 +312,7 @@ export function LeaseBuilder({
         >
           Cancel
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

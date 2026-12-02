@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { LeasePicker } from '@/components/lease-picker';
 import { LoadFailed, Loading } from '@/components/load-state';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -402,14 +403,14 @@ export function NoticeComposer({ start }: { readonly start: ComposerStart }) {
 
         {saveProblem ? <Alert tone="error">{saveProblem}</Alert> : null}
         {info && ready ? (
-          <div className="flex flex-wrap gap-2">
+          <FormActions>
             <Button type="submit" pending={saving}>
               {editing ? 'Save the draft' : 'Save as a draft'}
             </Button>
             <p className="self-center text-sm text-muted-foreground">
               Nothing is sent yet. The draft’s page has the preview, then submitting or issuing.
             </p>
-          </div>
+          </FormActions>
         ) : null}
       </form>
 

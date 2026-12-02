@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { Empty } from '@/components/load-state';
 import { LeaseStatusBadge } from '@/components/tenancy-badges';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -65,8 +67,8 @@ export function ExpiringView({
   }
 
   return (
-    <Card>
-      <CardBody>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter leases ending soon">
         <SelectField
           label="Ending within"
           value={String(days)}
@@ -76,15 +78,16 @@ export function ExpiringView({
             setDays(next);
             router.replace(`/leases/expiring?days=${next}`, { scroll: false });
           }}
-          className="max-w-xs"
         />
+      </FilterBar>
+      <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
           <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No lease ends within {days} days.</p>
+          <Empty>No lease ends within {days} days.</Empty>
         ) : (
           <Table caption="Leases ending soon">
             <thead>

@@ -8,6 +8,7 @@ import { useApp } from '@/components/app-context';
 import { LoadFailed, Loading } from '@/components/load-state';
 import { NoticeOutcomeBadge, NoticeStatusBadge } from '@/components/notice-badges';
 import { PageHeader } from '@/components/page-header';
+import { DetailLayout } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,46 +111,58 @@ export function NoticeTracker({
   return (
     <>
       {breadcrumb}
-      <div className="space-y-2">
-        <PageHeader title={noticeTitle(notice)} description={notice.subtypeLabel ?? undefined} />
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <NoticeStatusBadge status={notice.status} />
-          {notice.outcome ? <NoticeOutcomeBadge outcome={notice.outcome} /> : null}
-          {notice.ladder.paused ? <Badge tone="amber">Reminders paused</Badge> : null}
-          {notice.ladder.cancelled ? <Badge tone="dark">Reminders cancelled</Badge> : null}
-          {notice.servedTooLate ? <Badge tone="red">Served too late for its date</Badge> : null}
-          {notice.tenant ? (
-            <Link href={`/tenants/${notice.tenant.id}`} className="underline underline-offset-2">
-              {notice.tenant.name}
-            </Link>
-          ) : (
-            <span>Every tenant of {notice.property.name}</span>
-          )}
-          {notice.unitCode ? <span className="font-mono text-xs">{notice.unitCode}</span> : null}
-        </div>
-        {notice.corrects ? (
-          <p className="text-sm text-muted-foreground" data-testid="notice-corrects">
-            This notice corrects{' '}
-            <Link href={`/notices/${notice.corrects.id}`} className="underline underline-offset-2">
-              {notice.corrects.number ?? 'an earlier notice'}
-            </Link>
-            . Issuing it closes that one as superseded.
-          </p>
-        ) : null}
-        {notice.correctedBy ? (
-          <Alert tone="info" title="Corrected by a later notice">
-            <span data-testid="notice-corrected-by">
-              <Link
-                href={`/notices/${notice.correctedBy.id}`}
-                className="underline underline-offset-2"
-              >
-                {notice.correctedBy.number ?? 'The correction'}
-              </Link>{' '}
-              replaces this notice. This one stays on record as it was issued.
-            </span>
-          </Alert>
-        ) : null}
-      </div>
+      <PageHeader
+        title={noticeTitle(notice)}
+        description={
+          <>
+            {notice.subtypeLabel ? <>{notice.subtypeLabel} · </> : null}
+            {notice.tenant ? (
+              <Link href={`/tenants/${notice.tenant.id}`} className="underline underline-offset-2">
+                {notice.tenant.name}
+              </Link>
+            ) : (
+              <span>Every tenant of {notice.property.name}</span>
+            )}
+            {notice.unitCode ? (
+              <>
+                {' '}
+                · <span className="font-mono text-xs">{notice.unitCode}</span>
+              </>
+            ) : null}
+          </>
+        }
+        badges={
+          <>
+            <NoticeStatusBadge status={notice.status} />
+            {notice.outcome ? <NoticeOutcomeBadge outcome={notice.outcome} /> : null}
+            {notice.ladder.paused ? <Badge tone="amber">Reminders paused</Badge> : null}
+            {notice.ladder.cancelled ? <Badge tone="dark">Reminders cancelled</Badge> : null}
+            {notice.servedTooLate ? <Badge tone="red">Served too late for its date</Badge> : null}
+          </>
+        }
+      />
+      {notice.corrects ? (
+        <p className="text-sm text-muted-foreground" data-testid="notice-corrects">
+          This notice corrects{' '}
+          <Link href={`/notices/${notice.corrects.id}`} className="underline underline-offset-2">
+            {notice.corrects.number ?? 'an earlier notice'}
+          </Link>
+          . Issuing it closes that one as superseded.
+        </p>
+      ) : null}
+      {notice.correctedBy ? (
+        <Alert tone="info" title="Corrected by a later notice">
+          <span data-testid="notice-corrected-by">
+            <Link
+              href={`/notices/${notice.correctedBy.id}`}
+              className="underline underline-offset-2"
+            >
+              {notice.correctedBy.number ?? 'The correction'}
+            </Link>{' '}
+            replaces this notice. This one stays on record as it was issued.
+          </span>
+        </Alert>
+      ) : null}
 
       {message ? <Alert tone="success">{message}</Alert> : null}
 
@@ -192,42 +205,54 @@ export function NoticeTracker({
       ) : null}
       <NoticeWarnings warnings={orderedWarnings(notice.warnings)} />
 
-      <DraftActions notice={notice} personId={personId} onChanged={changed} />
-      <FactsCard notice={notice} />
-      {notice.document.sha256 ||
-      notice.document.servicePackReady ||
-      notice.type === 'tenant_originated' ? (
-        <DocumentsCard notice={notice} />
-      ) : null}
-      {notice.recipients.length ? <RecipientsCard notice={notice} /> : null}
-      {notice.issuedAt ? <LadderCard notice={notice} onChanged={changed} /> : null}
-      {notice.issuedAt || notice.serviceRecords.length ? (
-        <ServiceCard
-          notice={notice}
-          personId={personId}
-          onChanged={changed}
-          onReload={() => void load()}
-        />
-      ) : null}
-      {notice.tasks.length ? <TasksCard notice={notice} /> : null}
-      {live || notice.actions.correct || notice.actions.close ? (
-        <CloseAndCorrect notice={notice} onChanged={changed} />
-      ) : null}
-      {notice.closedAt ? (
-        <Card data-testid="notice-closed">
-          <CardHeader title="Closed" level={2} />
-          <CardBody>
-            <p className="text-sm">
-              {notice.outcome ? <NoticeOutcomeBadge outcome={notice.outcome} /> : null}{' '}
-              {notice.closedByName ? `by ${notice.closedByName}, ` : ''}
-              <ClosedTime at={notice.closedAt} />
-            </p>
-            {notice.closeNote ? (
-              <p className="text-sm whitespace-pre-wrap text-foreground">{notice.closeNote}</p>
+      {/*
+       * The detail template (M13 plan 4.5): the notice's facts and documents beside the record;
+       * what can be done with it, its recipients, reminders, service and close in the main column.
+       */}
+      <DetailLayout
+        asideLabel="Notice summary"
+        aside={
+          <>
+            <FactsCard notice={notice} />
+            {notice.document.sha256 ||
+            notice.document.servicePackReady ||
+            notice.type === 'tenant_originated' ? (
+              <DocumentsCard notice={notice} />
             ) : null}
-          </CardBody>
-        </Card>
-      ) : null}
+          </>
+        }
+      >
+        <DraftActions notice={notice} personId={personId} onChanged={changed} />
+        {notice.recipients.length ? <RecipientsCard notice={notice} /> : null}
+        {notice.issuedAt ? <LadderCard notice={notice} onChanged={changed} /> : null}
+        {notice.issuedAt || notice.serviceRecords.length ? (
+          <ServiceCard
+            notice={notice}
+            personId={personId}
+            onChanged={changed}
+            onReload={() => void load()}
+          />
+        ) : null}
+        {notice.tasks.length ? <TasksCard notice={notice} /> : null}
+        {live || notice.actions.correct || notice.actions.close ? (
+          <CloseAndCorrect notice={notice} onChanged={changed} />
+        ) : null}
+        {notice.closedAt ? (
+          <Card data-testid="notice-closed">
+            <CardHeader title="Closed" level={2} />
+            <CardBody>
+              <p className="text-sm">
+                {notice.outcome ? <NoticeOutcomeBadge outcome={notice.outcome} /> : null}{' '}
+                {notice.closedByName ? `by ${notice.closedByName}, ` : ''}
+                <ClosedTime at={notice.closedAt} />
+              </p>
+              {notice.closeNote ? (
+                <p className="text-sm whitespace-pre-wrap text-foreground">{notice.closeNote}</p>
+              ) : null}
+            </CardBody>
+          </Card>
+        ) : null}
+      </DetailLayout>
     </>
   );
 }
@@ -262,7 +287,7 @@ function FactsCard({ notice }: { readonly notice: NoticeDetail }) {
         }
       />
       <CardBody>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
           <Fact label="Effective date">
             {notice.effectiveDate ? formatBusinessDate(notice.effectiveDate) : 'None'}
           </Fact>

@@ -97,7 +97,7 @@ export function IdentityCard({
       />
       <CardBody>
         {error ? <Alert tone="error">{error}</Alert> : null}
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
           <div>
             <dt className="text-muted-foreground">
               {company ? 'TIN' : type ? `${ID_TYPE_LABELS[type]} number` : 'ID number'}

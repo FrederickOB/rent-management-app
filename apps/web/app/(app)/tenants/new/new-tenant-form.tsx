@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -79,7 +80,7 @@ export function NewTenantForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="New tenant" className="space-y-6">
+    <form onSubmit={submit} noValidate aria-label="New tenant" className="max-w-3xl space-y-6">
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       <Card>
         <CardHeader title="Who rents" />
@@ -200,7 +201,7 @@ export function NewTenantForm() {
           {problem}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <FormActions>
         <Button type="submit" pending={pending}>
           Add tenant
         </Button>
@@ -210,7 +211,7 @@ export function NewTenantForm() {
         >
           Cancel
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

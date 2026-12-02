@@ -368,7 +368,7 @@ function StatusChips({
         const style = cn(
           'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm',
           active
-            ? 'border-brand bg-brand text-brand-contrast'
+            ? 'border-primary bg-primary text-primary-foreground'
             : 'border-input bg-card text-foreground',
         );
         return onChoose ? (
