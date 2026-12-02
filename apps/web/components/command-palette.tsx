@@ -44,13 +44,15 @@ export function CommandPalette({
       <DialogTrigger
         data-testid="open-command-palette"
         className={cn(
-          'flex min-h-11 items-center gap-2 rounded-control border border-brand-contrast/40 bg-brand-contrast/10 px-3 text-sm text-brand-contrast hover:bg-brand-contrast/20',
+          'flex min-h-11 items-center gap-2 rounded-control border border-transparent bg-card px-3 text-sm text-muted-foreground hover:text-foreground',
           className,
         )}
       >
+        {/* A solid field, not a tint of the brand colour: its text meets 4.5 to 1 on any colour a
+            company picks (AD-01). */}
         <SearchIcon aria-hidden="true" className="size-4" />
         <span className="flex-1 text-left">Go to a page</span>
-        <kbd className="hidden rounded border border-current/40 px-1.5 text-xs font-sans sm:inline">
+        <kbd className="hidden rounded border border-border px-1.5 font-sans text-xs text-muted-foreground sm:inline">
           Ctrl K
         </kbd>
       </DialogTrigger>
