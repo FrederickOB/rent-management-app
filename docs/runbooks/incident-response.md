@@ -24,7 +24,7 @@ These are proposed. The founder confirms them and sets the response times with t
 - **To be named by the founder:** a primary and a backup, with phone numbers kept outside this repository.
 - **Until then, the founder.**
 - **A platform admin account is needed** for the console's operations tools. That account signs in with a password and an authenticator (`pnpm platform:bootstrap --add-admin` adds a second admin).
-- **Production database credentials** are needed for the incident commands. They are held only by named people, in the secrets manager (M12).
+- **Production database credentials** are never held by a person (`break-glass.md`). The incident commands run as one-off tasks from the api image, which get the credentials from Secrets Manager (`deploy.md`, "One-off commands on AWS").
 
 ## Where alerts come from
 

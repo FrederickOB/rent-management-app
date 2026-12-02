@@ -31,14 +31,16 @@ flowchart LR
     M9 --> M11["M11 Hardening, Gate 1"]
     M10 --> M11
     M7 --> M11
-    M11 --> M12["M12 First deployment"]
+    M11 --> M12a["M12a Deploy-ready"]
+    M12a --> M12b["M12b First deployment"]
+    AWS(["AWS account, domain, region"]) -.-> M12b
     TAX(["Tax adviser"]) -.-> M5
     LAW(["Property lawyer"]) -.-> M7
     PSP(["Paystack agreement"]) -.-> M4b
     META(["Meta verification"]) -.-> M6
 ```
 
-Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, M10, M11, M12. With a second engineer, M6's adapters and inbox can start after M4a, using the fake providers.
+Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, M10, M11, M12a, M12b. With a second engineer, M6's adapters and inbox can start after M4a, using the fake providers.
 
 | Milestone | Requirement IDs | Depends on | Riskiest part |
 | --- | --- | --- | --- |
@@ -54,7 +56,8 @@ Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, 
 | M9 Owner reporting and dashboards | AC-02, AC-04, AC-05, DA-01, DA-02, DA-06; Gate 1 metrics | M5, M8 | Statement regeneration with period locks; dashboard query speed at 5,000 units |
 | M10 Subscription and admin | AD-08, AD-10, PB-02 to PB-05, PB-07, PB-08, PB-10, PB-11 | M4b | Occupancy snapshot rule (D8); proration; never switching off tenant flows |
 | M11 Hardening, Gate 1 | All NFRs; traceability; pilot onboarding (P25) | all | Expo web inside the 1 MB budget; load at month-end peaks; restore drill |
-| M12 First deployment | Staging and production on AWS (ADR-009): infrastructure as code, RDS with 30-day point-in-time recovery, AWS KMS, Secrets Manager, S3 Object Lock, CDN, container images, deploy pipeline, uptime monitoring (M11 decision 1) | M11; your AWS account; the latency test | Region choice; secrets and keys; the first restore from production backups |
+| M12a Deploy-ready | No new requirement IDs; the NFR evidence M11 left for deployment. Container images with the e2e suite run against them; infrastructure as code for staging and production (ADR-015); the AWS KMS adapter; the deploy pipeline; M11's carried items; pilot polish; the latency test page (M12 decisions 1 to 16) | M11 | Images that behave like the tested local stack; the `DEPLOYMENT` setting never letting fakes into production |
+| M12b First deployment | Staging and production on AWS (ADR-009), applied through the pipeline: RDS with 30-day point-in-time recovery, KMS, Secrets Manager, S3 Object Lock, CloudFront and WAF, uptime monitoring; staging passes the e2e suite, Lighthouse, the load test and the drills; a restore from AWS backups | M12a; your AWS account, a domain and the latency test; GitHub billing | Region choice; secrets and keys; the first restore from production backups |
 
 ## Prompt amendments
 
