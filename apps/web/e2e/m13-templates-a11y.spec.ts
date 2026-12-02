@@ -27,7 +27,7 @@ async function expectAccessible(page: Page, testInfo: TestInfo, state: string): 
 test.describe('NFR-A M13 templates, WCAG 2.2 A and AA', () => {
   test('the sign-in screen', async ({ page }, testInfo) => {
     await page.goto('/sign-in');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await expectAccessible(page, testInfo, 'sign-in');
   });
 

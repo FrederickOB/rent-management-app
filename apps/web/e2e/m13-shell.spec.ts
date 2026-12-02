@@ -16,7 +16,7 @@ test.describe('M13 4.4 the menu under headings', () => {
     await signIn(page, PEOPLE.managerOne.email);
     const menu = nav(page);
     await expect(menu.getByText('Money in', { exact: true })).toBeVisible();
-    await expect(menu.getByRole('list', { name: 'Money in' }).getByRole('link')).not.toHaveCount(0);
+    await expect(menu.getByText('Settings', { exact: true })).toBeVisible();
     await menu.getByRole('link', { name: 'Arrears', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arrears');
     await expect(menu.getByRole('link', { name: 'Arrears', exact: true })).toHaveAttribute(
@@ -33,7 +33,8 @@ test.describe('M13 4.4 AD-02 the command palette', () => {
     const palette = page.getByRole('dialog', { name: 'Go to a page' });
     await expect(palette).toBeVisible();
     await palette.getByRole('combobox').fill('Receipts');
-    await expect(palette.getByRole('option', { name: /Receipts/ }).first()).toBeVisible();
+    // The page whose name matches comes first.
+    await expect(palette.getByRole('option').first()).toContainText('Receipts');
     await page.keyboard.press('Enter');
     await expect(palette).toBeHidden();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Receipts');

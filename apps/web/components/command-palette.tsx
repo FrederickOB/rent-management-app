@@ -80,8 +80,9 @@ export function CommandPalette({
                 {section.items.map((item) => (
                   <Command.Item
                     key={`${item.href}-${item.label}`}
-                    value={`${item.label} ${section.label ?? ''}`}
-                    keywords={[item.description]}
+                    // Matched on the page's name only: descriptions mention other pages ("Tasks" names
+                    // receipts), which put the wrong page first.
+                    value={item.label}
                     onSelect={() => go(item.href)}
                     className="flex min-h-11 cursor-pointer flex-col justify-center rounded-control px-2 py-1.5 text-sm data-[selected=true]:bg-accent"
                   >

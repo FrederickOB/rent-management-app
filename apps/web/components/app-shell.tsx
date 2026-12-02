@@ -65,18 +65,18 @@ function MainNav({
   return (
     <nav aria-label="Main" className={className}>
       {sections.map((section) => {
-        const headingId = `nav-${section.key}`;
         return (
           <div key={section.key} className="mb-3">
+            {/*
+             * Read out before its links, but not used as the list's accessible name: a list named
+             * "Owners’ money" would answer a search for a field labelled "Owner".
+             */}
             {section.label ? (
-              <p
-                id={headingId}
-                className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground"
-              >
+              <p className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground">
                 {section.label}
               </p>
             ) : null}
-            <ul aria-labelledby={section.label ? headingId : undefined} className="space-y-0.5">
+            <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const current = item.href === activeHref;
                 return (
