@@ -1,0 +1,29 @@
+{
+  "name": "@rent/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "synth": "cdk synth --quiet",
+    "cdk": "cdk",
+    "placeholders": "tsx bin/placeholders.ts",
+    "describe": "tsx bin/describe.ts"
+  },
+  "dependencies": {
+    "aws-cdk": "catalog:",
+    "aws-cdk-lib": "catalog:",
+    "cdk-nag": "catalog:",
+    "constructs": "catalog:",
+    "tsx": "catalog:"
+  },
+  "devDependencies": {
+    "@rent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

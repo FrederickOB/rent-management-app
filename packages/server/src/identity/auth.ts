@@ -10,8 +10,9 @@ import { symmetricDecrypt } from 'better-auth/crypto';
 import { isPasswordCompromised, phoneNumber, twoFactor } from 'better-auth/plugins';
 import { v7 as uuidv7 } from 'uuid';
 import type { Clock } from '../core/clock';
-import { DEV_BETTER_AUTH_SECRET, type AppConfig } from '../core/config';
+import { DEV_BETTER_AUTH_SECRET, signInHashKeysOf, type AppConfig } from '../core/config';
 import type { AppLogger } from '../core/logging/logger';
+import { betterAuthKeysOf } from './auth-keys';
 import type { MembershipDirectory } from './memberships';
 import { HASHED_CODE_VALUE, OtpHasher, PLAIN_CODE_VALUE } from './otp-hash';
 import {
@@ -24,6 +25,7 @@ import {
 import { isPlaceholderEmail } from './person-accounts';
 import { authMethodForPath, classify, expiryFor, limitsFor } from './session-policy';
 import { StepUpVerifier } from './step-up';
+import { claimTotpStep, totpSecretOf, totpStepOf } from './totp';
 
 export const AUTH_BASE_PATH = '/api/auth';
 const CODE_TTL_SECONDS = 600; // 10 minutes (CLAUDE.md section 9)
@@ -94,7 +96,10 @@ export function createAuth(deps: AuthDependencies) {
       config.BETTER_AUTH_SECRET.startsWith('dev-only'))
   )
     throw new Error('BETTER_AUTH_SECRET must be a secret of its own in production');
-  const hasher = new OtpHasher(config.BETTER_AUTH_SECRET);
+  // M12 decision 7: Better Auth's own key ring, and the sign-in hash secret, apart.
+  const authKeys = betterAuthKeysOf(config);
+  const signInKeys = signInHashKeysOf(config);
+  const hasher = new OtpHasher(signInKeys.current, signInKeys.previous);
   const cost = config.NODE_ENV === 'test' ? TEST_SCRYPT : OWASP_SCRYPT;
   const stepUp = new StepUpVerifier(database, config, undefined, deps.alerts, clock);
   /** What the before hooks learned, for the after hooks of the same request. */
@@ -309,6 +314,52 @@ export function createAuth(deps: AuthDependencies) {
   const backupHash = (code: string) =>
     `${BACKUP_CODE_HASH}${hasher.hash('backup-code', code.trim())}`;
 
+  /**
+   * The stored form of a backup code to compare (R1 F9). During a rotation of the sign-in hash
+   * secret (M12 decision 7), a code from a set made before it is stored under the previous secret:
+   * that form is passed on when it, and not the current one, is among the person's codes.
+   */
+  async function storedBackupHash(personId: string | null, code: string): Promise<string> {
+    const current = backupHash(code);
+    const previous = hasher.previousHash('backup-code', code.trim());
+    if (!personId || previous === null) return current;
+    const [row] = await withSystem(database, { personId }, (tx) =>
+      tx
+        .select({ codes: schema.twoFactor.backupCodes })
+        .from(schema.twoFactor)
+        .where(eq(schema.twoFactor.userId, personId)),
+    );
+    const stored = row?.codes ?? '';
+    if (!stored.startsWith('[')) return current;
+    const codes = JSON.parse(stored) as string[];
+    const old = `${BACKUP_CODE_HASH}${previous}`;
+    return !codes.includes(current) && codes.includes(old) ? old : current;
+  }
+
+  /**
+   * M11 founder decision 9, switched on in M12: a sign-in authenticator code is accepted once. Its
+   * time step is claimed before Better Auth checks the code, with the same atomic claim the step-up
+   * uses (two_factor.last_totp_step), so a code used to sign in, or to confirm a step-up, is refused
+   * if used again in its window, and so is any code from an earlier step. A wrong code claims
+   * nothing: Better Auth refuses it and counts the attempt.
+   */
+  async function refuseReusedSignInCode(personId: string, code: string): Promise<void> {
+    const secret = await totpSecretOf(database, authKeys.decryption, personId);
+    const step = secret ? await totpStepOf(secret, code) : null;
+    if (step === null || (await claimTotpStep(database, personId, step))) return;
+    await audit({
+      personId,
+      action: 'auth.sign_in_failed',
+      recordType: 'person',
+      recordId: personId,
+      data: { step: 'totp', reason: 'code_reused' },
+    });
+    throw APIError.from('UNAUTHORIZED', {
+      code: 'TOTP_CODE_REUSED',
+      message: 'That code has already been used. Wait for the next code in your authenticator app.',
+    });
+  }
+
   const breached: BreachedPasswordCheck = deps.breachedPassword ?? isPasswordCompromised;
 
   /**
@@ -341,7 +392,10 @@ export function createAuth(deps: AuthDependencies) {
     appName: config.APP_NAME,
     baseURL: config.API_BASE_URL,
     basePath: AUTH_BASE_PATH,
-    secret: config.BETTER_AUTH_SECRET,
+    // M12 decision 7: Better Auth's versioned secrets when BETTER_AUTH_SECRETS is set; the
+    // pre-versioning key stays as `secret`, for values made before (auth-keys.ts).
+    secret: authKeys.secret,
+    ...(authKeys.secrets ? { secrets: authKeys.secrets.map((s) => ({ ...s })) } : {}),
     trustedOrigins: [config.WEB_ORIGIN, config.TENANT_WEB_ORIGIN, `${config.TENANT_APP_SCHEME}://`],
     database: drizzleAdapter(database.db, {
       provider: 'pg',
@@ -487,10 +541,7 @@ export function createAuth(deps: AuthDependencies) {
               ),
             decrypt: async (stored: string) => {
               if (stored.startsWith('[')) return stored;
-              const plain = await symmetricDecrypt({
-                key: config.BETTER_AUTH_SECRET,
-                data: stored,
-              });
+              const plain = await symmetricDecrypt({ key: authKeys.decryption, data: stored });
               return JSON.stringify((JSON.parse(plain) as string[]).map(backupHash));
             },
           },
@@ -649,10 +700,11 @@ export function createAuth(deps: AuthDependencies) {
               pending.set(ctx.request, { personId, extra: { enrolling: !!session } });
             // Staff always give a code: no "trust this device", and nothing else is passed on.
             const code = typeof body.code === 'string' ? body.code : '';
-            return only({
-              code: ctx.path === '/two-factor/verify-backup-code' ? backupHash(code) : code,
-              trustDevice: false,
-            });
+            if (ctx.path === '/two-factor/verify-backup-code')
+              return only({ code: await storedBackupHash(personId, code), trustDevice: false });
+            // M12: a sign-in code (no session yet; enrolment has one) is accepted once.
+            if (!session && personId) await refuseReusedSignInCode(personId, code);
+            return only({ code, trustDevice: false });
           }
           case '/two-factor/generate-backup-codes': {
             // R1 F9: new backup codes need a current TOTP code as well as the password.

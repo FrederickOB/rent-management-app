@@ -123,6 +123,7 @@ const EXPECTED: Record<PolicyAction, 'allowed' | 'refused' | 'money_in'> = {
   'settlement_account.change_agency': 'refused',
   'person.two_factor.reset': 'refused',
   'person.sessions.revoke': 'refused',
+  'platform.sessions.revoke_all': 'refused',
 };
 
 type Staff = Extract<Actor, { kind: 'staff' }>;

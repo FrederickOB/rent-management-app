@@ -1,4 +1,8 @@
-import { expect, type Page, type Response } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
 import { generate } from 'otplib';
 
 /** Seeded demo accounts (pnpm db:seed; packages/server/scripts/seed.ts). */
@@ -27,7 +31,10 @@ export function base32(text: string): string {
 
 const DEMO_SECRET = base32(DEMO_TOTP_SECRET);
 
-/** The current code for every pre-enrolled demo staff member. */
+/**
+ * The current code for every pre-enrolled demo staff member. A sign-in or step-up accepts a code's
+ * time step once per person (M12), so signing in uses `freshDemoCode` instead.
+ */
 export const demoCode = (): Promise<string> => generate({ secret: DEMO_SECRET });
 
 export const codeFor = (secret: string): Promise<string> => generate({ secret });
@@ -96,13 +103,117 @@ export function enterCode(page: Page, code: () => Promise<string>): Promise<Resp
   });
 }
 
-/** Password, then the TOTP code, through the real screens; ends in the app shell. */
-export async function signIn(page: Page, email: string): Promise<void> {
+/*
+ * M12 (M11 founder decision 9): the suite signs in once per person and reuses the session, so the
+ * API can refuse a sign-in code used twice within its window. The first spec that signs a seeded
+ * person in does it through the real screens and saves the session; later specs in the run reuse
+ * it. A session that has ended (revoked, idle too long, or a reseeded database) is replaced by a
+ * new sign-in, so a spec never fails because an earlier one ended a session, and a person who
+ * cannot sign in fails only the specs that need them. Specs share the run's sessions, so a spec
+ * must not change one: only the cookies saved at sign-in are loaded, and each seeded person works
+ * in one company, so there is no company choice on the session to leave behind. Everything is
+ * kept in the run's output folder, which Playwright empties when a run starts, so no run depends
+ * on another's sessions.
+ */
+
+const STEP_MS = 30_000;
+
+/** This run's saved sessions and TOTP steps. Files are named by a hash, never by the email. */
+function authFile(email: string, extension: 'json' | 'person' | 'step'): string {
+  const dir = join(test.info().project.outputDir, '.auth');
+  mkdirSync(dir, { recursive: true });
+  const key = createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 16);
+  return join(dir, `${key}.${extension}`);
+}
+
+const readText = (file: string): string | null =>
+  existsSync(file) ? readFileSync(file, 'utf8').trim() : null;
+
+/**
+ * A demo TOTP code from a 30-second step this run has not used for this person yet: the API
+ * accepts each step once per person (M12; M11 security review R1 F4). When the current step is
+ * taken, this waits for the next one, as `nextWindowCode` does for a step-up.
+ */
+export async function freshDemoCode(email: string): Promise<string> {
+  const file = authFile(email, 'step');
+  const last = Number(readText(file) ?? '-1');
+  if (Math.floor(Date.now() / STEP_MS) <= last)
+    await sleep((last + 1) * STEP_MS - Date.now() + 500);
+  const step = Math.floor(Date.now() / STEP_MS);
+  writeFileSync(file, String(step));
+  return generate({ secret: DEMO_SECRET, epoch: step * 30 });
+}
+
+/**
+ * A real sign-in through the screens, with a fresh code: for the specs that test signing in,
+ * devices or sign-out themselves. Starts from a context with no session, as a new browser does.
+ */
+export async function signInFresh(page: Page, email: string): Promise<void> {
   await enterPassword(page, email);
   await expect(page).toHaveURL(/\/sign-in\/verify$/);
-  const response = await enterCode(page, demoCode);
+  const response = await enterCode(page, () => freshDemoCode(email));
   expect(response.status(), 'TOTP verification').toBe(200);
   await expect(page.getByTestId('app-header')).toBeVisible();
+}
+
+/** Whether the API refused a sign-in code as already used (M12), not as wrong. */
+async function codeReused(response: Response): Promise<boolean> {
+  if (response.status() !== 401) return false;
+  const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  return body?.code === 'TOTP_CODE_REUSED';
+}
+
+/** The person a context is signed in as, or null when it has no live, ready session. */
+async function sessionPerson(context: BrowserContext): Promise<string | null> {
+  const me = await context.request.get('/api/v1/me');
+  if (me.status() !== 200) return null;
+  const body = (await me.json()) as { personId: string; state: string };
+  return body.state === 'ready' ? body.personId : null;
+}
+
+/**
+ * Signs a person in and saves the session for the rest of the run. Signing in again in a browser
+ * ends the session it replaces (M11 review R1 F14), so the context's cookies are cleared first and
+ * nobody else's saved session is ended. A code the API refuses as already used (401
+ * `TOTP_CODE_REUSED`: a run started within 30 seconds of the last) waits for the next step once;
+ * any other refusal fails at once.
+ */
+async function newSession(page: Page, email: string): Promise<void> {
+  const context = page.context();
+  await context.clearCookies();
+  await enterPassword(page, email);
+  await expect(page).toHaveURL(/\/sign-in\/verify$/);
+  let response = await enterCode(page, () => freshDemoCode(email));
+  if (await codeReused(response)) response = await enterCode(page, () => freshDemoCode(email));
+  expect(response.status(), 'TOTP verification').toBe(200);
+  await expect(page.getByTestId('app-header')).toBeVisible();
+  const personId = await sessionPerson(context);
+  expect(personId, 'the new session is ready').toBeTruthy();
+  await context.storageState({ path: authFile(email, 'json') });
+  writeFileSync(authFile(email, 'person'), personId!);
+}
+
+/**
+ * Signs a seeded staff member in on this page's context and ends in the app shell at home, as
+ * signing in through the screens does. The person's session from earlier in the run is reused
+ * while it lives; otherwise they sign in through the real screens (password, then a fresh TOTP
+ * code) and that session is saved for the next spec.
+ */
+export async function signIn(page: Page, email: string): Promise<void> {
+  const saved = authFile(email, 'json');
+  const personId = readText(authFile(email, 'person'));
+  if (personId && existsSync(saved)) {
+    const { cookies } = JSON.parse(readFileSync(saved, 'utf8')) as {
+      cookies: Parameters<BrowserContext['addCookies']>[0];
+    };
+    await page.context().addCookies(cookies);
+    if ((await sessionPerson(page.context())) === personId) {
+      await page.goto('/');
+      await expect(page.getByTestId('app-header')).toBeVisible();
+      return;
+    }
+  }
+  await newSession(page, email);
 }
 
 /** The main navigation, so links are not confused with the same links on the home page. */

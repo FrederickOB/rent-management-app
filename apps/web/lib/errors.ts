@@ -129,6 +129,9 @@ const AUTH_MESSAGES: Record<string, string> = {
   STEP_UP_LOCKED:
     'Too many tries. Wait for the next code from your authenticator app, then try again in a few minutes.',
   STEP_UP_FAILED: 'That code is not right. Enter the current code from your authenticator app.',
+  // M12 (M11 founder decision 9): a sign-in code works once; the same code again is refused.
+  TOTP_CODE_REUSED:
+    'That code has already been used. Wait for the next code in your authenticator app, then enter it.',
 };
 
 /** Better Auth client errors (`{ error: { status, code, message } }`) as a Problem. */

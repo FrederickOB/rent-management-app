@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
@@ -15,6 +16,7 @@ import {
   type BucketLocationConstraint,
   type S3ClientConfig,
 } from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -54,8 +56,13 @@ export interface PresignedUpload {
 
 export interface DownloadUrlRequest extends ObjectRef {
   readonly expiresInSeconds: number;
-  /** Served as an attachment with this name when given. */
+  /** Served with this name when given: as an attachment unless `disposition` says inline. */
   readonly filename?: string;
+  /**
+   * M12 (plan 4.10): `inline` shows a file we made ourselves (a receipt PDF) in the browser tab,
+   * still named; uploads stay attachments (M11 decision 6). Only with a filename.
+   */
+  readonly disposition?: 'attachment' | 'inline';
 }
 
 export interface PutRequest {
@@ -84,6 +91,24 @@ export interface WriteOnceStreamRequest {
   readonly contentType: string;
   readonly retainUntil: Date;
   readonly mode: RetentionMode;
+}
+
+/**
+ * M12 (plan section 4.6): a file of unknown length, streamed into the ordinary files bucket with a
+ * multipart upload, so it is never held whole in memory. Not write-once.
+ */
+export interface StreamPutRequest {
+  readonly bucket: string;
+  readonly key: string;
+  readonly body: Readable;
+  readonly contentType: string;
+}
+
+export interface StreamPutResult {
+  readonly versionId: string | null;
+  /** Of every byte the stream gave, computed as it was sent. */
+  readonly sha256: string;
+  readonly sizeBytes: number;
 }
 
 export interface StoredObject {
@@ -126,6 +151,8 @@ export interface StoragePort {
   createDownloadUrl(request: DownloadUrlRequest): Promise<string>;
   /** Ordinary private files. A versioned bucket keeps earlier versions. */
   put(request: PutRequest): Promise<StoredObject>;
+  /** M12: streams a file of unknown length (multipart in S3); an error in the body aborts it. */
+  putStream(request: StreamPutRequest): Promise<StreamPutResult>;
   /** Refuses an existing key and locks the new version until `retainUntil`. */
   putWriteOnce(request: WriteOnceRequest): Promise<WriteOnceResult>;
   /** Null when the object, the version or the bucket does not exist, or it is a delete marker. */
@@ -230,8 +257,11 @@ function assertRetention(request: Pick<WriteOnceRequest, 'retainUntil' | 'mode'>
   }
 }
 
-/** RFC 6266 attachment header with an ASCII fallback and the UTF-8 name (RFC 8187). */
-function attachmentDisposition(filename: string): string {
+/** RFC 6266 attachment (or inline) header with an ASCII fallback and the UTF-8 name (RFC 8187). */
+function attachmentDisposition(
+  filename: string,
+  disposition: 'attachment' | 'inline' = 'attachment',
+): string {
   const name =
     [...filename]
       .filter((ch) => !hasControlCharacters(ch))
@@ -242,7 +272,7 @@ function attachmentDisposition(filename: string): string {
     /['()*]/g,
     (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
   );
-  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+  return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
 const sha256 = (body: Uint8Array) => createHash('sha256').update(body).digest();
@@ -273,6 +303,27 @@ function storageErrorFrom(error: unknown, what: string): StorageError {
     return new StorageError(code, `${what}: ${error.name}`, status);
   }
   return new StorageError('unavailable', `${what}: ${(error as Error).name || 'request failed'}`);
+}
+
+/** Multipart parts for streamed puts (M12): S3's minimum is 5 MiB. */
+const STREAM_PART_BYTES = 8 * 1024 * 1024;
+const STREAM_QUEUE_SIZE = 4;
+
+/** A pass-through stream that hashes and counts what goes through it. */
+function countingStream(): {
+  counted: Transform;
+  digest: () => { sha256: string; sizeBytes: number };
+} {
+  const hash = createHash('sha256');
+  let sizeBytes = 0;
+  const counted = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      hash.update(chunk);
+      sizeBytes += chunk.length;
+      done(null, chunk);
+    },
+  });
+  return { counted, digest: () => ({ sha256: hash.digest('hex'), sizeBytes }) };
 }
 
 async function attempt<T>(what: string, call: () => Promise<T>): Promise<T> {
@@ -358,7 +409,9 @@ export class S3Storage implements StoragePort {
       // M11 review R3 F5: never kept by a browser or a shared cache.
       ResponseCacheControl: DOWNLOAD_CACHE_CONTROL,
       ResponseContentDisposition:
-        request.filename === undefined ? undefined : attachmentDisposition(request.filename),
+        request.filename === undefined
+          ? undefined
+          : attachmentDisposition(request.filename, request.disposition),
     });
     return attempt(`presign download ${request.bucket}`, () =>
       getSignedUrl(this.client, command, { expiresIn: request.expiresInSeconds }),
@@ -382,6 +435,44 @@ export class S3Storage implements StoragePort {
       ),
     );
     return { versionId: result.VersionId ?? null, sha256: digest.toString('hex') };
+  }
+
+  async putStream(request: StreamPutRequest): Promise<StreamPutResult> {
+    assertKey(request.key);
+    assertContentType(request.contentType);
+    const { counted, digest } = countingStream();
+    const upload = new Upload({
+      client: this.client,
+      params: {
+        Bucket: request.bucket,
+        Key: request.key,
+        Body: counted,
+        ContentType: request.contentType,
+        // Each part carries its SHA-256, which the store checks (BadDigest on a changed part).
+        ChecksumAlgorithm: 'SHA256',
+      },
+      // At most four parts of 8 MiB in flight: memory stays bounded whatever the file's size.
+      queueSize: STREAM_QUEUE_SIZE,
+      partSize: STREAM_PART_BYTES,
+      // A failed upload is aborted, so no parts are left behind.
+      leavePartsOnError: false,
+    });
+    const piping = pipeline(request.body, counted);
+    let result: Awaited<ReturnType<typeof upload.done>>;
+    try {
+      [result] = await attempt(`put stream ${request.bucket}/${request.key}`, () =>
+        Promise.all([upload.done(), piping]),
+      );
+    } catch (error) {
+      // M12 review N5: when S3 fails, nothing reads the source any more; destroy it, so its
+      // producer (the archive's generator) is finished rather than left paused.
+      request.body.destroy();
+      counted.destroy();
+      await piping.catch(() => undefined);
+      throw error;
+    }
+    const { sha256: hex, sizeBytes } = digest();
+    return { versionId: result.VersionId ?? null, sha256: hex, sizeBytes };
   }
 
   async putWriteOnce(request: WriteOnceRequest): Promise<WriteOnceResult> {
@@ -697,7 +788,10 @@ export class InMemoryStorage implements StoragePort {
     const token = randomBytes(16).toString('hex');
     this.downloads.set(token, {
       ref: { bucket: request.bucket, key: request.key, versionId: request.versionId },
-      disposition: request.filename === undefined ? null : attachmentDisposition(request.filename),
+      disposition:
+        request.filename === undefined
+          ? null
+          : attachmentDisposition(request.filename, request.disposition),
       expiresAt: this.now().getTime() + request.expiresInSeconds * 1000,
     });
     return `memory://download/${token}`;
@@ -722,6 +816,17 @@ export class InMemoryStorage implements StoragePort {
     assertKey(request.key);
     assertContentType(request.contentType);
     return this.store(this.bucket(request.bucket), request, null);
+  }
+
+  async putStream(request: StreamPutRequest): Promise<StreamPutResult> {
+    assertKey(request.key);
+    assertContentType(request.contentType);
+    const bucket = this.bucket(request.bucket);
+    const chunks: Buffer[] = [];
+    for await (const chunk of request.body) chunks.push(Buffer.from(chunk as Uint8Array));
+    const body = Buffer.concat(chunks);
+    const stored = this.store(bucket, { ...request, body }, null);
+    return { versionId: stored.versionId, sha256: stored.sha256, sizeBytes: body.length };
   }
 
   async putWriteOnce(request: WriteOnceRequest): Promise<WriteOnceResult> {

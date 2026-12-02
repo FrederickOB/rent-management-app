@@ -2,7 +2,15 @@ import type { TenancyGroupView, TenantRepairView } from '@rent/contracts';
 import type { MaintenanceCategory } from '@rent/domain/maintenance';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { api } from '../../src/api';
 import { isUuid, newClientMessageId } from '../../src/ids';
 import {
@@ -57,6 +65,22 @@ const loadTenancies = async () => api.tenantApp.tenancies();
 /** Tenancies a repair can be reported under: those in force, or about to start. */
 const REPORTABLE = new Set(['signed', 'active', 'ending', 'holding_over']);
 
+/** M12 plan 4.10: the microphone never got ready (the M11 iOS simulator's button looked dead). */
+const MICROPHONE_NO_ANSWER =
+  'The microphone did not respond, so nothing is being recorded. Try again. If it happens again, close the app and open it again.';
+/** It started, but no sound came from it at all. */
+const MICROPHONE_SILENT =
+  'No sound came from the microphone, so the recording was stopped and nothing was kept. Try again. If it happens again, close the app and open it again.';
+const MICROPHONE_STARTING = 'Starting the microphone… Recording begins in a moment.';
+
+/**
+ * Says the recorder's news to a screen reader. Android reads the live region on screen; VoiceOver
+ * reads no live region, so iOS is told directly (M12 review).
+ */
+function announce(text: string): void {
+  if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text);
+}
+
 type Choice = {
   leaseId: string;
   companyId: string;
@@ -104,9 +128,14 @@ export default function ReportRepair() {
   const repairs = useCachedLoad('repairs', loadRepairs, Boolean(me));
   // A voice note that stopped itself at 3 minutes is added like one the tenant stopped (LT 5).
   const autoStopped = useRef<(note: ChosenMedia) => void>(() => undefined);
-  const voice = useVoiceRecorder((note) => {
-    if (note) autoStopped.current(note);
-  });
+  // M12 plan 4.10: a recording that started but never received a sound is stopped, and said so.
+  const silent = useRef<() => void>(() => undefined);
+  const voice = useVoiceRecorder(
+    (note) => {
+      if (note) autoStopped.current(note);
+    },
+    () => silent.current(),
+  );
 
   // The request's own id, made once, so every send of it makes one job; its files' folder too.
   const [clientId] = useState(() => newClientMessageId());
@@ -207,7 +236,13 @@ export default function ReportRepair() {
     );
   };
 
+  silent.current = () => {
+    setProblem(MICROPHONE_SILENT);
+    announce(MICROPHONE_SILENT);
+  };
+
   async function recordOrStop() {
+    if (voice.starting || voice.settling) return;
     if (voice.recording) {
       const note = await voice.stop();
       if (note) await add(Promise.resolve({ status: 'chosen', media: [note] }), null, 'voice');
@@ -218,12 +253,17 @@ export default function ReportRepair() {
       return;
     }
     setProblem(null);
+    announce(MICROPHONE_STARTING);
     const started = await voice.start();
     if (started === 'denied')
       setProblem(
         'The app may not use the microphone. Allow it in your phone’s settings to record a voice note.',
       );
     else if (started === 'failed') setProblem('We could not start recording. Try again.');
+    else if (started === 'no_answer') {
+      setProblem(MICROPHONE_NO_ANSWER);
+      announce(MICROPHONE_NO_ANSWER);
+    }
   }
 
   function send() {
@@ -404,14 +444,22 @@ export default function ReportRepair() {
           {canRecordVoice ? (
             <Button
               label={
-                voice.recording
-                  ? `Stop recording (${clockLabel(voice.seconds)})`
-                  : 'Record a voice note'
+                voice.starting
+                  ? 'Starting the microphone…'
+                  : voice.recording
+                    ? `Stop recording (${clockLabel(voice.seconds)})`
+                    : 'Record a voice note'
               }
               variant={voice.recording ? 'primary' : 'quiet'}
               testID="record-voice"
+              busy={voice.starting || voice.settling}
               onPress={() => void recordOrStop()}
             />
+          ) : null}
+          {canRecordVoice && voice.starting ? (
+            <View accessibilityLiveRegion="polite">
+              <Small testID="voice-starting">{MICROPHONE_STARTING}</Small>
+            </View>
           ) : null}
           {voiceFileInput ? (
             <Button

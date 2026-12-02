@@ -81,6 +81,11 @@ export interface ServeOptions {
    * or a page that shows a link beside other facts): no link, and nothing thrown.
    */
   readonly unscanned?: 'refuse' | 'omit';
+  /**
+   * M12 (plan 4.10): show a document we rendered (a receipt) in the browser, named by the
+   * `filename` given. Ignored for anything uploaded, which is always an attachment (M11 decision 6).
+   */
+  readonly inline?: boolean;
 }
 
 /** A file's name when it is served as an attachment and the caller gave none (F5). */
@@ -422,6 +427,7 @@ export class DocumentsService {
       versionId: doc.storageVersionId ?? undefined,
       expiresInSeconds: DOWNLOAD_SECONDS,
       ...(name ? { filename: name } : {}),
+      ...(name && ours && options.inline ? { disposition: 'inline' as const } : {}),
     });
   }
 
@@ -1461,7 +1467,11 @@ export class DocumentsService {
       companyId: string;
       kind: string;
       contentType: string;
-      bytes: Buffer;
+      /**
+       * The file, to fingerprint here; or, for a file streamed to storage (M12: the data
+       * protection export), its SHA-256 and size as they were streamed.
+       */
+      bytes: Buffer | { readonly sha256: string; readonly sizeBytes: number };
       bucket: string;
       storageKey: string;
       storageVersionId: string | null;
@@ -1474,7 +1484,12 @@ export class DocumentsService {
       createdBy?: string | null;
     },
   ): Promise<string> {
-    const sha256 = createHash('sha256').update(doc.bytes).digest('hex');
+    const streamed = Buffer.isBuffer(doc.bytes) ? null : doc.bytes;
+    const sha256 = streamed
+      ? streamed.sha256
+      : createHash('sha256')
+          .update(doc.bytes as Buffer)
+          .digest('hex');
     const snapshotSha = doc.dataSnapshot
       ? createHash('sha256').update(JSON.stringify(doc.dataSnapshot)).digest('hex')
       : null;
@@ -1485,7 +1500,7 @@ export class DocumentsService {
         companyId: doc.companyId,
         kind: doc.kind,
         contentType: doc.contentType,
-        sizeBytes: doc.bytes.length,
+        sizeBytes: streamed ? streamed.sizeBytes : (doc.bytes as Buffer).length,
         sha256,
         bucket: doc.bucket,
         storageKey: doc.storageKey,

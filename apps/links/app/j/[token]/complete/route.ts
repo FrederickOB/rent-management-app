@@ -11,7 +11,8 @@ import {
   textOf,
   uploadPhotos,
 } from '../../../../lib/job-sheet';
-import { forgetUploads, keepUploads, keptUploads, onlyOnce } from '../../../../lib/job-sheet-store';
+import { forgetUploads, keepUploads, keptUploads } from '../../../../lib/job-sheet-kept';
+import { onlyOnce } from '../../../../lib/job-sheet-store';
 import { clientFrom, completeJobSheet, isToken } from '../../../../lib/links-api';
 import { readMultipart } from '../../../../lib/multipart';
 import { backToJobSheet, notFoundResponse } from '../../../../lib/redirect';
@@ -25,7 +26,8 @@ import { admitUpload } from '../../../../lib/upload-gate';
  *
  * - **A refused completion keeps its photos** (M8 review LT 6): after a wrong or expired code the
  *   artisan sends the code again without choosing the photos again, and nothing is uploaded twice.
- *   New photos replace the kept ones.
+ *   New photos replace the kept ones. The API keeps the list against the link, so the retry may
+ *   reach any links server (M12 plan 4.3, lib/job-sheet-kept.ts).
  * - **A second tap** on the same form gets the first one's answer.
  * - **The proxy never sees this post** (proxy.ts), so this route guards it before reading it: a
  *   body declared over the job sheet's limit is refused, the sheet must be live (liveSheet), and
@@ -77,14 +79,19 @@ async function completed(request: Request, token: string, form: FormData): Promi
   return onlyOnce(token, textOf(form, 'form'), async () => {
     const checked = photosFrom(form, 'photos');
     if (!checked.ok) return backToJobSheet(token, { error: checked.error }, '#act');
-    const kept = checked.photos.length === 0 ? keptUploads(token) : [];
+    const client = clientFrom(request.headers);
+    // The API is asked for kept photos only when the page said there were some (its `kept`
+    // field) and none are sent now: a form without photos otherwise sends nothing anywhere.
+    const kept =
+      checked.photos.length === 0 && textOf(form, 'kept') === '1'
+        ? await keptUploads(token, client)
+        : [];
     if (checked.photos.length === 0 && kept.length === 0)
       return backToJobSheet(token, { error: 'PHOTO_REQUIRED' }, '#act');
     const completionNote = textOf(form, 'completionNote');
     if (completionNote.length < 3) return backToJobSheet(token, { error: 'NOTE_REQUIRED' }, '#act');
     const code = textOf(form, 'code').replace(/\s+/g, '');
 
-    const client = clientFrom(request.headers);
     let uploadIds = kept;
     if (checked.photos.length > 0) {
       const uploaded = await uploadPhotos(token, client, checked.photos);
@@ -93,20 +100,18 @@ async function completed(request: Request, token: string, form: FormData): Promi
         return backToJobSheet(token, { error: uploaded.error }, '#act');
       }
       uploadIds = uploaded.uploadIds;
-      forgetUploads(token);
+      await forgetUploads(token, client);
     }
     const result = await completeJobSheet(token, client, { code, uploadIds, completionNote });
     if (result.ok) {
-      forgetUploads(token);
+      await forgetUploads(token, client);
       return backToJobSheet(token, { done: 'completed' });
     }
-    if (result.status === 404) {
-      forgetUploads(token);
-      return notFoundResponse();
-    }
+    // A dead link's kept photos go with it in the API.
+    if (result.status === 404) return notFoundResponse();
     const error = errorOf(result);
-    if (refusesFiles(error)) forgetUploads(token);
-    else keepUploads(token, uploadIds);
+    if (refusesFiles(error)) await forgetUploads(token, client);
+    else await keepUploads(token, client, uploadIds);
     return backToJobSheet(token, { error, ...codeDetails(result) }, '#act');
   });
 }

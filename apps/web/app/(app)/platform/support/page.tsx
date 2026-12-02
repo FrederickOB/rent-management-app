@@ -28,12 +28,16 @@ export default async function PlatformSupportPage() {
         description="A company is open to support only while its admin’s grant lasts, and only to read. Every request is recorded in the company’s audit log."
       />
       {/* M11 founder D4: account recovery sits beside support, outside the menu. */}
-      {allowed(me, 'person.two_factor.reset') || allowed(me, 'person.sessions.revoke') ? (
+      {/* M12 (plan 4.9): signing everyone out, for an incident, is on the same page. */}
+      {allowed(me, 'person.two_factor.reset') ||
+      allowed(me, 'person.sessions.revoke') ||
+      allowed(me, 'platform.sessions.revoke_all') ? (
         <p className="text-sm">
           <Link href="/platform/people" className="font-medium underline underline-offset-2">
             Account recovery
           </Link>
-          : a lost authenticator, or signing someone out everywhere.
+          : a lost authenticator, signing someone out everywhere, or signing everyone out in an
+          incident.
         </p>
       ) : null}
       <SupportView />

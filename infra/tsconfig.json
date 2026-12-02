@@ -1,0 +1,4 @@
+{
+  "extends": "@rent/config/tsconfig/node.json",
+  "include": ["bin", "config", "lib", "test", "vitest.config.ts"]
+}

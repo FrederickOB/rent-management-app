@@ -1,4 +1,4 @@
-import { invoiceV1, receiptV1 } from './billing';
+import { invoiceV1, receiptV1, receiptV2 } from './billing';
 import { leaseV1 } from './lease';
 import { finalStatementV1, moveInReportV1 } from './moveout';
 import { noticeV1, servicePackV1 } from './notice';
@@ -44,4 +44,6 @@ export const templates = new TemplateRegistry([
   subscriptionReceiptV1,
   // M10 review (founder answer Q2): credit notes on subscription invoices.
   subscriptionCreditNoteV1,
+  // M12 decision 15: each line a receipt pays names its period.
+  receiptV2,
 ]);

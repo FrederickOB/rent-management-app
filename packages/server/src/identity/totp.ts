@@ -1,5 +1,5 @@
 import { and, eq, isNull, lt, or, schema, withSystem, type Database } from '@rent/db';
-import { symmetricDecrypt } from 'better-auth/crypto';
+import { symmetricDecrypt, type SecretConfig } from 'better-auth/crypto';
 import { verify } from 'otplib';
 
 /**
@@ -9,10 +9,14 @@ import { verify } from 'otplib';
 
 const BASE32_PREFIX = 'base32:';
 
-/** The person's TOTP secret as an authenticator holds it (RFC 4648 base32), or null. */
+/**
+ * The person's TOTP secret as an authenticator holds it (RFC 4648 base32), or null. `secretKey` is
+ * what Better Auth decrypts with (`betterAuthKeysOf(config).decryption`): every versioned secret
+ * during a rotation (M12 decision 7).
+ */
 export async function totpSecretOf(
   database: Database,
-  secretKey: string,
+  secretKey: string | SecretConfig,
   personId: string,
 ): Promise<string | null> {
   const [row] = await withSystem(database, { personId }, (tx) =>

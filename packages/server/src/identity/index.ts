@@ -1,5 +1,6 @@
 export * from './account-recovery';
 export * from './auth';
+export * from './auth-keys';
 export * from './auth-endpoints';
 export * from './identity.module';
 export * from './identity.service';
@@ -10,4 +11,5 @@ export * from './person-accounts';
 export * from './person-directory';
 export * from './step-up';
 export * from './password-hash';
+export * from './reencrypt';
 export * from './totp';

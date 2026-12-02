@@ -12,11 +12,17 @@ import {
   type CoreOptions,
 } from '@rent/server/core';
 import type { StoragePort } from '@rent/integrations';
-import type { Auth } from '@rent/server/identity';
+import { betterAuthKeysOf, resignedCookieHeader, type Auth } from '@rent/server/identity';
 import { v7 as uuidv7 } from 'uuid';
 import { AppModule } from './app.module';
 import { mountBetterAuth } from './auth/mount-better-auth';
-import { csrfRefusal, trustedOriginsOf, trustProxyOf } from './auth/request-origin';
+import {
+  clientAddressResolver,
+  clientIpHeaderOf,
+  csrfRefusal,
+  trustedOriginsOf,
+  trustProxyOf,
+} from './auth/request-origin';
 import { ApiExceptionFilter } from './http/errors';
 
 const REQUEST_ID = /^[0-9a-f-]{36}$/i;
@@ -25,6 +31,9 @@ const REQUEST_ID = /^[0-9a-f-]{36}$/i;
 export async function createApiApp(core: CoreOptions = {}): Promise<NestFastifyApplication> {
   const config = core.config ?? loadConfig();
   const logger = core.logger ?? createLogger({ level: config.LOG_LEVEL, name: 'api' });
+  // M12 decision 13: production refuses to start without CLIENT_IP_HEADER, as it does without
+  // TRUSTED_PROXIES (trustProxyOf, below): every deployment sits behind CloudFront.
+  clientIpHeaderOf(config);
 
   const adapter = new FastifyAdapter({
     bodyLimit: 1_000_000,
@@ -53,6 +62,30 @@ export async function createApiApp(core: CoreOptions = {}): Promise<NestFastifyA
   app.useGlobalFilters(new ApiExceptionFilter(logger));
 
   const fastify = app.getHttpAdapter().getInstance();
+  // M12 decision 13: behind the edge, the client's address is the one the edge wrote into
+  // CLIENT_IP_HEADER, believed only from a listed proxy. It replaces `request.ip` for this request
+  // before anything reads it, so every per-address limit, Better Auth's (x-rent-client-ip), the
+  // webhooks', the device list and the audit's address hash all use it.
+  const clientAddress = clientAddressResolver(config);
+  // M12 decision 7: during a rotation of Better Auth's secret, a cookie signed with a listed
+  // older key is re-signed with the current one before Better Auth or the session guard reads it,
+  // so nobody is signed out. Better Auth itself checks the current key only.
+  const cookieKeys = betterAuthKeysOf(config).cookieKeys;
+  fastify.addHook('onRequest', async (request) => {
+    const address = clientAddress(request.socket?.remoteAddress, request.headers);
+    if (address)
+      Object.defineProperty(request, 'ip', {
+        value: address,
+        configurable: true,
+        enumerable: true,
+      });
+    const cookie = request.headers.cookie;
+    const resigned = resignedCookieHeader(
+      Array.isArray(cookie) ? cookie.join('; ') : cookie,
+      cookieKeys,
+    );
+    if (resigned !== null) request.headers.cookie = resigned;
+  });
   // M11 review R1 F7: state-changing requests must come from our origins and carry JSON.
   const trusted = trustedOriginsOf(config);
   fastify.addHook('onRequest', async (request, reply) => {

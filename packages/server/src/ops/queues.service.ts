@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { sql, withSystem, type Database } from '@rent/db';
 import {
   isPaymentsQueue,
@@ -10,8 +10,9 @@ import type { Actor } from '@rent/domain/policy';
 import type { AlertPort } from '@rent/integrations';
 import { platformAdminFor } from '../admin/platform-admin';
 import type { Clock } from '../core/clock';
+import type { AppLogger } from '../core/logging/logger';
 import { consumeAlertWindow } from '../core/rate-limit';
-import { ALERT_PORT, CLOCK, DATABASE } from '../core/tokens';
+import { ALERT_PORT, CLOCK, DATABASE, LOGGER } from '../core/tokens';
 import { PolicyService } from '../policy/policy.service';
 import { QUEUE_ALERT_WINDOW_MINUTES } from './constants';
 
@@ -44,6 +45,7 @@ export class QueueMonitorService {
     @Inject(PolicyService) private readonly policy: PolicyService,
     @Inject(ALERT_PORT) private readonly alerts: AlertPort,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Optional() @Inject(LOGGER) private readonly logger: AppLogger | null = null,
   ) {}
 
   /** The console (`health.read`). */
@@ -99,6 +101,17 @@ export class QueueMonitorService {
    */
   async alertAges(): Promise<{ checked: number; alerted: { queue: string; level: QueueLevel }[] }> {
     const queues = await this.stats();
+    // M12 decision 11: one line a minute that CloudWatch turns into the queue-age metrics the
+    // worker scales on and the alarms watch (a metric filter on msg). Ages only; 0 when none waits.
+    const ageOf = (list: readonly OpsQueueView[]) =>
+      Math.max(0, ...list.map((q) => q.oldestAgeSeconds ?? 0));
+    this.logger?.info(
+      {
+        queueMaxAgeSeconds: ageOf(queues),
+        paymentsQueueMaxAgeSeconds: ageOf(queues.filter((q) => isPaymentsQueue(q.name))),
+      },
+      'ops.queue_age',
+    );
     const alerted: { queue: string; level: QueueLevel }[] = [];
     const nowMs = this.clock.now().getTime();
     for (const q of queues) {

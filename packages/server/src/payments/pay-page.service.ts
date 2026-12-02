@@ -177,7 +177,7 @@ export class PayPageService {
     @Inject(PolicyService) private readonly policy: PolicyService,
     @Inject(RulesService) private readonly rules: RulesService,
   ) {
-    this.hasher = new SigningHasher(config.BETTER_AUTH_SECRET);
+    this.hasher = SigningHasher.forConfig(config);
   }
 
   async open(token: string, client: ClientInfo): Promise<PayPageView> {

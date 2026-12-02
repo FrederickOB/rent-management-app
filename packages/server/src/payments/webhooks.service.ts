@@ -71,7 +71,7 @@ export class WebhooksService {
     @Inject(CONFIG) config: AppConfig,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {
-    this.hasher = new SigningHasher(config.BETTER_AUTH_SECRET);
+    this.hasher = SigningHasher.forConfig(config);
   }
 
   /**

@@ -1,0 +1,428 @@
+name: Deploy
+
+# M12 decision 9 and plan 4.7: after CI passes on a push to main, build and scan the images and
+# both tenant web builds once, with no credentials, then for staging and then production (after
+# approval in the `production` GitHub environment):
+#   1. push the images to the environment's ECR, tagged by commit (production checks it holds the
+#      very digests staging ran);
+#   2. `cdk deploy` everything but the services;
+#   3. deploy the Cluster stack with the new tag and run the migration task to completion;
+#   4. deploy the App stack: the services roll, and ECS's circuit breaker rolls a failed one back;
+#   5. upload the environment's tenant web build and invalidate it;
+#   6. smoke checks, and record the released tag.
+# Pull requests from this repository that touch infra/ get a `cdk diff` of both environments.
+# Rollback: run this workflow by hand on main with an earlier `image_tag` (docs/runbooks/deploy.md).
+# Restart: run it by hand on main with `restart` (api,worker | web,links | all) to roll the chosen
+# services with their current task definitions, so a rotated secret reaches them: no build, push or
+# migration (docs/runbooks/secrets-and-keys.md). Production still waits for approval.
+#
+# Nothing runs until the repository variable AWS_DEPLOY_ENABLED is `true` (M12b), and no AWS key
+# exists anywhere: each job assumes a role in the environment's account through GitHub's OIDC.
+# Only a push to this repository's main can release (review M1): a run triggered by a fork's
+# branch called `main` is refused, and every job checks its commit is on origin/main before it
+# runs anything from it. Actions are pinned by commit (review S2). Account, regions, names and
+# hostnames come from infra/config (infra/bin/describe.ts).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    paths: ['infra/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment'
+        type: choice
+        options: [staging, production]
+        required: true
+      image_tag:
+        description: 'Roll back to this released tag (a commit); empty builds the current main'
+        type: string
+        required: false
+      restart:
+        description: 'Only restart these services (no build, push or migration); wins over image_tag'
+        type: choice
+        options: [none, 'api,worker', 'web,links', all]
+        default: none
+
+permissions:
+  contents: read
+
+# Diffs of one pull request replace each other. Everything else takes a group per job and kind
+# below (review S6), so a pending production approval never holds up staging, and a merge never
+# cancels a waiting rollback or restart.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('deploy-diff-{0}', github.ref) || format('deploy-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+  NEXT_TELEMETRY_DISABLED: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+  CDK_DISABLE_VERSION_CHECK: '1'
+  # The commit to release: CI's commit for a workflow_run, the dispatched main otherwise.
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  diff:
+    name: cdk diff (${{ matrix.environment }})
+    # Fork pull requests get no OIDC token anyway; this keeps them out by name too.
+    if: >-
+      vars.AWS_DEPLOY_ENABLED == 'true' && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Environment settings from infra/config
+        env:
+          TARGET: ${{ matrix.environment }}
+        run: pnpm --silent --filter @rent/infra describe "$TARGET" >> "$GITHUB_ENV"
+      # The diff role reads deployed templates only (review S1).
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ env.DIFF_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: diff-${{ github.run_id }}
+      - name: cdk diff against what is deployed
+        working-directory: infra
+        run: |
+          tag="$(aws ssm get-parameter --name "$RELEASED_TAG_PARAMETER" --query Parameter.Value --output text 2>/dev/null || echo unreleased)"
+          read -r -a stacks <<< "$STACKS_BEFORE_RELEASE"
+          set +e
+          node_modules/.bin/cdk diff --no-change-set \
+            -c environment="$RENT_ENV" -c imageTag="$tag" \
+            "${stacks[@]}" "$STACK_CLUSTER" "$STACK_APP" > "$RUNNER_TEMP/diff.txt" 2>&1
+          status=$?
+          set -e
+          {
+            echo "### \`cdk diff\`: ${RENT_ENV} (deployed tag \`${tag}\`)"
+            echo '```'
+            head -c 60000 "$RUNNER_TEMP/diff.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          # cdk diff exits 1 when there are differences; only a failure to diff fails the job.
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+      - name: Post the diff on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+
+  build:
+    # The images and both tenant web builds, made once, with no credentials, and handed to both
+    # environments, so production runs exactly what staging tested (review S3, S5).
+    name: Build and scan
+    if: >-
+      vars.AWS_DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.image_tag == '' && inputs.restart == 'none'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: The commit is on this repository's main
+        run: |
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+          git checkout --detach "$RELEASE_SHA"
+      - id: tag
+        run: echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup
+      - name: Build the images for linux/arm64
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/images"
+          for app in api worker web links fake-providers; do
+            args=()
+            # The web app's rewrites fix the API's address at build time: the internal name, the
+            # same in both environments (infra/lib/app-contract.ts), so one image serves both.
+            if [ "$app" = web ]; then
+              args=(--build-arg API_BASE_URL=http://api.rent.internal:3000 --build-arg HSTS_INCLUDE_SUBDOMAINS=on)
+            fi
+            docker build --platform linux/arm64 --file "apps/$app/Dockerfile" "${args[@]}" \
+              --tag "rent/$app:$TAG" .
+          done
+      - name: Scan them (high or critical with a fix fails)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          bash scripts/scan-images.sh "rent/api:$TAG" "rent/worker:$TAG" "rent/web:$TAG" \
+            "rent/links:$TAG" "rent/fake-providers:$TAG"
+      - name: Save them for the deploy jobs
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          docker save "rent/api:$TAG" "rent/worker:$TAG" "rent/web:$TAG" "rent/links:$TAG" \
+            "rent/fake-providers:$TAG" | zstd -T0 -3 -o "$RUNNER_TEMP/images/images.tar.zst"
+      - name: Build the tenant web app for each environment's API
+        # EXPO_PUBLIC_API_URL is fixed at build time; APP_VARIANT makes the build refuse anything
+        # but an HTTPS address on the real domain.
+        run: |
+          for environment in staging production; do
+            api_host="$(pnpm --silent --filter @rent/infra describe "$environment" | sed -n 's/^API_HOST=//p')"
+            APP_VARIANT="$environment" EXPO_PUBLIC_API_URL="https://$api_host" \
+              pnpm --filter @rent/tenant build
+            mkdir -p "$RUNNER_TEMP/tenant-web"
+            mv apps/tenant/web-build "$RUNNER_TEMP/tenant-web/$environment"
+          done
+      # Kept 30 days, so a late production approval still deploys what staging ran (review S5).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images/images.tar.zst
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tenant-web
+          path: ${{ runner.temp }}/tenant-web
+          retention-days: 30
+
+  staging:
+    name: Deploy staging
+    needs: build
+    if: >-
+      always() && vars.AWS_DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' &&
+      (needs.build.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.environment == 'staging' && inputs.image_tag != '' && inputs.restart == 'none'))
+    environment: staging
+    concurrency:
+      group: staging-${{ inputs.image_tag != '' && 'rollback' || 'release' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04-arm
+    # A first deploy creates the database and CloudFront distributions.
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.image_tag || needs.build.outputs.tag }}
+      ROLLBACK: ${{ inputs.image_tag != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: The commit is on this repository's main
+        run: |
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+          git checkout --detach "$RELEASE_SHA"
+      # Only the infrastructure's own toolchain is installed where credentials exist (review S3).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install the infrastructure toolchain only
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter '@rent/infra...'
+      - name: Environment settings from infra/config
+        run: pnpm --silent --filter @rent/infra describe staging >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+          role-duration-seconds: 14400
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ROLLBACK != 'true'
+        with:
+          name: images
+          path: ${{ runner.temp }}/images
+      - name: Push the images to ECR
+        if: env.ROLLBACK != 'true'
+        run: bash infra/deploy/push-images.sh "$RUNNER_TEMP/images/images.tar.zst" "$RUNNER_TEMP/digests/staging.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.ROLLBACK != 'true'
+        with:
+          name: digests-staging
+          path: ${{ runner.temp }}/digests/staging.txt
+          retention-days: 30
+      - name: Deploy everything but the services
+        if: env.ROLLBACK != 'true'
+        run: |
+          read -r -a stacks <<< "$STACKS_BEFORE_RELEASE"
+          bash infra/deploy/cdk.sh "${stacks[@]}"
+      - name: Deploy the migration task with the new image
+        run: bash infra/deploy/cdk.sh "$STACK_CLUSTER"
+      - name: Run the migrations to completion
+        # Forward-only and expand-then-contract: a rollback runs the earlier image on the newer
+        # schema and never migrates down (docs/runbooks/deploy.md).
+        if: env.ROLLBACK != 'true'
+        run: bash infra/deploy/migrate.sh
+      - name: Roll the services
+        run: bash infra/deploy/cdk.sh "$STACK_APP"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ROLLBACK != 'true'
+        with:
+          name: tenant-web
+          path: ${{ runner.temp }}/tenant-web
+      - name: Upload the tenant web build
+        if: env.ROLLBACK != 'true'
+        run: bash infra/deploy/tenant-web.sh "$RUNNER_TEMP/tenant-web/staging"
+      - name: Smoke checks
+        run: bash infra/deploy/smoke.sh
+      - name: Record the released tag
+        run: |
+          aws ssm put-parameter --name "$RELEASED_TAG_PARAMETER" --type String --overwrite \
+            --value "$TAG" > /dev/null
+          echo "Released \`$TAG\` to staging." >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    name: Deploy production
+    needs: [build, staging]
+    if: >-
+      always() && vars.AWS_DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' &&
+      ((needs.build.result == 'success' && needs.staging.result == 'success' &&
+        (github.event_name == 'workflow_run' || inputs.environment == 'production')) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.environment == 'production' && inputs.image_tag != '' && inputs.restart == 'none'))
+    # Waits for the founder's approval (the environment's required reviewers).
+    environment: production
+    concurrency:
+      group: production-${{ inputs.image_tag != '' && 'rollback' || 'release' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04-arm
+    # A first deploy creates the Multi-AZ database and CloudFront distributions.
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.image_tag || needs.build.outputs.tag }}
+      ROLLBACK: ${{ inputs.image_tag != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: The commit is on this repository's main
+        run: |
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+          git checkout --detach "$RELEASE_SHA"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install the infrastructure toolchain only
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter '@rent/infra...'
+      - name: Environment settings from infra/config
+        run: pnpm --silent --filter @rent/infra describe production >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+          role-duration-seconds: 14400
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ROLLBACK != 'true'
+        with:
+          name: images
+          path: ${{ runner.temp }}/images
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ROLLBACK != 'true'
+        with:
+          name: digests-staging
+          path: ${{ runner.temp }}/digests
+      - name: Push the images to ECR, checking they are the digests staging ran
+        if: env.ROLLBACK != 'true'
+        run: |
+          bash infra/deploy/push-images.sh "$RUNNER_TEMP/images/images.tar.zst" "$RUNNER_TEMP/digests/production.txt"
+          if ! diff -u "$RUNNER_TEMP/digests/staging.txt" "$RUNNER_TEMP/digests/production.txt"; then
+            echo "::error::Production's images differ from the digests staging ran; nothing was deployed"
+            exit 1
+          fi
+      - name: Deploy everything but the services
+        if: env.ROLLBACK != 'true'
+        run: |
+          read -r -a stacks <<< "$STACKS_BEFORE_RELEASE"
+          bash infra/deploy/cdk.sh "${stacks[@]}"
+      - name: Deploy the migration task with the new image
+        run: bash infra/deploy/cdk.sh "$STACK_CLUSTER"
+      - name: Run the migrations to completion
+        if: env.ROLLBACK != 'true'
+        run: bash infra/deploy/migrate.sh
+      - name: Roll the services
+        run: bash infra/deploy/cdk.sh "$STACK_APP"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ROLLBACK != 'true'
+        with:
+          name: tenant-web
+          path: ${{ runner.temp }}/tenant-web
+      - name: Upload the tenant web build
+        if: env.ROLLBACK != 'true'
+        run: bash infra/deploy/tenant-web.sh "$RUNNER_TEMP/tenant-web/production"
+      - name: Smoke checks (health and pages only; no sign-in with real accounts)
+        run: bash infra/deploy/smoke.sh
+      - name: Record the released tag
+        run: |
+          aws ssm put-parameter --name "$RELEASED_TAG_PARAMETER" --type String --overwrite \
+            --value "$TAG" > /dev/null
+          echo "Released \`$TAG\` to production." >> "$GITHUB_STEP_SUMMARY"
+
+  restart:
+    # A rolling restart of the chosen services in the chosen environment, with their current task
+    # definitions. Production goes through its environment's approval like any deploy.
+    name: Restart ${{ inputs.restart }} in ${{ inputs.environment }}
+    if: >-
+      vars.AWS_DEPLOY_ENABLED == 'true' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && inputs.restart != 'none'
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: ${{ inputs.environment }}-restart
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install the infrastructure toolchain only
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter '@rent/infra...'
+      - name: Environment settings from infra/config
+        env:
+          TARGET: ${{ inputs.environment }}
+        run: pnpm --silent --filter @rent/infra describe "$TARGET" >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: restart-${{ github.run_id }}
+      - name: Restart and wait until each new deployment has completed
+        env:
+          SERVICES: ${{ inputs.restart }}
+        run: bash infra/deploy/restart.sh "$SERVICES"
+      - name: Smoke checks
+        run: bash infra/deploy/smoke.sh
+      - name: Summary
+        env:
+          SERVICES: ${{ inputs.restart }}
+        run: echo "Restarted \`$SERVICES\` in $RENT_ENV." >> "$GITHUB_STEP_SUMMARY"

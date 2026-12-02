@@ -145,6 +145,7 @@ The external penetration test (section 4) also comes before live rent collection
 | OQ-49 | Must tax records stay in Ghana (Act 915 s.27); does the draft Data Protection Bill 2025 affect hosting or ID data? | Counsel | The first deployment (M12), hence the pilot |
 | OQ-65 | How long a landlord has to answer a data protection request, and is anonymisation enough when records must be kept? | Counsel | The pilot (rule 27) |
 | OQ-66 | What Act 843 requires after a personal data breach (whom to notify, by when, with what), and whether a breach notice may reach a tenant who opted out of every channel | Counsel | The pilot (breach runbook) |
+| OQ-67 | Whether keeping visitors' IP addresses in the CDN's request logs for 90 days is acceptable, and whether the privacy notice must name it | Counsel | The pilot (M12) |
 | OQ-40 | Do the landlord terms let the platform message tenants on the landlord's behalf on the shared WhatsApp number? | Counsel | WhatsApp in the pilot |
 | OQ-24 | Meta business verification, numbers, templates and lead times | Founder | WhatsApp in the pilot |
 | OQ-58 | Are there SMS sending hours in Ghana, and are these messages promotional? | Counsel | SMS in the pilot |
@@ -189,7 +190,7 @@ None is recorded as complete in the repository as of 10 Nov 2026. The founder up
 | Track | Owner | Needed by | Covers | Status |
 | --- | --- | --- | --- | --- |
 | Payments licensing opinion (Act 987) | Founder with counsel | Before any live rent collection | OQ-03, OQ-43 | Open |
-| Ghanaian property lawyer | Founder | Gate 1, the pilot | OQ-09 to OQ-14, OQ-39, OQ-40, OQ-44 to OQ-47, OQ-49, OQ-50, OQ-53, OQ-57, OQ-58, OQ-65, OQ-66; rules 14 to 34 | Open |
+| Ghanaian property lawyer | Founder | Gate 1, the pilot | OQ-09 to OQ-14, OQ-39, OQ-40, OQ-44 to OQ-47, OQ-49, OQ-50, OQ-53, OQ-57, OQ-58, OQ-65, OQ-66, OQ-67; rules 14 to 34 | Open |
 | Tax adviser | Founder | The pilot; the commercial pilot | OQ-17 to OQ-19, OQ-48, OQ-56, OQ-60 to OQ-62, OQ-64; rules 1 to 13 | Open |
 | Paystack agreement and a test account | Founder | Live rent | OQ-01, OQ-04 to OQ-06, OQ-08, OQ-41, OQ-42 | Open |
 | Second provider due diligence | Founder | Failover | OQ-02 | Open |
@@ -272,6 +273,7 @@ None is recorded as complete in the repository as of 10 Nov 2026. The founder up
 | Pilot | OQ-49 Records in Ghana; draft Bill 2025 | Counsel | | |
 | Pilot | OQ-65 Request response time; erasure against retention | Counsel | | |
 | Pilot | OQ-66 Breach notification under Act 843 | Counsel | | |
+| Pilot | OQ-67 IP addresses in the CDN's logs | Counsel | | |
 | Pilot | OQ-40 Messaging on the landlord's behalf | Counsel | | |
 | Pilot | OQ-24 Meta verification | Founder | | |
 | Pilot | OQ-58 SMS sending hours | Counsel | | |

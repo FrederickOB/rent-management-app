@@ -183,6 +183,9 @@ export const POLICY_ACTIONS = [
   'settlement_account.change_agency',
   'person.two_factor.reset',
   'person.sessions.revoke',
+  // M12 (M11 section 11): signing everyone out of every company at once, for an incident; started
+  // with a reason and decided by a second platform admin through the approvals engine.
+  'platform.sessions.revoke_all',
 ] as const;
 export type PolicyAction = (typeof POLICY_ACTIONS)[number];
 
@@ -587,6 +590,7 @@ const STAFF_MATRIX: Record<
   'settlement_account.change_agency': ['owner:own_company', 'agency_admin'],
   'person.two_factor.reset': [],
   'person.sessions.revoke': [],
+  'platform.sessions.revoke_all': [],
 };
 
 /**
@@ -634,6 +638,8 @@ const PLATFORM_ACTIONS: readonly PolicyAction[] = [
   // signing a person out everywhere.
   'person.two_factor.reset',
   'person.sessions.revoke',
+  // M12: platform-wide session revocation, for incidents (two platform admins).
+  'platform.sessions.revoke_all',
 ];
 
 function staffKey(role: StaffRole, companyKind: CompanyKind): StaffRole | `owner:${Grant}` {

@@ -9,7 +9,6 @@ import { POST as start } from '../app/j/[token]/start/route';
 import { register } from '../instrumentation';
 import { formWithin, JOB_SHEET_MAX_BODY_BYTES } from './body-limit';
 import { jobSheetProblem } from './job-sheet';
-import { forgetUploads, keepUploads, keptUploads } from './job-sheet-store';
 import type { JobSheetView } from './links-api';
 import { installLogRedaction, redactTokens } from './log-redaction';
 
@@ -68,6 +67,15 @@ const jpeg = (name: string, size = 2_000) =>
 
 type Call = { url: string; init: RequestInit | undefined };
 
+/**
+ * M12 plan 4.3: the photos kept after a refused completion live in the API, against the link
+ * (/job-sheets/kept-uploads), never in the links server's memory. This is that list here.
+ */
+const keptByLink = new Map<string, string[]>();
+const keptUploads = (token: string): readonly string[] => keptByLink.get(token) ?? [];
+const keepUploads = (token: string, uploadIds: readonly string[]) =>
+  keptByLink.set(token, [...uploadIds]);
+
 /** The links API by path and storage by its URL; each upload gets the next id. */
 function stubNetwork(answers: Record<string, () => Response | Promise<Response>>) {
   const calls: Call[] = [];
@@ -78,6 +86,11 @@ function stubNetwork(answers: Record<string, () => Response | Promise<Response>>
       calls.push({ url, init });
       if (url === STORAGE) return new Response(null, { status: 204 });
       const path = new URL(url).pathname;
+      if (path === '/job-sheets/kept-uploads' || path === '/job-sheets/kept-uploads/read') {
+        const body = JSON.parse(String(init?.body)) as { token: string; uploadIds?: string[] };
+        if (body.uploadIds) keepUploads(body.token, body.uploadIds);
+        return Response.json({ uploadIds: keptUploads(body.token) });
+      }
       if (path === '/job-sheets/uploads' && !answers[path]) {
         const uploadId = UPLOADS[uploads % UPLOADS.length]!;
         uploads += 1;
@@ -120,7 +133,7 @@ const wrongCode = () =>
   );
 
 beforeEach(() => {
-  forgetUploads(TOKEN);
+  keptByLink.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -265,7 +278,10 @@ describe('MI-06 completing the work: a wrong code costs no upload, a double tap 
     expect(html).not.toMatch(/<input(?=[^>]*name="photos")(?=[^>]*required)[^>]*>/);
 
     answer = () => Response.json(sheet({ screen: 'done' }));
-    const done = await complete(post(`/j/${TOKEN}/complete`, completion([], '123456')), params);
+    // The retry form carries the hidden field the page adds when photos are kept (M12 plan 4.3).
+    const retry = completion([], '123456');
+    retry.set('kept', '1');
+    const done = await complete(post(`/j/${TOKEN}/complete`, retry), params);
     expect(done.headers.get('location')).toBe(`/j/${TOKEN}?done=completed`);
     expect(stored(calls)).toHaveLength(2);
     expect(apiBodies(calls, '/job-sheets/uploads')).toHaveLength(2);
@@ -290,7 +306,10 @@ describe('MI-06 completing the work: a wrong code costs no upload, a double tap 
     expect(keptUploads(TOKEN)).toEqual([]);
 
     answer = wrongCode;
-    const none = await complete(post(`/j/${TOKEN}/complete`, completion([])), params);
+    // As the page would send it if photos were kept: the route reads the (now empty) list.
+    const noPhotos = completion([]);
+    noPhotos.set('kept', '1');
+    const none = await complete(post(`/j/${TOKEN}/complete`, noPhotos), params);
     expect(none.headers.get('location')).toBe(`/j/${TOKEN}?error=PHOTO_REQUIRED#act`);
   });
 

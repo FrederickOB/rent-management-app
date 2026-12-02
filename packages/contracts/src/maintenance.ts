@@ -649,6 +649,34 @@ export const jobSheetContract = {
       }),
     )
     .output(jobSheetSchema),
+  /**
+   * M12 (plan section 4.3; M8 open item 2): the uploads the artisan has made on this sheet but not
+   * yet sent, kept on the link so any links server finds them. Replaces the link's list; `[]`
+   * forgets it. Only ids of pending job-media uploads made for this link's artisan are kept; the
+   * answer is what was kept. They last until the earliest of 30 minutes from now, the link's
+   * expiry and the uploads' own expiry. A dead link answers 410, an unknown token 404. Records no
+   * open.
+   */
+  keepUploads: oc
+    .route({
+      method: 'POST',
+      path: '/job-sheets/kept-uploads',
+      summary: 'Keep the uploads made on this sheet and not yet sent (replaces the list)',
+    })
+    .input(sheetInput.extend({ uploadIds: z.array(uuid).max(10) }))
+    .output(z.object({ uploadIds: z.array(uuid) })),
+  /**
+   * M12: the kept uploads still usable: pending, job media, made for this link's artisan and not
+   * past their time. A dead link, or a list past its time, reads `[]`. Records no open.
+   */
+  keptUploads: oc
+    .route({
+      method: 'POST',
+      path: '/job-sheets/kept-uploads/read',
+      summary: 'The uploads kept on this sheet that can still be sent',
+    })
+    .input(sheetInput)
+    .output(z.object({ uploadIds: z.array(uuid) })),
   attachment: oc
     .route({
       method: 'POST',

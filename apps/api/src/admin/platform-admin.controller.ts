@@ -8,9 +8,11 @@ import {
   SystemHealthService,
   UsageService,
 } from '@rent/server/admin';
+import { PlatformSessionRevocationService } from '@rent/server/approvals';
 import { IdempotencyStore } from '@rent/server/core';
 import { AccountRecoveryService } from '@rent/server/identity';
 import { SubscriptionCreditNotesService, SubscriptionService } from '@rent/server/subscription';
+import { toApproval } from '../governance/governance.controller';
 import { idempotent } from '../http/idempotency';
 import { serialize } from '../http/serialize';
 import { Ctx, type RequestContext } from '../http/request-context';
@@ -37,6 +39,8 @@ export class PlatformAdminController {
     private readonly credits: SubscriptionCreditNotesService,
     @Inject(IdempotencyStore) private readonly idempotency: IdempotencyStore,
     @Inject(AccountRecoveryService) private readonly recovery: AccountRecoveryService,
+    @Inject(PlatformSessionRevocationService)
+    private readonly revocation: PlatformSessionRevocationService,
   ) {}
 
   @Implement(contract.platformAdmin)
@@ -189,6 +193,26 @@ export class PlatformAdminController {
           input.personId,
           input.reason,
         ),
+      ),
+      // M12.md section 4.9: platform-wide session revocation, two platform admins (OQ-29 when one).
+      // Approving it ends every session, the approver's own included: their next call is a 401.
+      startSessionRevocation: implement(c.startSessionRevocation).handler(async ({ input }) =>
+        toApproval(await this.revocation.start(a, input.reason)),
+      ),
+      sessionRevocations: implement(c.sessionRevocations).handler(async () =>
+        (await this.revocation.list(a)).map(toApproval),
+      ),
+      decideSessionRevocation: implement(c.decideSessionRevocation).handler(async ({ input }) =>
+        toApproval(
+          await this.revocation.decide(a, input.requestId, {
+            decision: input.decision,
+            ...(input.reason ? { reason: input.reason } : {}),
+            ...(input.code ? { code: input.code } : {}),
+          }),
+        ),
+      ),
+      cancelSessionRevocation: implement(c.cancelSessionRevocation).handler(async ({ input }) =>
+        toApproval(await this.revocation.cancel(a, input.requestId)),
       ),
     };
   }

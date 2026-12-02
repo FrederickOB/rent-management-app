@@ -5,7 +5,7 @@ import {
   PaystackPayments,
   type PaymentsPort,
 } from '@rent/integrations';
-import type { AppConfig } from './config';
+import { deploymentOf, type AppConfig } from './config';
 
 /** The fake provider's development key (apps/fake-providers), when FAKE_PAYMENTS_SECRET_KEY is unset. */
 export const DEV_FAKE_PAYMENTS_SECRET_KEY = 'sk_test_fake_providers_dev_only';
@@ -78,8 +78,9 @@ export class PaymentProviders {
  * provider payments at all.
  */
 export function paymentProvidersFor(config: AppConfig): PaymentProviders {
-  // The fake provider never takes rent in production (M4b review 18), whatever built the config.
-  if (config.NODE_ENV === 'production' && config.FAKE_PROVIDERS_URL)
+  // The fake provider never takes rent in production (M4b review 18), whatever built the config;
+  // staging runs it under NODE_ENV=production (M12 decision 10).
+  if (deploymentOf(config) === 'production' && config.FAKE_PROVIDERS_URL)
     throw new Error('FAKE_PROVIDERS_URL must not be set in production');
   if (config.PAYSTACK_SECRET_KEY)
     return new PaymentProviders([

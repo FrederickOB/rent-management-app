@@ -1,6 +1,11 @@
+import { databaseUrlsFromEnv } from '@rent/db/urls';
 import { z } from 'zod';
 
 const minutes = (fallback: number) => z.coerce.number().int().positive().default(fallback);
+/** An empty value (a secret created but not yet filled) counts as unset. */
+const unsetWhenEmpty = (value: unknown) => (value === '' ? undefined : value);
+/** M12 decision 7: a secret of at least 32 characters, unset when empty. */
+const optionalSecret = z.preprocess(unsetWhenEmpty, z.string().min(32).optional());
 
 /**
  * Process configuration from the environment, validated at start-up. Secrets come from the
@@ -8,6 +13,13 @@ const minutes = (fallback: number) => z.coerce.number().int().positive().default
  */
 const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  /**
+   * M12 decision 10: which deployment this is. `staging` is a deployed copy of the local stack,
+   * so it lets the fake providers, the e2e test controls and the demo seed run under
+   * NODE_ENV=production; `production` never does. Unset, it is `production` whenever NODE_ENV is
+   * production and `local` otherwise (`deploymentOf`).
+   */
+  DEPLOYMENT: z.enum(['local', 'staging', 'production']).optional(),
   APP_NAME: z.string().min(1).default('Rent Platform'),
   DATABASE_URL: z.string().url(),
   API_BASE_URL: z.string().url(),
@@ -16,6 +28,24 @@ const configSchema = z.object({
   TENANT_WEB_ORIGIN: z.string().url(),
   TENANT_APP_SCHEME: z.string().default('rentplatform'),
   BETTER_AUTH_SECRET: z.string().min(32),
+  /**
+   * M12 decision 7: the auth secret split, one per purpose (docs/runbooks/secrets-and-keys.md).
+   * BETTER_AUTH_SECRET is Better Auth's own: session and sign-in cookies, and the encryption of
+   * authenticator secrets. BETTER_AUTH_SECRETS, Better Auth's versioned form `2:<new>,1:<old>`
+   * (current first), rotates it: new values use the current version, every listed version still
+   * reads, and BETTER_AUTH_SECRET then reads only what predates versioning.
+   */
+  BETTER_AUTH_SECRETS: z.preprocess(unsetWhenEmpty, z.string().min(1).optional()),
+  /** Sign-in codes, backup codes, sign-in limit keys and the sign-in audit's address hash. */
+  SIGN_IN_HASH_SECRET: optionalSecret,
+  /** The previous SIGN_IN_HASH_SECRET during a rotation: codes and backup codes made with it still match. */
+  SIGN_IN_HASH_SECRET_PREVIOUS: optionalSecret,
+  /** Secure-link codes, and the address and destination hashes of the links, pay and webhook limits. */
+  LINK_CODE_SECRET: optionalSecret,
+  /** The previous LINK_CODE_SECRET during a rotation: link codes made with it still match. */
+  LINK_CODE_SECRET_PREVIOUS: optionalSecret,
+  /** The MAC on a broadcast's preview token (M6 review W3). */
+  BROADCAST_PREVIEW_SECRET: optionalSecret,
   FAKE_PROVIDERS_URL: z.string().url().optional(),
   SMTP_URL: z.string().default('smtp://localhost:1025'),
   MAIL_FROM: z.string().default('Rent Platform <no-reply@rent.local>'),
@@ -27,6 +57,13 @@ const configSchema = z.object({
   S3_BUCKET_FILES: z.string().default('rent-files'),
   S3_BUCKET_EVIDENCE: z.string().default('rent-evidence'),
   LOCAL_KMS_MASTER_KEY: z.string().optional(),
+  /**
+   * M12 decision 7: the AWS KMS key that wraps field-encryption data keys (its ARN, a key id or an
+   * alias). Set, the AWS KMS adapter is used; production refuses to start without it.
+   */
+  KMS_KEY_ID: z.string().min(1).optional(),
+  /** The key's region when KMS_KEY_ID is not an ARN; otherwise the ARN's, else AWS_REGION. */
+  KMS_REGION: z.string().min(1).optional(),
   BLIND_INDEX_MASTER_KEY: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Session limits (AD-06; docs/plans/M1.md section 4.5). Security settings, not law.
@@ -109,6 +146,18 @@ const configSchema = z.object({
    */
   TRUSTED_PROXIES: z.string().min(1).optional(),
   /**
+   * M12 decision 13: the header the edge overwrites with the client's address on every request
+   * (CloudFront's `cloudfront-viewer-address`, `ip:port`). The API believes it only from a socket
+   * inside TRUSTED_PROXIES (apps/api/src/auth/request-origin.ts); unset, the address comes from
+   * the socket or X-Forwarded-For, as before.
+   */
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9-]{1,64}$/)
+    .transform((name) => name.toLowerCase())
+    .optional(),
+  /**
    * M11 decision 6: the malware scanner for uploads. `fake` (development and tests: only the EICAR
    * test file is infected) or `clamav` (clamd over TCP, `docker compose --profile scan`). The
    * documents module refuses `fake` in production.
@@ -134,27 +183,47 @@ export function loadProcessConfig(
     throw new Error(
       'NODE_ENV must be set to development, test or production; a deployment sets production',
     );
-  return loadConfig(env);
+  const config = loadConfig(env);
+  // M12 decision 7: checked here, where a running API or worker starts, not in loadConfig, which
+  // unit tests use to build production configurations without the split secrets.
+  assertSecretsSplit(config);
+  return config;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
-  const result = configSchema.safeParse(env);
+  // M12: a deployed task gets the database's host, port, name, user and password as separate
+  // values (rotation rewrites only the user and password), so the URL is built from them when
+  // DATABASE_URL itself is unset.
+  const result = configSchema.safeParse({ ...env, DATABASE_URL: databaseUrlsFromEnv(env).appUrl });
   if (!result.success) {
     const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid configuration: ${problems}`);
   }
   const config = result.data;
-  if (config.NODE_ENV === 'production' && config.FAKE_PROVIDERS_URL) {
+  // M12 decision 10: fakes, test controls, the e2e owner connection and rate limits off are refused
+  // in a production deployment, and allowed on staging even under NODE_ENV=production.
+  const deployment = deploymentOf(config);
+  if (deployment === 'production' && config.NODE_ENV !== 'production') {
+    throw new Error('DEPLOYMENT=production needs NODE_ENV=production');
+  }
+  // M12 review M1: under NODE_ENV=production the deployment is production or staging, named;
+  // `local` would switch every production guard off.
+  if (config.NODE_ENV === 'production' && config.DEPLOYMENT === 'local') {
+    throw new Error(
+      'DEPLOYMENT=local cannot run under NODE_ENV=production: use staging or production',
+    );
+  }
+  if (deployment === 'production' && config.FAKE_PROVIDERS_URL) {
     throw new Error('FAKE_PROVIDERS_URL must not be set in production');
   }
-  if (config.NODE_ENV === 'production' && config.AUTH_RATE_LIMITS === 'off') {
+  if (deployment === 'production' && config.AUTH_RATE_LIMITS === 'off') {
     throw new Error('AUTH_RATE_LIMITS cannot be turned off in production');
   }
-  if (config.NODE_ENV === 'production' && config.E2E_TEST_CONTROLS === 'on') {
+  if (deployment === 'production' && config.E2E_TEST_CONTROLS === 'on') {
     throw new Error('E2E_TEST_CONTROLS cannot be turned on in production');
   }
   // M11 review: the owner connection exists for one e2e test control; never in production.
-  if (config.NODE_ENV === 'production' && config.E2E_DATABASE_OWNER_URL) {
+  if (deployment === 'production' && config.E2E_DATABASE_OWNER_URL) {
     throw new Error('E2E_DATABASE_OWNER_URL must not be set in production');
   }
   // M11 security review R1 F11: the development secret is published in .env.example. (The API
@@ -172,6 +241,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   ) {
     throw new Error('LINKS_API_KEY must be set to a secret of its own in production');
   }
+  // M12 decision 7: a malformed versioned list stops any process, whatever its environment.
+  if (config.BETTER_AUTH_SECRETS) versionedSecretsOf(config.BETTER_AUTH_SECRETS);
   // Decision 3 (OQ-03): no live rent collection until counsel's written opinion is in hand.
   if (
     config.PAYSTACK_SECRET_KEY?.startsWith('sk_live_') &&
@@ -217,9 +288,57 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   return config;
 }
 
+export type Deployment = 'local' | 'staging' | 'production';
+
+/**
+ * The deployment a configuration runs as (M12 decision 10): the DEPLOYMENT it names, else
+ * `production` whenever NODE_ENV is production and `local` otherwise. A configuration built by
+ * hand from another one with NODE_ENV changed to production, and no DEPLOYMENT, is production.
+ */
+export function deploymentOf(config: Pick<AppConfig, 'NODE_ENV' | 'DEPLOYMENT'>): Deployment {
+  // Fails closed for a configuration built by hand: `local` under NODE_ENV=production, which
+  // loadConfig refuses, counts as production (M12 review M1).
+  if (config.NODE_ENV === 'production' && config.DEPLOYMENT !== 'staging') return 'production';
+  return config.DEPLOYMENT ?? 'local';
+}
+
+/**
+ * Whether messages and codes may go to contacts flagged as test contacts (M1): never in a
+ * production deployment. Staging runs the Accra demo dataset, whose contacts are all test
+ * contacts, against the fake providers (M12 decision 10).
+ */
+export function testContactsReachable(config: Pick<AppConfig, 'NODE_ENV' | 'DEPLOYMENT'>): boolean {
+  return deploymentOf(config) !== 'production';
+}
+
+/**
+ * M12 review S4: whether an adapter delivers to real people. The in-memory adapters, the fake
+ * provider server's and an SMTP server that only captures (Mailpit) do not; every other adapter
+ * does (Hubtel, Meta, Postmark, Expo, an SMTP relay).
+ */
+export function deliversForReal(adapter: {
+  readonly provider: string;
+  readonly capturesOnly?: boolean;
+}): boolean {
+  if (adapter.provider === 'memory' || adapter.provider === 'fake-providers') return false;
+  return !(adapter.provider === 'smtp' && adapter.capturesOnly === true);
+}
+
+/**
+ * Whether a message or code may go to a test contact through this adapter: never in a production
+ * deployment, and elsewhere only through an adapter that delivers to nobody (M12 review S4), so a
+ * provider's sandbox on staging never reaches the demo dataset's real-looking numbers.
+ */
+export function mayReachTestContact(
+  config: Pick<AppConfig, 'NODE_ENV' | 'DEPLOYMENT'>,
+  adapter: { readonly provider: string; readonly capturesOnly?: boolean },
+): boolean {
+  return testContactsReachable(config) && !deliversForReal(adapter);
+}
+
 /** Whether the API mounts its e2e test controls (M10): switched on, and never in production. */
 export function testControlsEnabled(config: AppConfig): boolean {
-  return config.E2E_TEST_CONTROLS === 'on' && config.NODE_ENV !== 'production';
+  return config.E2E_TEST_CONTROLS === 'on' && deploymentOf(config) !== 'production';
 }
 
 /**
@@ -264,10 +383,132 @@ export function customerEmailDomainOf(config: AppConfig): string {
  */
 export const DEV_LINKS_API_KEY = 'dev-only-links-api-key-not-a-secret-000000';
 
+/** The development blind-index key in .env.example. Published, so production refuses it. */
+export const DEV_BLIND_INDEX_MASTER_KEY = 'ZGV2LW9ubHktYmxpbmQtaW5kZXgta2V5LTMyYnl0ZSE=';
+
 /** The development BETTER_AUTH_SECRET in .env.example. Published, so production refuses it. */
 export const DEV_BETTER_AUTH_SECRET = 'dev-only-better-auth-secret-0000000000000000';
 
 /** The key the links API accepts: the configured one, or the development stand-in outside production. */
 export function linksApiKeyOf(config: AppConfig): string {
   return config.LINKS_API_KEY ?? DEV_LINKS_API_KEY;
+}
+
+// M12 decision 7: BETTER_AUTH_SECRET split into one secret per purpose ---------------------------
+
+/** One of Better Auth's versioned secrets (its `secrets` option; BETTER_AUTH_SECRETS). */
+export interface VersionedSecret {
+  readonly version: number;
+  readonly value: string;
+}
+
+/**
+ * Better Auth's versioned list, `2:<new>,1:<old>`, current first (its own BETTER_AUTH_SECRETS
+ * format). Each value is at least 32 characters and each version a distinct non-negative integer.
+ */
+export function versionedSecretsOf(list: string): VersionedSecret[] {
+  const entries = list
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  if (entries.length === 0) throw new Error('BETTER_AUTH_SECRETS names no secret');
+  const seen = new Set<number>();
+  return entries.map((entry) => {
+    const colon = entry.indexOf(':');
+    const version = colon > 0 ? entry.slice(0, colon) : '';
+    const value = entry.slice(colon + 1).trim();
+    // Never the value itself in an error: it is a secret.
+    if (!/^\d{1,9}$/.test(version))
+      throw new Error('BETTER_AUTH_SECRETS entries are <version>:<secret>, the version a number');
+    if (value.length < 32)
+      throw new Error(`BETTER_AUTH_SECRETS version ${version} is shorter than 32 characters`);
+    if (seen.has(Number(version)))
+      throw new Error(`BETTER_AUTH_SECRETS lists version ${version} twice`);
+    seen.add(Number(version));
+    return { version: Number(version), value };
+  });
+}
+
+/** A keyed-hash secret and, during a rotation, the one before it (still accepted, never written). */
+export interface HashKeys {
+  readonly current: string;
+  readonly previous?: string;
+}
+
+/**
+ * Outside production each split secret falls back to BETTER_AUTH_SECRET, so local stacks, tests
+ * and their stored hashes need nothing new. A running production process never falls back:
+ * `assertSecretsSplit` stops it first.
+ */
+const hashKeys = (current: string | undefined, previous: string | undefined, fallback: string) =>
+  ({ current: current ?? fallback, ...(previous ? { previous } : {}) }) satisfies HashKeys;
+
+/** Sign-in codes, backup codes, sign-in limit keys and the sign-in audit's address hash. */
+export function signInHashKeysOf(config: AppConfig): HashKeys {
+  return hashKeys(
+    config.SIGN_IN_HASH_SECRET,
+    config.SIGN_IN_HASH_SECRET_PREVIOUS,
+    config.BETTER_AUTH_SECRET,
+  );
+}
+
+/** Secure-link codes, and the address and destination hashes of the links, pay and webhook limits. */
+export function linkCodeKeysOf(config: AppConfig): HashKeys {
+  return hashKeys(
+    config.LINK_CODE_SECRET,
+    config.LINK_CODE_SECRET_PREVIOUS,
+    config.BETTER_AUTH_SECRET,
+  );
+}
+
+/** The MAC key of a broadcast's preview token. */
+export function broadcastPreviewKeyOf(config: AppConfig): string {
+  return config.BROADCAST_PREVIEW_SECRET ?? config.BETTER_AUTH_SECRET;
+}
+
+/**
+ * M12 decision 7: a production API or worker (staging included) runs with every split secret set,
+ * none of them a published development value, and no value serving two purposes. The previous
+ * value of a secret during a rotation must differ from the current one. A legacy
+ * BETTER_AUTH_SECRET may equal a versioned value: that is how it is retired.
+ */
+export function assertSecretsSplit(config: AppConfig): void {
+  if (config.NODE_ENV !== 'production') return;
+  const required = {
+    SIGN_IN_HASH_SECRET: config.SIGN_IN_HASH_SECRET,
+    LINK_CODE_SECRET: config.LINK_CODE_SECRET,
+    BROADCAST_PREVIEW_SECRET: config.BROADCAST_PREVIEW_SECRET,
+  };
+  for (const [name, value] of Object.entries(required))
+    if (!value) throw new Error(`${name} must be set in production (M12 decision 7)`);
+  const betterAuth = [
+    config.BETTER_AUTH_SECRET,
+    ...(config.BETTER_AUTH_SECRETS
+      ? versionedSecretsOf(config.BETTER_AUTH_SECRETS).map((s) => s.value)
+      : []),
+  ];
+  const purposes: [string, string[]][] = [
+    ['Better Auth', betterAuth],
+    [
+      'SIGN_IN_HASH_SECRET',
+      [config.SIGN_IN_HASH_SECRET!, config.SIGN_IN_HASH_SECRET_PREVIOUS ?? ''],
+    ],
+    ['LINK_CODE_SECRET', [config.LINK_CODE_SECRET!, config.LINK_CODE_SECRET_PREVIOUS ?? '']],
+    ['BROADCAST_PREVIEW_SECRET', [config.BROADCAST_PREVIEW_SECRET!]],
+  ];
+  const owner = new Map<string, string>();
+  for (const [purpose, values] of purposes)
+    for (const value of values.filter((v) => v.length > 0)) {
+      if (value === DEV_BETTER_AUTH_SECRET || value.startsWith('dev-only'))
+        throw new Error(`${purpose}: a development secret cannot run production`);
+      const other = owner.get(value);
+      if (other && other !== purpose)
+        throw new Error(`${purpose} and ${other} share a value: each purpose has its own secret`);
+      owner.set(value, purpose);
+    }
+  if (
+    config.SIGN_IN_HASH_SECRET_PREVIOUS === config.SIGN_IN_HASH_SECRET ||
+    config.LINK_CODE_SECRET_PREVIOUS === config.LINK_CODE_SECRET
+  )
+    throw new Error('A previous secret is the same as the current one: rotate to a new value');
 }

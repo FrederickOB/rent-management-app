@@ -8,7 +8,6 @@ import { POST as start } from '../app/j/[token]/start/route';
 import { register } from '../instrumentation';
 import { proxy } from '../proxy';
 import { JOB_SHEET_FORM_LIMITS } from './body-limit';
-import { forgetUploads } from './job-sheet-store';
 import { clientFrom } from './links-api';
 import { readDeadline, readMultipart } from './multipart';
 import { installPeerAddress, missingClientIpHeader, PEER_ADDRESS_HEADER } from './peer-address';
@@ -88,7 +87,6 @@ const ourFolders = () => readdirSync(uploads).filter((name) => name.startsWith('
 
 beforeEach(() => {
   resetUploadGate();
-  forgetUploads(TOKEN);
   uploads = mkdtempSync(`${tmpdir()}/rent-links-test-`);
   vi.stubEnv('LINKS_UPLOAD_DIR', uploads);
 });

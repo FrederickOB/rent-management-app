@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { sql, withCompany, withSystem, type Database, type Tx } from '@rent/db';
 import {
   DATA_PROTECTION_REQUEST_KINDS,
@@ -51,7 +51,7 @@ import {
   tenantRetentionFactsIn,
   webhookBodiesFor,
 } from './retention';
-import { zipArchive } from './zip';
+import { zipStream, type ZipEntry } from './zip';
 
 /** The job that prepares an access request's export (plan 4.14; keyed by the export). */
 export const DATA_PROTECTION_EXPORT_JOB = 'data-protection.export';
@@ -71,19 +71,13 @@ const KEEP_MS = EXPORT_KEEP_DAYS * 86_400_000;
 /** The cleanup looks back this far, so a few missed days are caught up (the lifecycle rule is the backstop). */
 const CLEANUP_LOOKBACK_MS = 30 * 86_400_000;
 
-/**
- * M11 review B7: the archive is built in memory (the storage port has no streamed plain upload;
- * M12's streamed put removes this), so one archive holds at most this much of stored files,
- * counted from their recorded sizes. An access request is still always answered: over the cap,
- * the largest photos and recordings, then the largest other files, are left out until it fits,
- * and listed in the workbook with the record each belongs to (coordinator, review round; a
- * reversible default). Memory stays bounded by the cap.
+/*
+ * M11 review B7 capped an archive at 100 MB of stored files, leaving the largest photos and
+ * recordings out above it, because the archive was built in memory. M12 (plan section 4.6) streams
+ * it to storage one file at a time instead, so nothing is left out and memory stays bounded by one
+ * stored file plus the upload's parts in flight. Exports made under the cap still report what they
+ * left out (`split`, `leftOut`, from their document's snapshot).
  */
-export const DEFAULT_MAX_EXPORT_BYTES = 100 * 1024 * 1024;
-export interface DataProtectionLimits {
-  readonly maxExportBytes: number;
-}
-export const DATA_PROTECTION_LIMITS = Symbol('DATA_PROTECTION_LIMITS');
 
 type StaffActor = Extract<Actor, { kind: 'staff' }>;
 
@@ -234,7 +228,8 @@ async function closedChecks<T>(fn: () => Promise<T>): Promise<T> {
  * - **Access:** a job prepares one archive of the tenant's own records (an Excel workbook) and
  *   their stored lease, receipt and notice PDFs and the photos and recordings they sent, kept 7
  *   days in the ordinary files bucket (founder, review round) with its SHA-256 recorded, and
- *   downloaded through a five-minute link. One export holds at most `DEFAULT_MAX_EXPORT_BYTES`.
+ *   downloaded through a five-minute link. It is streamed to storage one file at a time, so it
+ *   holds every file however large it is (M12 plan section 4.6).
  */
 @Injectable()
 export class DataProtectionService {
@@ -247,14 +242,7 @@ export class DataProtectionService {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     @Inject(CONFIG) private readonly config: AppConfig,
-    @Optional()
-    @Inject(DATA_PROTECTION_LIMITS)
-    limits: DataProtectionLimits | null = null,
-  ) {
-    this.maxExportBytes = limits?.maxExportBytes ?? DEFAULT_MAX_EXPORT_BYTES;
-  }
-
-  private readonly maxExportBytes: number;
+  ) {}
 
   /** Exports made before this instant are gone (B6): older than `EXPORT_KEEP_DAYS`. */
   private keptSince(): Date {
@@ -262,26 +250,49 @@ export class DataProtectionService {
   }
 
   /**
-   * The files one archive holds, and those left out to stay within the cap: photos and
-   * recordings first, then other files, largest first, until the rest fits.
+   * The archive's entries, one stored file at a time (M12 plan section 4.6), then the workbook,
+   * which lists every file with its fingerprint. A file still being scanned fails the run, which
+   * is retried; a quarantined one is listed and left out (M11 decision 6: never served). `counts`
+   * is filled as the entries are read.
    */
-  private split<T extends { readonly sizeBytes: number; readonly media: boolean }>(
-    files: readonly T[],
-  ): { kept: T[]; leftOut: T[] } {
-    let total = files.reduce((t, f) => t + f.sizeBytes, 0);
-    const order = [...files].sort(
-      (a, b) => Number(b.media) - Number(a.media) || b.sizeBytes - a.sizeBytes,
-    );
-    const leftOut = new Set<T>();
-    for (const f of order) {
-      if (total <= this.maxExportBytes) break;
-      leftOut.add(f);
-      total -= f.sizeBytes;
+  private async *archiveEntries(
+    companyId: string,
+    company: { readonly displayName: string; readonly timeZone: string },
+    data: Awaited<ReturnType<typeof tenantExportIn>>,
+    counts: { files: number; withheld: number },
+  ): AsyncGenerator<ZipEntry> {
+    const listed: Parameters<typeof exportWorkbook>[2][number][] = [];
+    for (const f of data.files) {
+      let file: Awaited<ReturnType<DocumentsService['documentFile']>>;
+      try {
+        file = await this.documents.documentFile(companyId, f.documentId);
+      } catch (error) {
+        if (!(error instanceof AppError && error.code === 'document_quarantined')) throw error;
+        listed.push({ name: f.name, what: f.what, sha256: '', intact: false, included: false });
+        counts.withheld += 1;
+        continue;
+      }
+      if (!file) continue;
+      listed.push({
+        name: f.name,
+        what: f.what,
+        sha256: file.sha256,
+        intact: file.intact,
+        included: true,
+      });
+      counts.files += 1;
+      yield { name: f.name, bytes: file.bytes };
     }
-    return {
-      kept: files.filter((f) => !leftOut.has(f)),
-      leftOut: order.filter((f) => leftOut.has(f)),
-    };
+    const workbook = await exportWorkbook(
+      data,
+      {
+        companyName: company.displayName,
+        preparedAt: this.clock.now(),
+        timeZone: company.timeZone,
+      },
+      listed,
+    );
+    yield { name: 'personal-data.xlsx', bytes: workbook };
   }
 
   private admin(actor: Actor | null, action: PolicyAction): StaffActor {
@@ -813,9 +824,10 @@ export class DataProtectionService {
    * kept in the ordinary files bucket for 7 days (founder, review round; not write-once) and
    * recorded with its SHA-256. Idempotent: a ready or failed export is left as it is, and a run
    * after one that stored the archive but did not record it records that object rather than
-   * storing a second copy. Over the size cap (B7) the largest photos and recordings are left out
-   * and listed, and the export is still ready (`split`). Only the files kept are read, so memory
-   * stays bounded by the cap. Logs nothing of what it holds.
+   * storing a second copy. M12 (plan section 4.6): the archive is streamed to storage in a
+   * multipart upload, one stored file at a time, so nothing is left out whatever its size and
+   * memory stays bounded; a file still being scanned fails the run before anything is kept (the
+   * upload is aborted), and the job retries. Logs nothing of what it holds.
    */
   async prepareExport(companyId: string, exportId: string): Promise<'ready' | 'skipped'> {
     const ctx = { companyId, actorKind: 'system' as const };
@@ -839,47 +851,7 @@ export class DataProtectionService {
     );
     if (!found) return 'skipped';
     const { row, company, data } = found;
-    const { kept, leftOut } = this.split(data.files);
-    const files: {
-      name: string;
-      what: string;
-      sha256: string;
-      intact: boolean;
-      bytes: Buffer | null;
-    }[] = [];
-    for (const f of kept) {
-      // A file still being scanned fails this run, which is retried; a quarantined one is listed
-      // and left out (M11 decision 6: never served).
-      let file: Awaited<ReturnType<DocumentsService['documentFile']>>;
-      try {
-        file = await this.documents.documentFile(companyId, f.documentId);
-      } catch (error) {
-        if (!(error instanceof AppError && error.code === 'document_quarantined')) throw error;
-        files.push({ name: f.name, what: f.what, sha256: '', intact: false, bytes: null });
-        continue;
-      }
-      if (!file) continue;
-      files.push({
-        name: f.name,
-        what: f.what,
-        sha256: file.sha256,
-        intact: file.intact,
-        bytes: file.bytes,
-      });
-    }
-    const preparedAt = this.clock.now();
-    const workbook = await exportWorkbook(
-      data,
-      { companyName: company.displayName, preparedAt, timeZone: company.timeZone },
-      files,
-      leftOut,
-      this.maxExportBytes,
-    );
-    const archive = zipArchive([
-      { name: 'personal-data.xlsx', bytes: workbook },
-      ...files.flatMap((f) => (f.bytes ? [{ name: f.name, bytes: f.bytes }] : [])),
-    ]);
-    // B6: re-check before anything is written, so a retry of a finished run stores nothing.
+    // B6: checked before anything is written, so a retry of a finished run stores nothing.
     const still = await withCompany(this.database, ctx, (tx) =>
       tx.execute<{ status: string }>(
         sql`select status from data_protection_export where id = ${exportId}::uuid`,
@@ -891,22 +863,32 @@ export class DataProtectionService {
       key: `${EXPORT_PREFIX}/${companyId}/${exportId}.zip`,
     };
     // A run that stored the archive and then failed before recording it left one copy: record
-    // that one rather than store a second.
+    // that one rather than store a second, reading it as a stream to fingerprint it.
     const earlier = await this.storage.head(ref);
-    const stored = earlier
-      ? {
-          versionId: earlier.versionId,
-          bytes: await this.storage.get({
-            ...ref,
-            ...(earlier.versionId ? { versionId: earlier.versionId } : {}),
-          }),
-        }
-      : {
-          versionId: (
-            await this.storage.put({ ...ref, body: archive, contentType: ZIP_CONTENT_TYPE })
-          ).versionId,
-          bytes: archive,
-        };
+    const counts = { files: 0, withheld: 0 };
+    let stored: { versionId: string | null; sha256: string; sizeBytes: number };
+    if (earlier) {
+      const version = earlier.versionId ? { versionId: earlier.versionId } : {};
+      const hash = createHash('sha256');
+      let sizeBytes = 0;
+      for await (const chunk of await this.storage.getStream({ ...ref, ...version })) {
+        const bytes = Buffer.from(chunk as Uint8Array);
+        hash.update(bytes);
+        sizeBytes += bytes.length;
+      }
+      stored = { versionId: earlier.versionId, sha256: hash.digest('hex'), sizeBytes };
+      for (const f of data.files) {
+        const scan = await this.documents.scanState(companyId, f.documentId);
+        if (scan?.status === 'infected') counts.withheld += 1;
+        else if (scan) counts.files += 1;
+      }
+    } else {
+      stored = await this.storage.putStream({
+        ...ref,
+        body: zipStream(this.archiveEntries(companyId, company, data, counts)),
+        contentType: ZIP_CONTENT_TYPE,
+      });
+    }
     return withCompany(this.database, ctx, async (tx) => {
       const [current] = (
         await tx.execute<{ status: string }>(
@@ -919,23 +901,12 @@ export class DataProtectionService {
         companyId,
         kind: 'data_protection_export',
         contentType: ZIP_CONTENT_TYPE,
-        bytes: stored.bytes,
+        bytes: { sha256: stored.sha256, sizeBytes: stored.sizeBytes },
         bucket: ref.bucket,
         storageKey: ref.key,
         storageVersionId: stored.versionId,
         writeOnce: false,
         createdBy: row.requested_by,
-        // What the archive left out to stay under the cap, for the register (no personal data:
-        // file names, record references, dates and sizes).
-        dataSnapshot: {
-          capBytes: this.maxExportBytes,
-          leftOut: leftOut.map((f) => ({
-            name: f.name,
-            belongsTo: f.belongsTo,
-            on: f.on,
-            sizeBytes: f.sizeBytes,
-          })),
-        },
       });
       const [doc] = (
         await tx.execute<{ sha256: string }>(
@@ -957,9 +928,9 @@ export class DataProtectionService {
           documentId,
           sha256: doc!.sha256,
           keptDays: EXPORT_KEEP_DAYS,
-          files: files.filter((f) => f.bytes).length,
-          withheld: files.filter((f) => !f.bytes).length,
-          leftOut: leftOut.length,
+          files: counts.files,
+          withheld: counts.withheld,
+          leftOut: 0,
         },
       });
       return 'ready' as const;

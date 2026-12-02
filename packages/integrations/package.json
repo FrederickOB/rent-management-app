@@ -14,16 +14,19 @@
     "test:unit": "vitest run --project unit"
   },
   "dependencies": {
-    "@rent/domain": "workspace:*",
+    "@aws-sdk/client-kms": "catalog:",
     "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/lib-storage": "catalog:",
     "@aws-sdk/s3-presigned-post": "catalog:",
     "@aws-sdk/s3-request-presigner": "catalog:",
+    "@rent/domain": "workspace:*",
     "nodemailer": "10.2.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@rent/config": "workspace:*",
     "@types/node": "catalog:",
+    "aws-sdk-client-mock": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

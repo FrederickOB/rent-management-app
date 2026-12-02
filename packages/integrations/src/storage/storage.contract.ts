@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BucketNames, PresignedUpload, StoragePort } from './storage';
 
@@ -134,6 +135,56 @@ export function describeStorageContract(name: string, setup: () => Promise<Stora
       expect(
         await h.storage.listVersions({ bucket: h.buckets.files, key: `${k}-longer` }),
       ).toHaveLength(1);
+    });
+
+    it('M12 plan 4.6 putStream stores a stream of unknown length in parts, with its SHA-256 and size', async () => {
+      const k = key('export.zip');
+      // 21 MiB in uneven chunks: three multipart parts in S3, never one buffer.
+      const chunks = Array.from({ length: 21 }, (_, i) => Buffer.alloc(1024 * 1024 - i, i + 1));
+      chunks.push(Buffer.from('end'));
+      const whole = Buffer.concat(chunks);
+      async function* source() {
+        for (const c of chunks) yield c;
+      }
+      const stored = await h.storage.putStream({
+        bucket: h.buckets.files,
+        key: k,
+        body: Readable.from(source()),
+        contentType: 'application/zip',
+      });
+      expect(stored).toMatchObject({ sha256: sha256Hex(whole), sizeBytes: whole.length });
+      expect(stored.versionId).not.toBeNull();
+      const ref = { bucket: h.buckets.files, key: k, versionId: stored.versionId ?? undefined };
+      expect((await h.storage.get(ref)).equals(whole)).toBe(true);
+      expect(await h.storage.head(ref)).toMatchObject({
+        size: whole.length,
+        contentType: 'application/zip',
+      });
+      // A small one is stored as well.
+      const small = await h.storage.putStream({
+        bucket: h.buckets.files,
+        key: key('small.zip'),
+        body: Readable.from([Buffer.from('PK small')]),
+        contentType: 'application/zip',
+      });
+      expect(small).toMatchObject({ sha256: sha256Hex(Buffer.from('PK small')), sizeBytes: 8 });
+    });
+
+    it('M12 plan 4.6 putStream stores nothing when its stream fails', async () => {
+      const k = key('failed.zip');
+      async function* failing() {
+        yield Buffer.alloc(6 * 1024 * 1024, 7);
+        throw new Error('a file could not be read');
+      }
+      await expect(
+        h.storage.putStream({
+          bucket: h.buckets.files,
+          key: k,
+          body: Readable.from(failing()),
+          contentType: 'application/zip',
+        }),
+      ).rejects.toThrow();
+      expect(await h.storage.head({ bucket: h.buckets.files, key: k })).toBeNull();
     });
 
     it('a write-once object cannot be replaced', async () => {

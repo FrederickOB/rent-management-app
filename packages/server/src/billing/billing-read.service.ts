@@ -51,6 +51,7 @@ import {
   cashKey,
   formatInvoiceNumber,
   formatReceiptNumber,
+  receiptFileName,
   isoNow,
   loadAllocations,
   loadLines,
@@ -1264,13 +1265,24 @@ export class BillingReadService {
   async receiptDocumentUrl(actor: Actor | null, receiptId: string): Promise<string> {
     const staff = staffActor(actor);
     this.policy.assert(staff, 'billing.view');
-    const documentId = await withCompany(this.database, staffContext(staff), async (tx) => {
+    const found = await withCompany(this.database, staffContext(staff), async (tx) => {
       const [row] = await tx.select().from(schema.receipt).where(eq(schema.receipt.id, receiptId));
       if (!row) throw notFound('Receipt');
-      return row.renderRequestId ? this.renderedDocument(tx, row.renderRequestId) : null;
+      return {
+        documentId: row.renderRequestId
+          ? await this.renderedDocument(tx, row.renderRequestId)
+          : null,
+        number: row.number,
+      };
     });
-    if (!documentId) throw notFound('Receipt PDF');
-    const url = await this.documents.downloadUrl(staff.companyId, documentId);
+    if (!found.documentId) throw notFound('Receipt PDF');
+    // M12 (plan 4.10): the download is named by the receipt's number, not its storage id.
+    const url = await this.documents.downloadUrl(
+      staff.companyId,
+      found.documentId,
+      receiptFileName(found.number),
+      { inline: true },
+    );
     if (!url) throw notFound('Receipt PDF');
     return url;
   }

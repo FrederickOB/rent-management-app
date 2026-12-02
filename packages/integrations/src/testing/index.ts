@@ -13,3 +13,5 @@ export * from './identity-verification.contract';
 export * from './address-lookup.contract';
 export * from './alert.contract';
 export * from './fake-providers-http';
+export * from './kms.contract';
+export * from './simulated-kms';

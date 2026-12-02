@@ -1,0 +1,9 @@
+# Findings the image scan (scripts/scan-images.sh) leaves out. Each entry needs a reason, the
+# founder's approval and an end date; the scan fails again once the date has passed.
+vulnerabilities:
+  # cross-spawn 7.0.x: command injection when spawning batch files on Windows. The images run
+  # Linux. The fix (7.1.x) was published on 2026-11-28; approved by the founder on 2026-12-01 until
+  # it is two weeks old (GHSA-ghv9-86vm-4v8m in the dependency audit, with the same end date).
+  - id: CVE-2026-137199
+    expired_at: 2026-12-13
+    statement: Windows only; upgrade to cross-spawn 7.1.2 or later once it is two weeks old.

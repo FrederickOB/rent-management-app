@@ -10,6 +10,7 @@ import {
   schema,
   sql,
   withCompany,
+  withSystem,
   type Database,
   type Tx,
 } from '@rent/db';
@@ -26,6 +27,7 @@ import {
   scopeOf,
   TWO_PERSON_APPROVER_ROLES,
   type Actor,
+  type PolicyAction,
   type StaffRole,
 } from '@rent/domain/policy';
 import { parseCompanySettings } from '@rent/domain/settings';
@@ -58,6 +60,12 @@ export interface ApprovalActionHandler<P = unknown> {
   readonly schema: z.ZodType<P>;
   /** At most one open request per subject: another is refused while one waits for a decision. */
   readonly onePerSubject?: boolean;
+  /**
+   * M12: a platform-level action, raised and decided by platform admins in the platform company
+   * (`createPlatform` and the methods after it): the policy action that lets a platform admin
+   * start, see and decide it. Staff never raise or decide one; `eligibleRoles` stays empty.
+   */
+  readonly platformAction?: PolicyAction;
   /**
    * M10 decision 11: the request records money received (cash, a transfer, cash banked), so its
    * decision stays open while the company's subscription is read-only.
@@ -105,10 +113,25 @@ export function payloadHash(value: unknown): string {
 }
 
 type Staff = Extract<Actor, { kind: 'staff' }>;
+type PlatformAdmin = Extract<Actor, { kind: 'platform_admin' }>;
+/** Who records a decision: a person and the membership they act through. */
+interface Decider {
+  readonly personId: string;
+  readonly membershipId: string;
+}
 const asStaff = (actor: Actor | null): Staff => {
   if (!actor || actor.kind !== 'staff') throw forbidden();
   return actor;
 };
+/** The actor when a platform admin, else null; the policy decides what they may do (M12). */
+function asPlatformAdmin(actor: Actor | null): PlatformAdmin | null {
+  switch (actor?.kind) {
+    case 'platform_admin':
+      return actor;
+    default:
+      return null;
+  }
+}
 /** The person's own context, with their scope: RLS shows a scoped person only their requests. */
 const ctxOf = (actor: Staff) => staffContext(actor);
 
@@ -202,8 +225,9 @@ export class ApprovalsService {
   ): Promise<string> {
     const staff = asStaff(actor);
     const handler = this.handler(input.actionType);
+    if (handler.platformAction) throw forbidden('Only platform admins can ask for this');
     const payload = handler.schema.parse(input.payload);
-    if (handler.onePerSubject) await this.refuseSecondOpen(tx, staff, input);
+    if (handler.onePerSubject) await this.refuseSecondOpen(tx, staff.companyId, input);
     const others = await tx
       .select({
         personId: schema.membership.personId,
@@ -334,7 +358,6 @@ export class ApprovalsService {
     input: { decision: DecisionKind; reason?: string; code?: string },
   ): Promise<ApprovalView> {
     const staff = asStaff(actor);
-    let stepUpVerified = false;
     if (input.decision === 'self_confirm' && !input.code)
       throw new AppError(403, 'step_up_failed', 'Enter a current code from your authenticator app');
     await withCompany(this.database, ctxOf(staff), async (tx) => {
@@ -345,6 +368,8 @@ export class ApprovalsService {
         .for('update');
       if (!request) throw notFound('Approval request');
       const handler = this.handler(request.actionType);
+      // M12: a platform-level request is decided through decidePlatform, by platform admins.
+      if (handler.platformAction) throw notFound('Approval request');
       const action =
         input.decision === 'self_confirm' ? 'approval.self_confirm' : 'approval.decide';
       this.policy.assert(staff, action, {
@@ -362,89 +387,108 @@ export class ApprovalsService {
         !request.eligibleApprovers.includes(staff.personId)
       )
         throw forbidden('Only people who could approve this when it was asked for can decide it');
-      if (input.decision === 'self_confirm') {
-        // The request's state is checked before the code, so a code tried too early is not spent.
-        nextStatus(
-          {
-            status: request.status as ApprovalStatus,
-            mode: request.mode as ApprovalMode,
-            coolingOffUntil: request.coolingOffUntil,
-            expiresAt: request.expiresAt,
-          },
-          { type: 'decision', kind: 'self_confirm', approvalsAfter: 0, required: 1 },
-          this.clock.now(),
-        );
-        const outcome = await this.stepUp.check(staff.personId, input.code ?? '', staff.companyId);
-        if (outcome === 'locked')
-          throw new AppError(
-            429,
-            'step_up_locked',
-            'Too many wrong codes. Try again in 15 minutes.',
-          );
-        if (outcome !== 'verified')
-          throw new AppError(
-            403,
-            'step_up_failed',
-            'Enter a current code from your authenticator app',
-          );
-        stepUpVerified = true;
-      }
+      const stepUpVerified =
+        input.decision === 'self_confirm' &&
+        (await this.confirmStepUp(request, staff.personId, input.code, staff.companyId));
       await unscope(tx);
-      if (handler.prepare) await handler.prepare(tx, request);
-
-      const [{ approvals } = { approvals: 0 }] = await tx
-        .select({ approvals: sql<number>`count(*)::int` })
-        .from(schema.approvalDecision)
-        .where(
-          and(
-            eq(schema.approvalDecision.requestId, requestId),
-            eq(schema.approvalDecision.kind, 'approve'),
-          ),
-        );
-      const status = nextStatus(
-        {
-          status: request.status as ApprovalStatus,
-          mode: request.mode as ApprovalMode,
-          coolingOffUntil: request.coolingOffUntil,
-          expiresAt: request.expiresAt,
-        },
-        {
-          type: 'decision',
-          kind: input.decision,
-          approvalsAfter: approvals + (input.decision === 'approve' ? 1 : 0),
-          required: request.requiredApprovals,
-        },
-        this.clock.now(),
-      );
-      await tx.insert(schema.approvalDecision).values({
-        companyId: staff.companyId,
-        requestId,
-        decidedBy: staff.personId,
-        decidedByMembershipId: staff.membershipId,
-        kind: input.decision,
-        reason: input.reason ?? null,
-        payloadHash: request.payloadHash,
-        stepUpVerified,
-      });
-      if (status === 'pending' || status === 'cooling_off') return;
-      if (status === 'rejected') {
-        await this.close(tx, request, 'rejected', input.reason ?? 'rejected');
-        return;
-      }
-      const current = handler.schema.parse(await handler.currentPayload(tx, request));
-      if (payloadHash(current) !== request.payloadHash) {
-        await this.close(tx, request, 'cancelled', 'subject_changed');
-        return;
-      }
-      await handler.execute(tx, request, current);
-      await this.close(
-        tx,
-        request,
-        'approved',
-        input.decision === 'self_confirm' ? 'self_confirmed_after_cooling_off' : 'approved',
-      );
+      await this.record(tx, request, handler, staff, input, stepUpVerified);
     });
     return this.get(staff, requestId);
+  }
+
+  /**
+   * OQ-29's self-confirmation: the request's state is checked before the code, so a code tried
+   * too early is not spent; then the person's own current TOTP code, accepted once. True, or throws.
+   */
+  private async confirmStepUp(
+    request: RequestRow,
+    personId: string,
+    code: string | undefined,
+    companyId: string,
+  ): Promise<true> {
+    nextStatus(
+      {
+        status: request.status as ApprovalStatus,
+        mode: request.mode as ApprovalMode,
+        coolingOffUntil: request.coolingOffUntil,
+        expiresAt: request.expiresAt,
+      },
+      { type: 'decision', kind: 'self_confirm', approvalsAfter: 0, required: 1 },
+      this.clock.now(),
+    );
+    const outcome = await this.stepUp.check(personId, code ?? '', companyId);
+    if (outcome === 'locked')
+      throw new AppError(429, 'step_up_locked', 'Too many wrong codes. Try again in 15 minutes.');
+    if (outcome !== 'verified')
+      throw new AppError(403, 'step_up_failed', 'Enter a current code from your authenticator app');
+    return true;
+  }
+
+  /**
+   * Records an allowed decision in the deciding transaction. When it completes the approval, the
+   * subject is re-read and hashed; if it changed, the request is cancelled. Otherwise the action
+   * runs in the same transaction.
+   */
+  private async record(
+    tx: Tx,
+    request: RequestRow,
+    handler: ApprovalActionHandler,
+    decider: Decider,
+    input: { decision: DecisionKind; reason?: string },
+    stepUpVerified: boolean,
+  ): Promise<void> {
+    if (handler.prepare) await handler.prepare(tx, request);
+    const [{ approvals } = { approvals: 0 }] = await tx
+      .select({ approvals: sql<number>`count(*)::int` })
+      .from(schema.approvalDecision)
+      .where(
+        and(
+          eq(schema.approvalDecision.requestId, request.id),
+          eq(schema.approvalDecision.kind, 'approve'),
+        ),
+      );
+    const status = nextStatus(
+      {
+        status: request.status as ApprovalStatus,
+        mode: request.mode as ApprovalMode,
+        coolingOffUntil: request.coolingOffUntil,
+        expiresAt: request.expiresAt,
+      },
+      {
+        type: 'decision',
+        kind: input.decision,
+        approvalsAfter: approvals + (input.decision === 'approve' ? 1 : 0),
+        required: request.requiredApprovals,
+      },
+      this.clock.now(),
+    );
+    await tx.insert(schema.approvalDecision).values({
+      companyId: request.companyId,
+      requestId: request.id,
+      decidedBy: decider.personId,
+      decidedByMembershipId: decider.membershipId,
+      kind: input.decision,
+      reason: input.reason ?? null,
+      payloadHash: request.payloadHash,
+      stepUpVerified,
+    });
+    if (status === 'pending' || status === 'cooling_off') return;
+    if (status === 'rejected') {
+      await this.close(tx, request, 'rejected', input.reason ?? 'rejected');
+      return;
+    }
+    const current = handler.schema.parse(await handler.currentPayload(tx, request));
+    if (payloadHash(current) !== request.payloadHash) {
+      await this.close(tx, request, 'cancelled', 'subject_changed');
+      return;
+    }
+    await handler.execute(tx, request, current);
+    await this.close(
+      tx,
+      request,
+      'approved',
+      input.decision === 'self_confirm' ? 'self_confirmed_after_cooling_off' : 'approved',
+    );
   }
 
   /** The initiator withdraws a request. */
@@ -476,16 +520,258 @@ export class ApprovalsService {
     return this.get(staff, requestId);
   }
 
+  // M12: platform-level two-person actions (M12.md section 4.9) -------------------------------------
+  //
+  // The same tables, triggers and rules as a company's requests, in the platform company: a
+  // platform admin raises one, another platform admin decides it, and the initiator can never
+  // approve (the policy's action for the handler, these methods, and the database, RA013). With
+  // nobody else to decide it, OQ-29's single-user rule applies: the initiator confirms it with
+  // their own authenticator code after the platform company's cooling-off.
+
+  /** The platform admin allowed the handler's platform action, or 403. */
+  private platformAdmin(actor: Actor | null, handler: ApprovalActionHandler): PlatformAdmin {
+    const admin = asPlatformAdmin(actor);
+    if (!admin || !handler.platformAction) throw forbidden();
+    this.policy.assert(admin, handler.platformAction);
+    return admin;
+  }
+
+  private async platformCompanyId(): Promise<string> {
+    const result = await withSystem(this.database, {}, (tx) =>
+      tx.execute<{ id: string | null }>(sql`select app.platform_company_id() as id`),
+    );
+    const id = result.rows[0]?.id;
+    if (!id)
+      throw new AppError(
+        409,
+        'platform_company_missing',
+        'There is no platform company: run pnpm platform:bootstrap first',
+      );
+    return id;
+  }
+
+  private async inPlatform<T>(admin: PlatformAdmin, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const companyId = await this.platformCompanyId();
+    return withCompany(
+      this.database,
+      { companyId, personId: admin.personId, actorKind: 'platform_admin' },
+      fn,
+    );
+  }
+
+  /** A platform admin starts a platform-level request. */
+  async createPlatform(
+    actor: Actor | null,
+    input: { actionType: string; subjectType: string; subjectId: string; payload: unknown },
+  ): Promise<ApprovalView> {
+    const handler = this.handler(input.actionType);
+    const admin = this.platformAdmin(actor, handler);
+    const action = handler.platformAction!;
+    const payload = handler.schema.parse(input.payload);
+    const id = await this.inPlatform(admin, async (tx) => {
+      const companyId = (
+        await tx.execute<{ id: string }>(sql`select app.current_company_id() as id`)
+      ).rows[0]!.id;
+      if (handler.onePerSubject) await this.refuseSecondOpen(tx, companyId, input);
+      const admins = await tx
+        .select({ personId: schema.membership.personId, membershipId: schema.membership.id })
+        .from(schema.membership)
+        .where(
+          and(
+            eq(schema.membership.companyId, companyId),
+            eq(schema.membership.status, 'active'),
+            eq(schema.membership.role, 'platform_admin'),
+          ),
+        );
+      // Who could decide it: every other active platform admin the policy allows the action.
+      const eligible = admins.filter(
+        (m) =>
+          m.personId !== admin.personId &&
+          can(
+            {
+              kind: 'platform_admin',
+              personId: m.personId,
+              companyId,
+              membershipId: m.membershipId,
+              authMethod: 'password_totp',
+            },
+            action,
+          ).allowed,
+      );
+      const mode: ApprovalMode = chooseMode(eligible.length);
+      const [company] = await tx
+        .select({ settings: schema.company.settings })
+        .from(schema.company)
+        .where(eq(schema.company.id, companyId));
+      const settings = parseCompanySettings(company?.settings);
+      const now = this.clock.now();
+      const [row] = await tx
+        .insert(schema.approvalRequest)
+        .values({
+          companyId,
+          actionType: input.actionType,
+          subjectType: input.subjectType,
+          subjectId: input.subjectId,
+          propertyId: null,
+          payload: payload as Record<string, unknown>,
+          payloadHash: payloadHash(payload),
+          initiatedBy: admin.personId,
+          initiatorMembershipId: admin.membershipId,
+          eligibleApprovers: eligible.map((m) => m.personId),
+          mode,
+          status: initialStatus(mode),
+          coolingOffUntil:
+            mode === 'single_user'
+              ? new Date(now.getTime() + settings.approvalCoolingOffHours * 3_600_000)
+              : null,
+          expiresAt: new Date(now.getTime() + settings.approvalExpiryDays * 86_400_000),
+        })
+        .returning({ id: schema.approvalRequest.id });
+      await enqueueOutbox(tx, {
+        companyId,
+        type: 'approval.requested',
+        payload: { requestId: row!.id, actionType: input.actionType, mode },
+        idempotencyKey: `approval.requested:${row!.id}`,
+      });
+      return row!.id;
+    });
+    return this.getPlatform(admin, id);
+  }
+
+  /**
+   * A platform admin's decision on a platform-level request: approve or reject by another platform
+   * admin who was eligible when it was made, or the initiator's own confirmation after cooling off.
+   */
+  async decidePlatform(
+    actor: Actor | null,
+    requestId: string,
+    input: { decision: DecisionKind; reason?: string; code?: string },
+  ): Promise<ApprovalView> {
+    if (input.decision === 'self_confirm' && !input.code)
+      throw new AppError(403, 'step_up_failed', 'Enter a current code from your authenticator app');
+    const admin = asPlatformAdmin(actor);
+    if (!admin) throw forbidden();
+    let decider: PlatformAdmin = admin;
+    await this.inPlatform(admin, async (tx) => {
+      const request = await this.platformRequest(tx, requestId, true);
+      const handler = this.handler(request.actionType);
+      decider = this.platformAdmin(admin, handler);
+      const isInitiator = request.initiatedBy === decider.personId;
+      if (input.decision === 'self_confirm' && !isInitiator)
+        throw forbidden('Only the person who asked for this can confirm it');
+      if (input.decision !== 'self_confirm' && isInitiator)
+        throw forbidden('The person who asked for this can never approve or reject it (AD-05)');
+      if (
+        input.decision !== 'self_confirm' &&
+        !(request.eligibleApprovers ?? []).includes(decider.personId)
+      )
+        throw forbidden('Only people who could approve this when it was asked for can decide it');
+      const stepUpVerified =
+        input.decision === 'self_confirm' &&
+        (await this.confirmStepUp(request, decider.personId, input.code, request.companyId));
+      await this.record(tx, request, handler, decider, input, stepUpVerified);
+    });
+    return this.getPlatform(decider, requestId);
+  }
+
+  /** The initiator withdraws a platform-level request. */
+  async cancelPlatform(actor: Actor | null, requestId: string): Promise<ApprovalView> {
+    const caller = asPlatformAdmin(actor);
+    if (!caller) throw forbidden();
+    await this.inPlatform(caller, async (tx) => {
+      const request = await this.platformRequest(tx, requestId, true);
+      const admin = this.platformAdmin(caller, this.handler(request.actionType));
+      if (request.initiatedBy !== admin.personId)
+        throw forbidden('Only the person who asked for this can withdraw it');
+      nextStatus(
+        {
+          status: request.status as ApprovalStatus,
+          mode: request.mode as ApprovalMode,
+          coolingOffUntil: request.coolingOffUntil,
+          expiresAt: request.expiresAt,
+        },
+        { type: 'cancel', reason: 'withdrawn' },
+        this.clock.now(),
+      );
+      await this.close(tx, request, 'cancelled', 'withdrawn');
+    });
+    return this.getPlatform(caller, requestId);
+  }
+
+  /** One platform-level request, for a platform admin allowed its action. */
+  async getPlatform(actor: Actor | null, requestId: string): Promise<ApprovalView> {
+    const caller = asPlatformAdmin(actor);
+    if (!caller) throw forbidden();
+    return this.inPlatform(caller, async (tx) => {
+      const request = await this.platformRequest(tx, requestId, false);
+      const admin = this.platformAdmin(caller, this.handler(request.actionType));
+      return this.platformView(admin, request, await this.decisions(tx, request.id));
+    });
+  }
+
+  /** A platform action's requests: those waiting first, then the 20 most recently made others. */
+  async listPlatform(actor: Actor | null, actionType: string): Promise<ApprovalView[]> {
+    const admin = this.platformAdmin(actor, this.handler(actionType));
+    return this.inPlatform(admin, async (tx) => {
+      const of = (statuses: string[], limit: number) =>
+        tx
+          .select()
+          .from(schema.approvalRequest)
+          .where(
+            and(
+              eq(schema.approvalRequest.actionType, actionType),
+              inArray(schema.approvalRequest.status, statuses),
+            ),
+          )
+          .orderBy(desc(schema.approvalRequest.createdAt))
+          .limit(limit);
+      const requests = [
+        ...(await of(['pending', 'cooling_off'], 50)),
+        ...(await of(['approved', 'rejected', 'cancelled', 'expired'], 20)),
+      ];
+      return Promise.all(
+        requests.map(async (r) => this.platformView(admin, r, await this.decisions(tx, r.id))),
+      );
+    });
+  }
+
+  private async platformRequest(tx: Tx, requestId: string, lock: boolean): Promise<RequestRow> {
+    const query = tx
+      .select()
+      .from(schema.approvalRequest)
+      .where(eq(schema.approvalRequest.id, requestId));
+    const [request] = lock ? await query.for('update') : await query;
+    // A company's request is never reached here: only platform actions are.
+    if (!request || !this.handlers.get(request.actionType)?.platformAction)
+      throw notFound('Approval request');
+    return request;
+  }
+
+  private platformView(
+    admin: PlatformAdmin,
+    request: RequestRow,
+    decisions: DecisionRow[],
+  ): ApprovalView {
+    const mayDecide =
+      request.mode === 'two_person' &&
+      request.status === 'pending' &&
+      request.expiresAt.getTime() > this.clock.now().getTime() &&
+      request.initiatedBy !== admin.personId &&
+      !decisions.some((d) => d.decidedBy === admin.personId) &&
+      (request.eligibleApprovers ?? []).includes(admin.personId);
+    return { request, decisions, mayDecide };
+  }
+
   /**
    * Refuses a request while another for the same action and subject is open. People asking at
    * the same moment take turns on a transaction lock, so only one of them opens a request.
    */
   private async refuseSecondOpen(
     tx: Tx,
-    staff: Staff,
+    companyId: string,
     input: { actionType: string; subjectType: string; subjectId: string },
   ): Promise<void> {
-    const key = `approval:${staff.companyId}:${input.actionType}:${input.subjectType}:${input.subjectId}`;
+    const key = `approval:${companyId}:${input.actionType}:${input.subjectType}:${input.subjectId}`;
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
     const [open] = await tx
       .select({ id: schema.approvalRequest.id })
@@ -736,7 +1022,8 @@ export class ApprovalsService {
     scope: readonly string[] | null,
   ): boolean {
     const handler = this.handlers.get(request.actionType);
-    if (!handler || request.mode !== 'two_person' || request.status !== 'pending') return false;
+    if (!handler || handler.platformAction) return false;
+    if (request.mode !== 'two_person' || request.status !== 'pending') return false;
     if (request.expiresAt.getTime() <= this.clock.now().getTime()) return false;
     if (decisions.some((d) => d.decidedBy === staff.personId)) return false;
     // Null only for requests made before M11 (founder D1): judged as before.

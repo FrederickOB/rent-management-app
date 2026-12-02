@@ -12,11 +12,14 @@
  * - `subscription.subledger-check`: the platform book against the subscription sub-ledgers.
  *
  *   pnpm --filter @rent/server exec tsx --tsconfig tsconfig.runtime.json scripts/drill-checks.ts \
- *     [--json FILE]
+ *     [--json FILE] [--rds-restore-copy]
  *
- * Exits 0 when every check passes, 1 when any fails. It refuses the database `rent`: the drills
- * and the load test only ever point it at a copy or a scratch database. Prints ids and counts
- * only, never personal data.
+ * Exits 0 when every check passes, 1 when any fails, 2 when refused. It refuses the database
+ * `rent` and NODE_ENV=production: the drills and the load test only ever point it at a copy or a
+ * scratch database. M12 (done criterion 11): an RDS point-in-time restore of production keeps the
+ * name `rent`, so `--rds-restore-copy` allows it, and production's NODE_ENV, only when the host is
+ * an RDS restore copy (`rent-restore-*`; src/ops/drill-guard.ts). Prints ids and counts only,
+ * never personal data.
  */
 import 'reflect-metadata';
 import { writeFileSync } from 'node:fs';
@@ -27,16 +30,26 @@ import { sql, withSystem, type Database } from '@rent/db';
 import { AuditModule, AuditService } from '../src/audit';
 import { BillingModule, SubledgerCheckService } from '../src/billing';
 import { CoreModule, DATABASE, loadConfig } from '../src/core';
+import { drillChecksRefusal, RDS_RESTORE_COPY_FLAG } from '../src/ops/drill-guard';
 import { AgentCashCheckService, LedgerModule } from '../src/ledger';
 import { ManagementFeesService, ReportingMoneyModule } from '../src/reporting';
 import { SubscriptionModule, SubscriptionSubledgerCheck } from '../src/subscription';
 
-const { values: args } = parseArgs({ options: { json: { type: 'string' } } });
+const { values: args } = parseArgs({
+  options: { json: { type: 'string' }, [RDS_RESTORE_COPY_FLAG]: { type: 'boolean' } },
+});
 
 const config = loadConfig();
 const databaseName = new URL(config.DATABASE_URL).pathname.slice(1);
-if (databaseName === 'rent' || config.NODE_ENV === 'production') {
-  console.error('drill-checks runs against a copy or a scratch database, never rent.');
+// M12 done criterion 11: `rent` (and NODE_ENV=production) only on an RDS restore copy, and only
+// with --rds-restore-copy (src/ops/drill-guard.ts).
+const refused = drillChecksRefusal({
+  url: config.DATABASE_URL,
+  nodeEnv: config.NODE_ENV,
+  rdsRestoreCopy: args[RDS_RESTORE_COPY_FLAG] === true,
+});
+if (refused) {
+  console.error(refused);
   process.exit(2);
 }
 

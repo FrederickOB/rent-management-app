@@ -42,6 +42,9 @@ export class StoredAlert implements AlertPort {
   ) {}
 
   async raise(alert: Alert): Promise<void> {
+    // M12 decision 11: one line per alert that CloudWatch counts (a metric filter on msg) to page
+    // the on-call phone and email on a critical one. Its severity and code only, never its text.
+    this.logger?.warn({ alertSeverity: alert.severity, alertCode: alert.code }, 'ops.alert');
     const [sent, stored] = await Promise.allSettled([this.inner.raise(alert), this.store(alert)]);
     if (stored.status === 'rejected')
       this.logger?.warn({ err: stored.reason, alertCode: alert.code }, 'could not store an alert');

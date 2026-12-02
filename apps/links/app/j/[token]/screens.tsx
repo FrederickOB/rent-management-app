@@ -237,6 +237,9 @@ export function SheetScreen({
               <>
                 <form method="post" action={`${base}/complete`} encType="multipart/form-data">
                   <FormId />
+                  {/* M12 plan 4.3: tells the server to ask the API for the kept photos. Only a
+                      hint: the API gives back only what it holds for this link. */}
+                  {kept > 0 ? <input type="hidden" name="kept" value="1" /> : null}
                   {kept > 0 ? (
                     <p className="panel notice" role="status">
                       {kept === 1

@@ -118,7 +118,13 @@ export class FieldCipher {
     if (cached) return cached;
     const stored = await this.keys.get(companyId, version);
     if (!stored) throw new Error(`No data key version ${version} for this company`);
-    const key = await this.kms.decryptDataKey(stored.wrapped, kmsContext(companyId, version));
+    // The master key recorded with this version (M12 decision 7): after a change of KMS key, older
+    // versions still unwrap under the key that wrapped them, and new versions use the new one.
+    const key = await this.kms.decryptDataKey(
+      stored.wrapped,
+      kmsContext(companyId, version),
+      stored.kmsKeyId,
+    );
     this.cache.set(cacheKey, key);
     return key;
   }
