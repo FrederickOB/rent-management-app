@@ -10,6 +10,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
+import { FilterBar } from '@/components/templates';
 import { Field, SelectField, controlClass } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -55,48 +56,52 @@ export function TasksView() {
   const now = new Date();
   return (
     <>
-      <div role="group" aria-label="Whose tasks" className="flex flex-wrap gap-2">
-        {(['mine', 'all'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={which === option}
-            onClick={() => setWhich(option)}
-            className={cn(
-              'min-h-11 rounded-md px-4 py-2 text-sm font-medium',
-              which === option
-                ? 'bg-brand text-brand-contrast'
-                : 'border border-input bg-card text-foreground hover:bg-accent',
-            )}
+      <Card className="overflow-hidden">
+        <FilterBar label="Filter the task list">
+          <div
+            role="group"
+            aria-label="Whose tasks"
+            className="flex flex-wrap items-end gap-2 sm:col-span-2"
           >
-            {option === 'mine' ? 'Mine' : 'Everyone’s I can see'}
-          </button>
-        ))}
-      </div>
-      <Card>
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
-            <SelectField
-              label="Status"
-              value={status}
-              options={[
-                { value: '', label: 'Any status' },
-                { value: 'open', label: TASK_STATUS_LABELS.open },
-                { value: 'done', label: TASK_STATUS_LABELS.done },
-                { value: 'cancelled', label: TASK_STATUS_LABELS.cancelled },
-              ]}
-              onChange={(event) => setStatus(event.target.value as TaskStatus | '')}
-            />
-            <SelectField
-              label="Kind"
-              value={kind}
-              options={[
-                { value: '', label: 'Any kind' },
-                ...TASK_KINDS.map((k) => ({ value: k, label: TASK_KIND_LABELS[k] })),
-              ]}
-              onChange={(event) => setKind(event.target.value as TaskKind | '')}
-            />
+            {(['mine', 'all'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={which === option}
+                onClick={() => setWhich(option)}
+                className={cn(
+                  'min-h-11 rounded-md border px-4 py-2 text-sm font-medium',
+                  which === option
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-input bg-card text-foreground hover:bg-accent',
+                )}
+              >
+                {option === 'mine' ? 'Mine' : 'Everyone’s I can see'}
+              </button>
+            ))}
           </div>
+          <SelectField
+            label="Status"
+            value={status}
+            options={[
+              { value: '', label: 'Any status' },
+              { value: 'open', label: TASK_STATUS_LABELS.open },
+              { value: 'done', label: TASK_STATUS_LABELS.done },
+              { value: 'cancelled', label: TASK_STATUS_LABELS.cancelled },
+            ]}
+            onChange={(event) => setStatus(event.target.value as TaskStatus | '')}
+          />
+          <SelectField
+            label="Kind"
+            value={kind}
+            options={[
+              { value: '', label: 'Any kind' },
+              ...TASK_KINDS.map((k) => ({ value: k, label: TASK_KIND_LABELS[k] })),
+            ]}
+            onChange={(event) => setKind(event.target.value as TaskKind | '')}
+          />
+        </FilterBar>
+        <CardBody>
           {message ? <Alert tone="success">{message}</Alert> : null}
           {problem ? <LoadFailed message={problem} onRetry={() => void load()} /> : null}
           {tasks === null && !problem ? <Loading what="tasks" /> : null}

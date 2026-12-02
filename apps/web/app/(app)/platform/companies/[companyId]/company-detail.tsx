@@ -83,11 +83,11 @@ export function CompanyDetail({
   }, [load]);
 
   const back = (
-    <p className="text-sm">
+    <nav aria-label="Breadcrumb" className="text-sm">
       <Link href="/platform/companies" className="underline underline-offset-2">
         Companies
       </Link>
-    </p>
+    </nav>
   );
   if (problem && !detail)
     return (
@@ -112,16 +112,21 @@ export function CompanyDetail({
   return (
     <>
       {back}
-      <div className="space-y-2">
-        <PageHeader title={detail.company.name} />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{companyKindLabel(detail.kind)}</span>
-          <span aria-hidden="true">·</span>
-          <span data-testid="platform-company-tier">{tierLabel(detail.tier)}</span>
-          <SubscriptionStatusBadge status={detail.status} />
-          {detail.access === 'read_only' ? <Badge tone="red">Read-only for staff</Badge> : null}
-        </p>
-      </div>
+      <PageHeader
+        title={detail.company.name}
+        description={
+          <>
+            {companyKindLabel(detail.kind)} <span aria-hidden="true">·</span>{' '}
+            <span data-testid="platform-company-tier">{tierLabel(detail.tier)}</span>
+          </>
+        }
+        badges={
+          <>
+            <SubscriptionStatusBadge status={detail.status} />
+            {detail.access === 'read_only' ? <Badge tone="red">Read-only for staff</Badge> : null}
+          </>
+        }
+      />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       <Tabs
         label="Parts of the company’s record"

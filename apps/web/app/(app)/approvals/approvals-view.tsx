@@ -241,7 +241,11 @@ function ApprovalsList({ names }: { readonly names: readonly [string, string][] 
 
   return (
     <>
-      <div role="tablist" aria-label="Which requests" className="flex gap-2">
+      <div
+        role="tablist"
+        aria-label="Which requests"
+        className="flex flex-wrap gap-1 border-b border-border"
+      >
         {(['open', 'closed'] as const).map((tab) => (
           <button
             key={tab}
@@ -257,10 +261,10 @@ function ApprovalsList({ names }: { readonly names: readonly [string, string][] 
             onKeyDown={onTabKey}
             onClick={() => choose(tab)}
             className={cn(
-              'min-h-11 rounded-md px-4 py-2 text-sm font-medium',
+              '-mb-px min-h-11 rounded-t-md border-b-2 px-3 py-2 text-sm font-medium',
               which === tab
-                ? 'bg-brand text-brand-contrast'
-                : 'border border-input bg-card text-foreground hover:bg-accent',
+                ? 'border-primary font-semibold text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {tab === 'open' ? 'Waiting' : 'Closed'}

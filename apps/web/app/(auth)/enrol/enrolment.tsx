@@ -6,7 +6,8 @@ import { BackupCodeList } from '@/components/backup-codes';
 import { SignOutButton } from '@/components/sign-out-button';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../auth-card-header';
 import { CheckboxField, TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { authProblem } from '@/lib/errors';
@@ -104,8 +105,8 @@ export function Enrolment({ name }: { readonly name: string }) {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Set up two-step sign-in</span>}
+      <AuthCardHeader
+        title="Set up two-step sign-in"
         description={`${name}, staff accounts need an authenticator app as well as a password. It takes about two minutes.`}
       />
       <CardBody>

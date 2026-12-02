@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../../auth-card-header';
 import { TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { authProblem } from '@/lib/errors';
@@ -53,8 +54,8 @@ export function TotpChallenge() {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Two-step sign-in</span>}
+      <AuthCardHeader
+        title="Two-step sign-in"
         description={
           mode === 'totp'
             ? 'Open your authenticator app and enter the 6-digit code for Rent Platform.'

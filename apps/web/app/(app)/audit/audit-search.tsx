@@ -297,7 +297,7 @@ function AuditEventItem({
     event.actorName ??
     (event.actorPersonId ? `Person ${event.actorPersonId}` : humanise(event.actorKind));
   return (
-    <li data-testid="audit-event" className="rounded-lg border border-border bg-card p-4 shadow-sm">
+    <li data-testid="audit-event" className="rounded-card border border-border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-mono text-sm font-semibold text-foreground">{event.action}</p>
         <p className="text-sm text-muted-foreground">

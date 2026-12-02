@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../auth-card-header';
 import { TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { authProblem } from '@/lib/errors';
@@ -24,7 +25,7 @@ export function SetPasswordForm({ token }: { readonly token: string | null }) {
   if (!token) {
     return (
       <Card>
-        <CardHeader title={<span className="text-xl">This link has expired</span>} />
+        <AuthCardHeader title="This link has expired" />
         <CardBody>
           <Alert tone="error">This link is not valid, has expired or has already been used.</Alert>
           <p className="text-sm text-muted-foreground">
@@ -38,7 +39,7 @@ export function SetPasswordForm({ token }: { readonly token: string | null }) {
   if (done) {
     return (
       <Card>
-        <CardHeader title={<span className="text-xl">Your password is set</span>} />
+        <AuthCardHeader title="Your password is set" />
         <CardBody>
           <Alert tone="success">
             Sign in with your email address and new password. You will then set up two-step sign-in.
@@ -79,8 +80,8 @@ export function SetPasswordForm({ token }: { readonly token: string | null }) {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Set your password</span>}
+      <AuthCardHeader
+        title="Set your password"
         description={`Choose a password for your Rent Platform account. A long phrase is easier to remember and harder to guess; a password found in a data breach is refused. ${LINK_LIFETIMES_TEXT}`}
       />
       <CardBody>

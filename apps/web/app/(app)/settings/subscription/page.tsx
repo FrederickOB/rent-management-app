@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageRefusal } from '@/components/page-refusal';
 import { PageHeader } from '@/components/page-header';
+import { SettingsStack } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getCompany, getMe } from '@/lib/server/session';
 import { SubscriptionView } from './subscription-view';
@@ -27,7 +28,9 @@ export default async function SubscriptionPage() {
         title="Subscription"
         description="Your plan is billed monthly in arrears: each unit with a lease on any day of the month, at its band’s rate, and never below the plan’s minimum. Vacant units are free."
       />
-      <SubscriptionView canGrantSupport={allowed(me, 'support.grant')} />
+      <SettingsStack>
+        <SubscriptionView canGrantSupport={allowed(me, 'support.grant')} />
+      </SettingsStack>
     </>
   );
 }

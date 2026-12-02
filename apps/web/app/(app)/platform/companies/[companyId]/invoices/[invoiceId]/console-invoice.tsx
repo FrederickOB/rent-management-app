@@ -39,14 +39,14 @@ export function ConsoleInvoice({
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (
-    <p className="text-sm">
+    <nav aria-label="Breadcrumb" className="text-sm">
       <Link
         href={`/platform/companies/${companyId}?tab=invoices`}
         className="underline underline-offset-2"
       >
         The company’s invoices
       </Link>
-    </p>
+    </nav>
   );
   if (state.status === 'loading')
     return (

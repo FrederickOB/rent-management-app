@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageRefusal } from '@/components/page-refusal';
 import { PageHeader } from '@/components/page-header';
+import { SettingsStack } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getCompany, getMe } from '@/lib/server/session';
 import { MessagingSettingsForm } from './messaging-settings-form';
@@ -29,7 +30,9 @@ export default async function MessagingSettingsPage() {
             : 'You can view these settings. Ask an administrator to change them.'
         }
       />
-      <MessagingSettingsForm canEdit={canEdit} />
+      <SettingsStack>
+        <MessagingSettingsForm canEdit={canEdit} />
+      </SettingsStack>
     </>
   );
 }

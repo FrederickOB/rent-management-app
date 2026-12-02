@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../../auth-card-header';
 import { TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { authProblem } from '@/lib/errors';
@@ -85,8 +86,8 @@ export function PhoneSignInForm() {
   if (step.kind === 'phone') {
     return (
       <Card>
-        <CardHeader
-          title={<span className="text-xl">Sign in with your phone</span>}
+        <AuthCardHeader
+          title="Sign in with your phone"
           description="For caretakers. We text a 6-digit code to the phone number your agency has on record."
         />
         <CardBody>
@@ -120,8 +121,8 @@ export function PhoneSignInForm() {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Enter your code</span>}
+      <AuthCardHeader
+        title="Enter your code"
         description="If this number is on record, a code is on its way by SMS. It expires in 10 minutes."
       />
       <CardBody>

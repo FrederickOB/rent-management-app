@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { SignOutButton } from '@/components/sign-out-button';
 import { Alert } from '@/components/ui/alert';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../auth-card-header';
 import { api } from '@/lib/api';
 import { toProblem } from '@/lib/errors';
 import { companyKindLabel, roleLabel } from '@/lib/format';
@@ -34,8 +35,8 @@ export function CompanyPicker({
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Choose a company</span>}
+      <AuthCardHeader
+        title="Choose a company"
         description="You work in more than one company. Choose the one to work in now; you can switch later."
       />
       <CardBody>

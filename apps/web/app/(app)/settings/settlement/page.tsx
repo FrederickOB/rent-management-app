@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { SettingsStack } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getMe, loadOwners } from '@/lib/server/session';
 import { SettlementView } from './settlement-view';
@@ -33,22 +34,24 @@ export default async function SettlementPage() {
         title="Settlement accounts"
         description="Rent paid by mobile money or card settles straight from the payment provider into these bank accounts; the platform never holds it. A new account needs a second person’s approval, and takes rent 24 hours after it is approved."
       />
-      <SettlementView
-        companyKind={companyKind}
-        owners={
-          owners?.ok
-            ? owners.data
-                .filter((o) => !o.archived)
-                .map((o) => ({ id: o.id, label: `${o.displayName} (${o.reference})` }))
-            : []
-        }
-        can={{
-          change: canChange,
-          reveal: allowed(me, 'settlement_account.reveal'),
-          changeAgency: allowed(me, 'settlement_account.change_agency'),
-          seeApprovals: allowed(me, 'approval.view'),
-        }}
-      />
+      <SettingsStack>
+        <SettlementView
+          companyKind={companyKind}
+          owners={
+            owners?.ok
+              ? owners.data
+                  .filter((o) => !o.archived)
+                  .map((o) => ({ id: o.id, label: `${o.displayName} (${o.reference})` }))
+              : []
+          }
+          can={{
+            change: canChange,
+            reveal: allowed(me, 'settlement_account.reveal'),
+            changeAgency: allowed(me, 'settlement_account.change_agency'),
+            seeApprovals: allowed(me, 'approval.view'),
+          }}
+        />
+      </SettingsStack>
     </>
   );
 }

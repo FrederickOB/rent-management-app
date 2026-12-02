@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageRefusal } from '@/components/page-refusal';
 import { PageHeader } from '@/components/page-header';
+import { SettingsStack } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getCompany, getMe } from '@/lib/server/session';
 import { NoticeSettingsForm } from './notice-settings-form';
@@ -29,8 +30,10 @@ export default async function NoticeSettingsPage() {
         title="Notice settings"
         description="Notices to quit, the reminders after a notice is issued, the hours tenants may be messaged, and how long links last."
       />
-      <QuitAcknowledgementCard />
-      <NoticeSettingsForm company={company} canEdit={allowed(me, 'company.update')} />
+      <SettingsStack>
+        <QuitAcknowledgementCard />
+        <NoticeSettingsForm company={company} canEdit={allowed(me, 'company.update')} />
+      </SettingsStack>
     </>
   );
 }
