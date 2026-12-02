@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import { act, cleanup, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import TabsLayout from '../app/(tabs)/_layout';
-import { TABS, tabTestId } from '../src/tabs';
+import { openFromOutside, TABS, tabTestId } from '../src/tabs';
 
 // M13 plan 4.7: the tab bar, run in Expo Router's own in-memory router. The layouts are the
 // app's (the tabs) or a plain stack like the app's (the root, without its session and push
@@ -183,6 +183,25 @@ describe('M13 the tab bar: Home, Payments, Repairs, Messages and Profile', () =>
     expect(fromTenancy.getPathname()).toBe('/repairs');
     expect(screen.getByText('Repairs screen')).toBeTruthy();
     expect(screen.getAllByTestId('tab-repairs', all)).toHaveLength(1);
+  });
+
+  it('a notification for a place, tapped on a pushed screen, goes to that place with one tab bar', async () => {
+    const result = await renderRouter(ROUTES, { initialUrl: '/home' });
+    await act(async () => {
+      router.push('/tenancy/0193a7c0-0000-7000-8000-0000000000a1');
+    });
+    await act(async () => {
+      openFromOutside(router, '/payments', result.getPathname());
+    });
+    expect(result.getPathname()).toBe('/payments');
+    expect(screen.getByText('Payments screen')).toBeTruthy();
+    expect(screen.getAllByTestId('tab-payments', all)).toHaveLength(1);
+    // Any other screen is pushed on top, with the place left beneath.
+    await act(async () => {
+      openFromOutside(router, '/to-sign', result.getPathname());
+    });
+    expect(result.getPathname()).toBe('/to-sign');
+    expect(screen.getAllByTestId('tab-payments', all)).toHaveLength(1);
   });
 
   it('sign-in replaces the tabs: no tab bar once the session has ended', async () => {
