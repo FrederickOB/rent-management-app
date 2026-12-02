@@ -13,11 +13,12 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'border-primary bg-primary text-primary-foreground enabled:hover:bg-primary/85',
-        secondary: 'border-input bg-card text-foreground enabled:hover:bg-accent',
+        primary:
+          'border-primary bg-primary text-primary-foreground not-disabled:hover:bg-primary/85',
+        secondary: 'border-input bg-card text-foreground not-disabled:hover:bg-accent',
         danger:
-          'border-destructive bg-destructive text-destructive-foreground enabled:hover:bg-destructive/90',
-        ghost: 'border-transparent bg-transparent text-foreground enabled:hover:bg-accent',
+          'border-destructive bg-destructive text-destructive-foreground not-disabled:hover:bg-destructive/90',
+        ghost: 'border-transparent bg-transparent text-foreground not-disabled:hover:bg-accent',
       },
       size: {
         md: 'min-h-11 px-4 py-2 text-sm',
