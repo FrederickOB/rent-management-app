@@ -21,6 +21,8 @@ export type CachedView<T> =
 export interface CachedLoaded<T> {
   readonly view: CachedView<T>;
   reload(): void;
+  /** reload, even while a request is under way (useLoad). */
+  refresh(): void;
   retry(): void;
 }
 
@@ -52,7 +54,7 @@ export function useCachedLoad<T>(
     async (): Promise<Timed<T>> => ({ data: await load(), fetchedAt: new Date().toISOString() }),
     [load],
   );
-  const { state, reload, retry } = useLoad(timed, enabled && personId !== null);
+  const { state, reload, refresh, retry } = useLoad(timed, enabled && personId !== null);
 
   useEffect(() => {
     if (state.status === 'ready' && state.refreshProblem === null && personId) {
@@ -100,5 +102,5 @@ export function useCachedLoad<T>(
     };
   } else view = { status: 'error', problem: state.problem };
 
-  return { view, reload, retry };
+  return { view, reload, refresh, retry };
 }

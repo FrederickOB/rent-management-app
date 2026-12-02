@@ -1,5 +1,23 @@
-import { createHmac } from 'node:crypto';
-import { expect, request as playwrightRequest, type APIRequestContext } from '@playwright/test';
+import { createHash, createHmac } from 'node:crypto';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+} from '@playwright/test';
 
 /**
  * Helpers for the signing specs (TL-07). They drive the running stack (pnpm dev): staff act
@@ -46,22 +64,143 @@ async function postAuth(api: APIRequestContext, path: string, data: unknown) {
   }
 }
 
-/** The demo manager, signed in to the API with password and TOTP. */
-export async function managerApi(): Promise<APIRequestContext> {
-  const api = await playwrightRequest.newContext({
+/*
+ * M12 (M11 founder decision 9): the API accepts a sign-in code's 30-second step once per person
+ * (401 TOTP_CODE_REUSED). So the run signs the manager in once and every spec reuses that session,
+ * as apps/web/e2e/helpers.ts does. The session and the last step used are kept in the run's output
+ * folder, which Playwright empties when a run starts, and shared by the run's workers; a lock lets
+ * one worker at a time sign in. A session that has ended is replaced by a new sign-in.
+ */
+
+const STEP_MS = 30_000;
+/**
+ * Steps to wait through when a step is already taken: suites run before this one in the same run
+ * or CI job (web, links, tenant) sign the same seeded people in, each claiming a step.
+ */
+const REUSED_RETRIES = 2;
+
+/** This run's saved session, last step and lock for a person, named by a hash, never the email. */
+function authFile(email: string, extension: 'json' | 'step' | 'lock'): string {
+  const dir = join(test.info().project.outputDir, '.auth');
+  mkdirSync(dir, { recursive: true });
+  const key = createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 16);
+  return join(dir, `${key}.${extension}`);
+}
+
+/** Gives the hook or test time for a lock and up to three 30-second steps. */
+function allowForSignIn(): void {
+  const info = test.info();
+  if (info.timeout > 0) info.setTimeout(info.timeout + (REUSED_RETRIES + 2) * STEP_MS);
+}
+
+/** The lock's holder touches it this often while it signs in... */
+const LOCK_BEAT_MS = 5_000;
+/**
+ * ...so a lock untouched this long was left by a worker that stopped. Well inside the time a
+ * waiting hook is given (allowForSignIn), so a waiter clears it before it times out.
+ */
+const LOCK_STALE_MS = 20_000;
+
+/** One sign-in per person at a time across the run's workers. */
+async function withSignInLock<T>(email: string, work: () => Promise<T>): Promise<T> {
+  const lock = authFile(email, 'lock');
+  let waited = false;
+  for (;;) {
+    try {
+      closeSync(openSync(lock, 'wx'));
+      break;
+    } catch {
+      if (!waited) allowForSignIn();
+      waited = true;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS) rmSync(lock, { force: true });
+      } catch {
+        // Released meanwhile.
+      }
+      await sleep(250);
+    }
+  }
+  const beat = setInterval(() => {
+    try {
+      const now = new Date();
+      utimesSync(lock, now, now);
+    } catch {
+      // Cleared as stale by another worker: it signs in on its own; the retry covers a clash.
+    }
+  }, LOCK_BEAT_MS);
+  try {
+    return await work();
+  } finally {
+    clearInterval(beat);
+    rmSync(lock, { force: true });
+  }
+}
+
+/** A demo TOTP code from a step this run has not used for this person; waits for one if needed. */
+async function freshCode(email: string): Promise<string> {
+  const file = authFile(email, 'step');
+  const last = Number(existsSync(file) ? readFileSync(file, 'utf8').trim() : '-1');
+  if (Math.floor(Date.now() / STEP_MS) <= last)
+    await sleep((last + 1) * STEP_MS - Date.now() + 500);
+  const step = Math.floor(Date.now() / STEP_MS);
+  writeFileSync(file, String(step));
+  return totp(DEMO_TOTP_SECRET, step * STEP_MS);
+}
+
+/** The API refused the code because its step was already used (by the seed or another run). */
+async function codeReused(response: Awaited<ReturnType<APIRequestContext['post']>>) {
+  if (response.status() !== 401) return false;
+  const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  return body?.code === 'TOTP_CODE_REUSED';
+}
+
+const newApi = (storageState?: Awaited<ReturnType<APIRequestContext['storageState']>>) =>
+  playwrightRequest.newContext({
     baseURL: API,
     extraHTTPHeaders: { origin: WEB_ORIGIN },
+    ...(storageState ? { storageState } : {}),
   });
-  const signIn = await postAuth(api, '/api/auth/sign-in/email', {
-    email: MANAGER.email,
-    password: MANAGER.password,
+
+/** Whether a context's session is live and fully signed in. */
+async function sessionReady(api: APIRequestContext): Promise<boolean> {
+  const me = await api.get('/me');
+  if (me.status() !== 200) return false;
+  return ((await me.json()) as { state?: string }).state === 'ready';
+}
+
+/** A real sign-in with password and a fresh TOTP code. */
+async function signIn(email: string, password: string): Promise<APIRequestContext> {
+  allowForSignIn();
+  const api = await newApi();
+  const signedIn = await postAuth(api, '/api/auth/sign-in/email', { email, password });
+  expect(signedIn.status(), 'sign in with the demo password (run pnpm db:seed)').toBe(200);
+  let verify = await postAuth(api, '/api/auth/two-factor/verify-totp', {
+    code: await freshCode(email),
   });
-  expect(signIn.status(), 'sign in with the demo password (run pnpm db:seed)').toBe(200);
-  const verify = await postAuth(api, '/api/auth/two-factor/verify-totp', {
-    code: totp(DEMO_TOTP_SECRET),
-  });
+  for (let retry = 0; retry < REUSED_RETRIES && (await codeReused(verify)); retry += 1)
+    verify = await postAuth(api, '/api/auth/two-factor/verify-totp', {
+      code: await freshCode(email),
+    });
   expect(verify.status(), 'TOTP verification').toBe(200);
   return api;
+}
+
+/**
+ * The demo manager, signed in to the API with password and TOTP: the run's one session for them,
+ * in a context of its own (disposing it ends nothing).
+ */
+export async function managerApi(): Promise<APIRequestContext> {
+  return withSignInLock(MANAGER.email, async () => {
+    const saved = authFile(MANAGER.email, 'json');
+    if (existsSync(saved)) {
+      const api = await newApi(JSON.parse(readFileSync(saved, 'utf8')));
+      if (await sessionReady(api)) return api;
+      await api.dispose();
+    }
+    const api = await signIn(MANAGER.email, MANAGER.password);
+    writeFileSync(saved, JSON.stringify(await api.storageState()));
+    return api;
+  });
 }
 
 export async function ok<T>(

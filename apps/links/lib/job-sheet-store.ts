@@ -1,18 +1,17 @@
 import { createHash } from 'node:crypto';
 
 /**
- * What the job sheet remembers between posts, in this server's memory only (M8 review LT 6):
+ * What the job sheet remembers between posts in this server's memory (M8 review LT 6): **forms
+ * already being handled,** by the form's own id, so a second tap on the same form waits for the
+ * first and gets the same answer, instead of uploading and sending again.
  *
- * - **Photos already in storage** after a refused completion (a wrong or expired code), so the
- *   artisan retries with the code alone and nothing is uploaded twice. Kept for 30 minutes.
- * - **Forms already being handled,** by the form's own id, so a second tap on the same form waits
- *   for the first and gets the same answer, instead of uploading and sending again.
+ * The photos kept after a refused completion are no longer here: the API keeps them against the
+ * link, so any links server finds them (M12 plan 4.3; lib/job-sheet-kept.ts).
  *
- * Keys hold a hash of the token, never the token. Kept on `globalThis`, so the page and the routes
- * share it whichever bundle loads them. With several servers, a retry that reaches another one
- * simply asks for the photos again.
+ * Keys hold a hash of the token, never the token. Kept on `globalThis`, so the routes share it
+ * whichever bundle loads them. With several servers, a second tap that reaches another one is not
+ * caught here; the API's own state still records the step once.
  */
-const KEPT_MS = 30 * 60_000;
 const FORM_MS = 10 * 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,33 +21,16 @@ interface Snapshot {
   readonly body: string | null;
 }
 interface Store {
-  readonly kept: Map<string, { readonly uploadIds: readonly string[]; readonly at: number }>;
   readonly forms: Map<string, { readonly at: number; readonly answer: Promise<Snapshot> }>;
 }
 
-const holder = globalThis as typeof globalThis & { __rentJobSheetStore?: Store };
-const store: Store = (holder.__rentJobSheetStore ??= { kept: new Map(), forms: new Map() });
+const holder = globalThis as typeof globalThis & { __rentJobSheetForms?: Store };
+const store: Store = (holder.__rentJobSheetForms ??= { forms: new Map() });
 
 const keyOf = (token: string) => createHash('sha256').update(token).digest('base64url');
 
 function prune(now = Date.now()): void {
-  for (const [key, entry] of store.kept) if (now - entry.at > KEPT_MS) store.kept.delete(key);
   for (const [key, entry] of store.forms) if (now - entry.at > FORM_MS) store.forms.delete(key);
-}
-
-/** Photos uploaded for a completion the API refused: the next try may use them. */
-export function keepUploads(token: string, uploadIds: readonly string[]): void {
-  if (uploadIds.length === 0) return;
-  store.kept.set(keyOf(token), { uploadIds: [...uploadIds], at: Date.now() });
-}
-
-export function keptUploads(token: string): readonly string[] {
-  prune();
-  return store.kept.get(keyOf(token))?.uploadIds ?? [];
-}
-
-export function forgetUploads(token: string): void {
-  store.kept.delete(keyOf(token));
 }
 
 /** A fresh id for one rendering of a form, sent back with it. */

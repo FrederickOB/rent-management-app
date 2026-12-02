@@ -5,5 +5,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["jest"]
   },
-  "include": ["app", "src", "__tests__", "e2e", "playwright.config.ts"]
+  "include": ["app", "src", "__tests__", "e2e", "playwright.config.ts", "app.config.ts"]
 }

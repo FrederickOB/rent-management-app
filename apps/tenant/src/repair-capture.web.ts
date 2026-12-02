@@ -13,9 +13,11 @@ export type Capture =
 
 export interface VoiceRecorder {
   readonly supported: boolean;
+  readonly starting: boolean;
+  readonly settling: boolean;
   readonly recording: boolean;
   readonly seconds: number;
-  start(): Promise<'started' | 'denied' | 'failed'>;
+  start(): Promise<'started' | 'denied' | 'failed' | 'no_answer'>;
   stop(): Promise<ChosenMedia | null>;
 }
 
@@ -110,12 +112,17 @@ export async function chooseVoiceFile(): Promise<Capture> {
 
 const NONE: VoiceRecorder = {
   supported: false,
+  starting: false,
+  settling: false,
   recording: false,
   seconds: 0,
   start: async () => 'failed',
   stop: async () => null,
 };
 
-export function useVoiceRecorder(_onAutoStop?: (note: ChosenMedia | null) => void): VoiceRecorder {
+export function useVoiceRecorder(
+  _onAutoStop?: (note: ChosenMedia | null) => void,
+  _onNoAnswer?: () => void,
+): VoiceRecorder {
   return NONE;
 }

@@ -5,7 +5,6 @@ import { POST as code } from '../app/j/[token]/code/route';
 import { POST as complete } from '../app/j/[token]/complete/route';
 import { SheetScreen } from '../app/j/[token]/screens';
 import { jobSheetProblem } from './job-sheet';
-import { forgetUploads } from './job-sheet-store';
 import type { JobSheetView } from './links-api';
 
 // The one-time code on the job sheet (MI-06; decision 6), as M3's signing page words it: a wrong
@@ -90,7 +89,6 @@ const locked = () =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  forgetUploads(TOKEN);
 });
 
 describe('MI-06 the job sheet’s code problems, as the signing page words them', () => {

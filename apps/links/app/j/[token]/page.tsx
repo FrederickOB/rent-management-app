@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { keptUploads } from '../../../lib/job-sheet-store';
+import { keptUploads } from '../../../lib/job-sheet-kept';
 import { clientFrom, isToken, openJobSheet } from '../../../lib/links-api';
 import { ClosedScreen, DoneScreen, SheetScreen, Trouble } from './screens';
 
@@ -29,7 +29,8 @@ export default async function JobSheetPage({
       Array.isArray(value) ? value[0] : value,
     ]),
   );
-  const opened = await openJobSheet(token, clientFrom(await headers()));
+  const client = clientFrom(await headers());
+  const opened = await openJobSheet(token, client);
   if (!opened.ok) {
     if (opened.status === 404) notFound();
     return <Trouble busy={opened.status === 429} />;
@@ -42,7 +43,7 @@ export default async function JobSheetPage({
           token={token}
           sheet={sheet}
           query={query}
-          kept={sheet.actions.complete ? keptUploads(token).length : 0}
+          kept={sheet.actions.complete ? (await keptUploads(token, client)).length : 0}
         />
       );
     case 'done':

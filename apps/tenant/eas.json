@@ -9,13 +9,26 @@
       "distribution": "internal",
       "env": { "EXPO_PUBLIC_API_URL": "http://localhost:3700" }
     },
-    "preview": {
+    "staging": {
       "distribution": "internal",
-      "channel": "preview"
+      "channel": "staging",
+      "android": { "buildType": "apk" },
+      "env": {
+        "APP_VARIANT": "staging",
+        "EXPO_PUBLIC_API_URL": "https://api.staging.m12b-domain.invalid"
+      }
+    },
+    "preview": {
+      "extends": "staging"
     },
     "production": {
+      "distribution": "store",
       "channel": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_API_URL": "https://api.m12b-domain.invalid"
+      }
     }
   },
   "submit": {

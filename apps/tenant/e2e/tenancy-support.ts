@@ -1,6 +1,7 @@
 import {
   expect,
   request as playwrightRequest,
+  test,
   type APIRequestContext,
   type Page,
 } from '@playwright/test';
@@ -68,22 +69,109 @@ async function postAuth(api: APIRequestContext, path: string, data: unknown) {
   }
 }
 
-/** A seeded staff member, signed in to the API with password and TOTP. */
-export async function staffApi(person: { readonly email: string }): Promise<APIRequestContext> {
-  const api = await playwrightRequest.newContext({
+/*
+ * M12 (M11 founder decision 9): the API accepts a sign-in code's 30-second step once per person
+ * (401 TOTP_CODE_REUSED). So each staff member signs in once and every spec reuses that session,
+ * as apps/web/e2e/helpers.ts does. The suite runs in one worker (playwright.config.ts), so the
+ * sessions and the last step used are kept in this worker's memory; a worker started after a
+ * failure signs in again, waiting for a fresh step when it must. A session that has ended is
+ * replaced by a new sign-in.
+ */
+
+const STEP_MS = 30_000;
+/**
+ * Steps to wait through when a step is already taken: suites run before this one in the same run
+ * or CI job (web, links, tenant) sign the same seeded people in, each claiming a step.
+ */
+const REUSED_RETRIES = 2;
+
+type SavedState = Awaited<ReturnType<APIRequestContext['storageState']>>;
+const sessions = new Map<string, SavedState>();
+const lastStep = new Map<string, number>();
+const signingIn = new Map<string, Promise<unknown>>();
+
+/** Gives the hook or test time for up to three 30-second steps. */
+function allowForSignIn(): void {
+  const info = test.info();
+  if (info.timeout > 0) info.setTimeout(info.timeout + (REUSED_RETRIES + 2) * STEP_MS);
+}
+
+/** A demo TOTP code from a step this worker has not used for this person; waits for one if needed. */
+async function freshCode(email: string): Promise<string> {
+  const last = lastStep.get(email) ?? -1;
+  if (Math.floor(Date.now() / STEP_MS) <= last)
+    await new Promise((resolve) => setTimeout(resolve, (last + 1) * STEP_MS - Date.now() + 500));
+  const step = Math.floor(Date.now() / STEP_MS);
+  lastStep.set(email, step);
+  return totp(DEMO_TOTP_SECRET, step * STEP_MS);
+}
+
+/** The API refused the code because its step was already used (by the seed or another run). */
+async function codeReused(response: Awaited<ReturnType<APIRequestContext['post']>>) {
+  if (response.status() !== 401) return false;
+  const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  return body?.code === 'TOTP_CODE_REUSED';
+}
+
+const newApi = (storageState?: SavedState) =>
+  playwrightRequest.newContext({
     baseURL: API,
     extraHTTPHeaders: { origin: WEB_ORIGIN },
+    ...(storageState ? { storageState } : {}),
   });
-  const signIn = await postAuth(api, '/api/auth/sign-in/email', {
-    email: person.email,
+
+/** Whether a context's session is live and fully signed in. */
+async function sessionReady(api: APIRequestContext): Promise<boolean> {
+  const me = await api.get('/me');
+  if (me.status() !== 200) return false;
+  return ((await me.json()) as { state?: string }).state === 'ready';
+}
+
+/** A real sign-in with password and a fresh TOTP code. */
+async function signIn(email: string): Promise<APIRequestContext> {
+  allowForSignIn();
+  const api = await newApi();
+  const signedIn = await postAuth(api, '/api/auth/sign-in/email', {
+    email,
     password: DEMO_PASSWORD,
   });
-  expect(signIn.status(), `sign in as ${person.email} (run pnpm db:seed)`).toBe(200);
-  const verify = await postAuth(api, '/api/auth/two-factor/verify-totp', {
-    code: await totp(DEMO_TOTP_SECRET),
+  expect(signedIn.status(), `sign in as ${email} (run pnpm db:seed)`).toBe(200);
+  let verify = await postAuth(api, '/api/auth/two-factor/verify-totp', {
+    code: await freshCode(email),
   });
+  for (let retry = 0; retry < REUSED_RETRIES && (await codeReused(verify)); retry += 1)
+    verify = await postAuth(api, '/api/auth/two-factor/verify-totp', {
+      code: await freshCode(email),
+    });
   expect(verify.status(), 'TOTP verification').toBe(200);
   return api;
+}
+
+/**
+ * A seeded staff member, signed in to the API with password and TOTP: this worker's one session
+ * for them, in a context of its own (disposing it ends nothing).
+ */
+export async function staffApi(person: { readonly email: string }): Promise<APIRequestContext> {
+  const email = person.email;
+  // One sign-in per person at a time.
+  while (signingIn.has(email)) await signingIn.get(email)!.catch(() => undefined);
+  const work = (async () => {
+    const saved = sessions.get(email);
+    if (saved) {
+      const api = await newApi(saved);
+      if (await sessionReady(api)) return api;
+      await api.dispose();
+    }
+    const api = await signIn(email);
+    sessions.set(email, await api.storageState());
+    return api;
+  })();
+  signingIn.set(email, work);
+  try {
+    return await work;
+  } finally {
+    signingIn.delete(email);
+  }
 }
 
 export async function ok<T>(

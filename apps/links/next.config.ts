@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
+  // M12 plan 4.3: the container image's build (apps/links/Dockerfile) sets NEXT_STANDALONE for
+  // Next.js's standalone server; local and CI builds keep the default output for `next start`.
+  output: process.env.NEXT_STANDALONE ? 'standalone' : undefined,
   poweredByHeader: false,
   reactStrictMode: true,
   // Every URL on this host can carry a link token, so dev logging stays off (CLAUDE.md section 9).
