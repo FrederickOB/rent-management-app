@@ -1,0 +1,5 @@
+{
+  "app": "node_modules/.bin/tsx bin/app.ts",
+  "output": "dist/cdk.out",
+  "watch": { "include": [] }
+}

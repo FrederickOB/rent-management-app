@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://*.amazonaws.com; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Region latency test</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1a1a1a;
+        --muted: #5c5c5c;
+        --line: #d6d6d6;
+        --accent: #0b6e4f;
+        --accent-fg: #ffffff;
+        --warn: #8a4b00;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141414;
+          --fg: #f0f0f0;
+          --muted: #a8a8a8;
+          --line: #3a3a3a;
+          --accent: #3fbf8f;
+          --accent-fg: #0b1f17;
+          --warn: #f0b060;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.45 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 34rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.3rem;
+        margin: 0 0 0.25rem;
+      }
+      p {
+        margin: 0.4rem 0;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      fieldset {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin: 0.8rem 0;
+        padding: 0.5rem 0.75rem 0.75rem;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0 0.25rem;
+      }
+      .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .choices label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 44px;
+        padding: 0 0.7rem;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+      }
+      input[type='text'] {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 0.6rem;
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      button,
+      a.button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        width: 100%;
+        min-height: 48px;
+        margin: 0.4rem 0;
+        font: inherit;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      progress {
+        width: 100%;
+        height: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.6rem 0;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 0.35rem 0.25rem;
+        border-bottom: 1px solid var(--line);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        white-space: nowrap;
+      }
+      textarea {
+        width: 100%;
+        min-height: 8rem;
+        font:
+          0.8rem/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.5rem;
+      }
+      .warn {
+        color: var(--warn);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Which AWS region is fastest from here?</h1>
+      <p class="muted">
+        This page times how long your phone takes to reach three Amazon data centres: Cape Town
+        (af-south-1), Ireland (eu-west-1) and London (eu-west-2). It sends nothing about you, takes
+        about a minute, and the result goes only where you send it. Please run it on mobile data,
+        not Wi-Fi, unless you choose "Broadband".
+      </p>
+
+      <form id="setup">
+        <fieldset>
+          <legend>Where are you?</legend>
+          <div class="choices">
+            <label><input type="radio" name="city" value="Accra" required /> Accra</label>
+            <label><input type="radio" name="city" value="Kumasi" /> Kumasi</label>
+            <label><input type="radio" name="city" value="Other" /> Other</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Which network?</legend>
+          <div class="choices">
+            <label><input type="radio" name="network" value="MTN" required /> MTN</label>
+            <label><input type="radio" name="network" value="Telecel" /> Telecel</label>
+            <label><input type="radio" name="network" value="AT" /> AT</label>
+            <label><input type="radio" name="network" value="Broadband" /> Broadband</label>
+            <label><input type="radio" name="network" value="Other" /> Other</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Your name (optional)</legend>
+          <input type="text" name="tester" maxlength="40" autocomplete="off" />
+        </fieldset>
+        <button type="submit" id="start">Start the test</button>
+      </form>
+
+      <section id="running" hidden>
+        <p id="status">Starting…</p>
+        <progress id="progress" max="1" value="0"></progress>
+      </section>
+
+      <section id="results" hidden>
+        <h2>Results</h2>
+        <p class="muted">
+          Milliseconds: lower is faster. "Warm" is one round trip on an open connection; "cold" is a
+          first visit (finding the address, connecting and setting up encryption).
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Region</th>
+              <th>Warm median</th>
+              <th>Warm p90</th>
+              <th>Cold median</th>
+              <th>Cold p90</th>
+            </tr>
+          </thead>
+          <tbody id="table"></tbody>
+        </table>
+        <p id="failures" class="warn" hidden></p>
+        <a id="whatsapp" class="button" target="_blank" rel="noopener noreferrer"
+          >Send on WhatsApp</a
+        >
+        <button type="button" class="secondary" id="copy">Copy the result</button>
+        <textarea id="text" readonly></textarea>
+        <button type="button" class="secondary" id="again">Run it again</button>
+      </section>
+    </main>
+
+    <script>
+      // stats:begin
+
+      /** The regions ADR-009 compares. */
+      const REGIONS = ['af-south-1', 'eu-west-1', 'eu-west-2'];
+      const EU_REGIONS = ['eu-west-1', 'eu-west-2'];
+      const MOBILE_NETWORKS = ['MTN', 'Telecel', 'AT'];
+      /** ADR-009: af-south-1 must beat the best EU region's mobile median by at least this much. */
+      const AF_SOUTH_MARGIN_MS = 30;
+
+      /**
+       * The nearest-rank percentile (q between 0 and 1) of a list of whole milliseconds: always one
+       * of the measured values, so nothing is rounded. Null for an empty list.
+       */
+      function percentile(values, q) {
+        if (values.length === 0) return null;
+        const sorted = [...values].sort((a, b) => a - b);
+        const rank = Math.max(1, Math.ceil(q * sorted.length));
+        return sorted[rank - 1];
+      }
+
+      const median = (values) => percentile(values, 0.5);
+
+      /** Fisher-Yates, with the random source passed in so tests can fix it. */
+      function shuffle(items, random) {
+        const out = [...items];
+        for (let i = out.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(random() * (i + 1));
+          [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+      }
+
+      /** The order of a run: every region once per round, in a fresh random order each round. */
+      function plan(rounds, regions, random) {
+        const steps = [];
+        for (let round = 1; round <= rounds; round += 1) {
+          for (const region of shuffle(regions, random)) steps.push({ round, region });
+        }
+        return steps;
+      }
+
+      /**
+       * Median and p90 per region, cold and warm apart. A sample is { region, kind: 'cold' | 'warm',
+       * ms: whole milliseconds, or null when the request failed }.
+       */
+      function summarise(samples, regions = REGIONS) {
+        const result = {};
+        for (const region of regions) {
+          const entry = { failures: 0 };
+          for (const kind of ['cold', 'warm']) {
+            const times = [];
+            for (const s of samples) {
+              if (s.region !== region || s.kind !== kind) continue;
+              if (s.ms === null) entry.failures += 1;
+              else times.push(s.ms);
+            }
+            entry[kind] = { n: times.length, median: median(times), p90: percentile(times, 0.9) };
+          }
+          result[region] = entry;
+        }
+        return result;
+      }
+
+      const show = (value) => (value === null ? '-' : String(value));
+
+      /**
+       * The text a tester sends on WhatsApp: a line for people, and a `#LT1` line the coordinator's
+       * decide.mjs reads. The tester's name, if given, is only on the first line.
+       */
+      function resultText(meta, summary, regions = REGIONS) {
+        const header = ['Rent latency test', meta.city, meta.network, meta.tester, meta.when]
+          .filter(Boolean)
+          .join(' | ');
+        const line = (kind) =>
+          `${kind} ms (median/p90): ` +
+          regions
+            .map((r) => `${r} ${show(summary[r][kind].median)}/${show(summary[r][kind].p90)}`)
+            .join(', ');
+        const failures = regions.reduce((sum, r) => sum + summary[r].failures, 0);
+        const machine =
+          `#LT1;${meta.city};${meta.network};${meta.when};` +
+          regions
+            .map((r) => {
+              const s = summary[r];
+              return `${r}=${show(s.warm.median)},${show(s.warm.p90)},${show(s.cold.median)},${show(s.cold.p90)},${s.failures}`;
+            })
+            .join(';');
+        return [header, line('warm'), line('cold'), `failed requests: ${failures}`, machine].join(
+          '\n',
+        );
+      }
+
+      /** Reads every `#LT1` line in pasted text (WhatsApp messages, in any order). */
+      function parseResults(text) {
+        const runs = [];
+        for (const raw of text.split(/\r?\n/)) {
+          const line = raw.trim();
+          if (!line.startsWith('#LT1;')) continue;
+          const [, city, network, when, ...regionParts] = line.split(';');
+          const regions = {};
+          for (const part of regionParts) {
+            const [region, values] = part.split('=');
+            if (!region || !values) continue;
+            const [warmMedian, warmP90, coldMedian, coldP90, failures] = values
+              .split(',')
+              .map((v) => (v === '-' ? null : Number(v)));
+            regions[region] = { warmMedian, warmP90, coldMedian, coldP90, failures };
+          }
+          runs.push({ city, network, when, regions });
+        }
+        return runs;
+      }
+
+      /**
+       * ADR-009's rule over every run: the median, across mobile runs, of each run's warm median per
+       * region. af-south-1 wins only if it is at least 30 ms below the best EU region and every
+       * service we need runs there (confirmed by a person); otherwise the faster EU region.
+       */
+      function decide(runs, { afSouthServicesConfirmed }) {
+        const mobile = runs.filter((r) => MOBILE_NETWORKS.includes(r.network));
+        const medians = {};
+        for (const region of REGIONS) {
+          medians[region] = median(
+            mobile.map((r) => r.regions[region]?.warmMedian).filter((v) => typeof v === 'number'),
+          );
+        }
+        const eu = EU_REGIONS.filter((r) => medians[r] !== null).sort(
+          (a, b) => medians[a] - medians[b],
+        );
+        if (mobile.length === 0 || eu.length === 0) {
+          return {
+            choice: 'eu-west-1',
+            reason: 'no mobile results: ADR-009 defaults to eu-west-1',
+            medians,
+            mobileRuns: mobile.length,
+          };
+        }
+        const bestEu = eu[0];
+        const af = medians['af-south-1'];
+        const margin = af === null ? null : medians[bestEu] - af;
+        if (margin !== null && margin >= AF_SOUTH_MARGIN_MS && afSouthServicesConfirmed) {
+          return {
+            choice: 'af-south-1',
+            reason: `af-south-1 is ${margin} ms faster than ${bestEu} on mobile`,
+            medians,
+            mobileRuns: mobile.length,
+          };
+        }
+        const why =
+          margin !== null && margin >= AF_SOUTH_MARGIN_MS
+            ? `af-south-1 is ${margin} ms faster, but its services are not confirmed`
+            : `af-south-1 is not ${AF_SOUTH_MARGIN_MS} ms faster than ${bestEu} on mobile (${margin === null ? 'no data' : `${margin} ms`})`;
+        return { choice: bestEu, reason: why, medians, mobileRuns: mobile.length };
+      }
+      // stats:end
+
+      // The page itself. Each round visits every region once, in a random order. Per region:
+      // a cold sample (a request to a new, random S3 host name in that region: a fresh DNS
+      // lookup, connection and TLS handshake) and a warm sample (DynamoDB's public /ping, on the
+      // connection a warm-up request opened). Neither needs an AWS account.
+      const ROUNDS = 10;
+      const TIMEOUT_MS = 10000;
+
+      const $ = (id) => document.getElementById(id);
+      const randomName = () => {
+        const bytes = new Uint8Array(12);
+        crypto.getRandomValues(bytes);
+        return 'lt-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      };
+      const random = () => {
+        const word = new Uint32Array(1);
+        crypto.getRandomValues(word);
+        return word[0] / 4294967296;
+      };
+      const pingUrl = (region) => 'https://dynamodb.' + region + '.amazonaws.com/ping';
+      const coldUrl = (region) => 'https://' + randomName() + '.s3.' + region + '.amazonaws.com/';
+
+      async function timed(url, mode) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+        const started = performance.now();
+        try {
+          await fetch(url, {
+            mode,
+            cache: 'no-store',
+            credentials: 'omit',
+            // A no-cors request must follow redirects; a CORS one never needs to.
+            redirect: mode === 'no-cors' ? 'follow' : 'error',
+            referrerPolicy: 'no-referrer',
+            signal: controller.signal,
+          });
+          return Math.ceil(performance.now() - started);
+        } catch (error) {
+          // A no-cors request to S3 answers 404 for the made-up bucket; some browsers then
+          // refuse to hand the answer to the page, but only after it arrived. A refusal that
+          // came back fast while online is that; an abort or an offline phone is a failure.
+          const elapsed = Math.ceil(performance.now() - started);
+          if (
+            mode === 'no-cors' &&
+            navigator.onLine !== false &&
+            !controller.signal.aborted &&
+            elapsed > 5
+          )
+            return elapsed;
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function run(meta) {
+        const samples = [];
+        const steps = plan(ROUNDS, REGIONS, random);
+        const total = REGIONS.length + steps.length;
+        let done = 0;
+        const tick = (label) => {
+          done += 1;
+          $('progress').value = done / total;
+          $('status').textContent = label;
+        };
+        for (const region of shuffle(REGIONS, random)) {
+          await timed(pingUrl(region), 'cors');
+          tick('Warming up ' + region + '…');
+        }
+        for (const step of steps) {
+          samples.push({
+            region: step.region,
+            kind: 'cold',
+            ms: await timed(coldUrl(step.region), 'no-cors'),
+          });
+          samples.push({
+            region: step.region,
+            kind: 'warm',
+            ms: await timed(pingUrl(step.region), 'cors'),
+          });
+          tick('Round ' + step.round + ' of ' + ROUNDS + ': ' + step.region);
+        }
+        return { meta, summary: summarise(samples) };
+      }
+
+      function render({ meta, summary }) {
+        const rows = REGIONS.map((region) => {
+          const s = summary[region];
+          const cell = (v) => '<td>' + (v === null ? '–' : v) + '</td>';
+          return (
+            '<tr><td>' +
+            region +
+            '</td>' +
+            cell(s.warm.median) +
+            cell(s.warm.p90) +
+            cell(s.cold.median) +
+            cell(s.cold.p90) +
+            '</tr>'
+          );
+        });
+        $('table').innerHTML = rows.join('');
+        const failures = REGIONS.reduce((sum, r) => sum + summary[r].failures, 0);
+        $('failures').hidden = failures === 0;
+        $('failures').textContent =
+          failures + ' requests failed or timed out. Please run it again later.';
+        const text = resultText(meta, summary);
+        $('text').value = text;
+        $('whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+        $('running').hidden = true;
+        $('results').hidden = false;
+      }
+
+      $('setup').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.target);
+        const now = new Date();
+        const meta = {
+          city: String(form.get('city')),
+          network: String(form.get('network')),
+          tester: String(form.get('tester') || '')
+            .replace(/[|;#\n]/g, ' ')
+            .trim(),
+          when: now.toISOString().slice(0, 16) + 'Z',
+        };
+        $('setup').hidden = true;
+        $('results').hidden = true;
+        $('running').hidden = false;
+        $('progress').value = 0;
+        render(await run(meta));
+      });
+
+      $('copy').addEventListener('click', async () => {
+        const text = $('text').value;
+        try {
+          await navigator.clipboard.writeText(text);
+          $('copy').textContent = 'Copied';
+        } catch {
+          $('text').select();
+          document.execCommand('copy');
+        }
+      });
+
+      $('again').addEventListener('click', () => {
+        $('results').hidden = true;
+        $('setup').hidden = false;
+        $('copy').textContent = 'Copy the result';
+      });
+    </script>
+  </body>
+</html>
