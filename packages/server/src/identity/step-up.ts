@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import type { Clock } from '../core/clock';
 import type { AppConfig } from '../core/config';
 import { ALERT_PORT, CLOCK, CONFIG, DATABASE } from '../core/tokens';
+import { betterAuthKeysOf, type BetterAuthKeys } from './auth-keys';
 import { claimTotpStep, totpSecretOf, totpStepOf } from './totp';
 
 /** Wrong step-up codes allowed per person in a window, then the step-up locks (R1 F4). */
@@ -33,6 +34,12 @@ export class StepUpVerifier {
     @Optional() @Inject(CLOCK) private readonly clock?: Clock,
   ) {}
 
+  /** Better Auth's decryption keys (M12 decision 7), read once. */
+  private get decryption() {
+    return (this.keys ??= betterAuthKeysOf(this.config)).decryption;
+  }
+  private keys: BetterAuthKeys | undefined;
+
   /** True when the code is the person's current TOTP code, unused, and the step-up is not locked. */
   async verifyTotp(personId: string, code: string, companyId?: string): Promise<boolean> {
     return (await this.check(personId, code, companyId)) === 'verified';
@@ -44,7 +51,7 @@ export class StepUpVerifier {
       await this.failed(personId, companyId, 'locked', attempt);
       return 'locked';
     }
-    const secret = await totpSecretOf(this.database, this.config.BETTER_AUTH_SECRET, personId);
+    const secret = await totpSecretOf(this.database, this.decryption, personId);
     const step = secret ? await totpStepOf(secret, code) : null;
     if (step !== null && (await claimTotpStep(this.database, personId, step))) {
       await this.reset(personId);

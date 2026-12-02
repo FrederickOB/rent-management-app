@@ -100,10 +100,10 @@ export function LogoUpload({
             <img
               src={company.branding.logoUrl}
               alt={`Current logo of ${company.displayName}`}
-              className="size-20 rounded-md border border-slate-200 bg-white object-contain p-1"
+              className="size-20 rounded-md border border-border bg-card object-contain p-1"
             />
           ) : (
-            <p className="text-sm text-slate-600">No logo yet.</p>
+            <p className="text-sm text-muted-foreground">No logo yet.</p>
           )}
         </div>
         {status.kind === 'error' ? <Alert tone="error">{status.message}</Alert> : null}
@@ -112,7 +112,7 @@ export function LogoUpload({
         {canEdit ? (
           <form onSubmit={upload} className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+              <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
                 Choose a new logo
               </label>
               <input
@@ -122,7 +122,7 @@ export function LogoUpload({
                 accept={LOGO_CONTENT_TYPES.join(',')}
                 disabled={working}
                 onChange={(event) => choose(event.target.files?.[0])}
-                className="block text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium"
+                className="block text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
               />
             </div>
             <Button type="submit" variant="secondary" pending={working}>

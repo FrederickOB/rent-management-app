@@ -25,7 +25,7 @@ export function AdvanceReportTable({
           <Th>Rule</Th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-border">
         {rows.map((row) => (
           <tr key={`${row.leaseId}-${row.paymentId}`} data-testid="advance-row">
             <Td>
@@ -35,20 +35,22 @@ export function AdvanceReportTable({
               >
                 {row.unitCode}
               </Link>
-              <p className="text-xs text-slate-600">{row.tenantName}</p>
+              <p className="text-xs text-muted-foreground">{row.tenantName}</p>
             </Td>
             <Td>{row.propertyName}</Td>
             <Td className="min-w-56 space-y-1">
               <p data-testid="advance-ahead">{aheadLabel(row)}</p>
-              {overBy(row) ? <p className="font-medium text-amber-900">{overBy(row)}</p> : null}
+              {overBy(row) ? (
+                <p className="font-medium text-warning-soft-foreground">{overBy(row)}</p>
+              ) : null}
               {row.policy === 'block' ? (
-                <p className="text-xs text-slate-700">
+                <p className="text-xs text-muted-foreground">
                   It arrived from a payment provider while the check refuses such advances, so it
                   was recorded for a person to look at.
                 </p>
               ) : null}
               {row.receivedOn ? (
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-muted-foreground">
                   {linkPayments ? (
                     <Link
                       href={`/payments/${row.paymentId}`}
@@ -62,7 +64,7 @@ export function AdvanceReportTable({
                 </p>
               ) : null}
             </Td>
-            <Td className="min-w-56 text-xs text-slate-700" data-testid="advance-rule">
+            <Td className="min-w-56 text-xs text-muted-foreground" data-testid="advance-rule">
               {ruleLabel(row.rule)}
             </Td>
           </tr>

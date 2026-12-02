@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../auth-card-header';
 import { TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { passwordSignInProblem } from '@/lib/errors';
@@ -43,8 +44,8 @@ export function SignInForm() {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Sign in</span>}
+      <AuthCardHeader
+        title="Sign in"
         description="With your email address and password: for landlords, owners, agency staff and advisers."
       />
       <CardBody>
@@ -72,7 +73,7 @@ export function SignInForm() {
             Sign in
           </Button>
         </form>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           <Link href="/sign-in/phone" className="font-medium underline underline-offset-2">
             Caretaker? Sign in with your phone
           </Link>

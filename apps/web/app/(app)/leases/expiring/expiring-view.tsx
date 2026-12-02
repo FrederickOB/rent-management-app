@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { Empty } from '@/components/load-state';
 import { LeaseStatusBadge } from '@/components/tenancy-badges';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -65,8 +67,8 @@ export function ExpiringView({
   }
 
   return (
-    <Card>
-      <CardBody>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter leases ending soon">
         <SelectField
           label="Ending within"
           value={String(days)}
@@ -76,15 +78,16 @@ export function ExpiringView({
             setDays(next);
             router.replace(`/leases/expiring?days=${next}`, { scroll: false });
           }}
-          className="max-w-xs"
         />
+      </FilterBar>
+      <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-600">No lease ends within {days} days.</p>
+          <Empty>No lease ends within {days} days.</Empty>
         ) : (
           <Table caption="Leases ending soon">
             <thead>
@@ -95,7 +98,7 @@ export function ExpiringView({
                 <Th>Renewal</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="expiring-row">
                   <Td>
@@ -105,12 +108,12 @@ export function ExpiringView({
                     >
                       {row.unitCode}
                     </Link>
-                    <p className="text-xs text-slate-600">{row.propertyName}</p>
+                    <p className="text-xs text-muted-foreground">{row.propertyName}</p>
                   </Td>
                   <Td>{row.tenantName || '—'}</Td>
                   <Td className="whitespace-nowrap">
                     {formatBusinessDate(row.endDate)}{' '}
-                    <span className="text-slate-600" data-testid="days-left">
+                    <span className="text-muted-foreground" data-testid="days-left">
                       ({daysLeftLabel(row.daysLeft)})
                     </span>
                     {row.status === 'ending' ? (
@@ -138,7 +141,7 @@ export function ExpiringView({
                         Offer a renewal
                       </Button>
                     ) : (
-                      <span className="text-slate-600">None</span>
+                      <span className="text-muted-foreground">None</span>
                     )}
                   </Td>
                 </tr>

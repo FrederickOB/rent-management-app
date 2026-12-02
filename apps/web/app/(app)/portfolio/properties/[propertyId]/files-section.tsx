@@ -136,7 +136,7 @@ export function FilesSection({
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {files === null && !problem ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : null}
@@ -149,12 +149,12 @@ export function FilesSection({
           >
             {/* With papers there are two lists to tell apart; otherwise the card title says it. */}
             {canSeePapers ? (
-              <h3 id="photos-heading" className="text-sm font-semibold text-slate-900">
+              <h3 id="photos-heading" className="text-sm font-semibold text-foreground">
                 Photos
               </h3>
             ) : null}
             {photos.length === 0 ? (
-              <p className="text-sm text-slate-600">No photos yet.</p>
+              <p className="text-sm text-muted-foreground">No photos yet.</p>
             ) : (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {photos.map((file, i) => (
@@ -163,7 +163,7 @@ export function FilesSection({
                       <button
                         type="button"
                         onClick={() => void open(file)}
-                        className="block w-full overflow-hidden rounded-md border border-slate-200"
+                        className="block w-full overflow-hidden rounded-md border border-border"
                         aria-label={`Open photo: ${label(file)}`}
                       >
                         {/* A short-lived signed link from the API, so a plain img: next/image would cache it past its expiry. */}
@@ -171,11 +171,11 @@ export function FilesSection({
                           src={file.thumbnailUrl}
                           alt={file.caption ?? `Photo ${i + 1} of the property`}
                           loading="lazy"
-                          className="aspect-[4/3] w-full bg-slate-100 object-cover"
+                          className="aspect-[4/3] w-full bg-muted object-cover"
                         />
                       </button>
                     ) : (
-                      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 p-2 text-center text-sm text-slate-600">
+                      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-md border border-dashed border-input bg-muted p-2 text-center text-sm text-muted-foreground">
                         {file.status === 'processing'
                           ? 'Preparing the photo…'
                           : `This photo could not be used: ${file.error ?? 'unknown problem'}`}
@@ -192,19 +192,19 @@ export function FilesSection({
 
         {canSeePapers && files ? (
           <section aria-labelledby="papers-heading" className="space-y-2">
-            <h3 id="papers-heading" className="text-sm font-semibold text-slate-900">
+            <h3 id="papers-heading" className="text-sm font-semibold text-foreground">
               Papers
             </h3>
             {papers.length === 0 ? (
-              <p className="text-sm text-slate-600">No papers yet.</p>
+              <p className="text-sm text-muted-foreground">No papers yet.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-border">
                 {papers.map((file) => (
                   <li key={file.id} data-testid="paper" className="space-y-2 py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{FILE_CATEGORY_LABELS[file.category]}</p>
-                        <p className="text-sm break-words text-slate-600">
+                        <p className="text-sm break-words text-muted-foreground">
                           {file.caption ?? file.originalFilename ?? 'No name'} · added{' '}
                           {formatDate(file.createdAt, timeZone)}
                         </p>
@@ -219,7 +219,7 @@ export function FilesSection({
                           Open
                         </Button>
                       ) : (
-                        <p className="text-sm text-slate-600">
+                        <p className="text-sm text-muted-foreground">
                           {file.status === 'processing'
                             ? 'Checking the file…'
                             : `Could not be used: ${file.error ?? 'unknown problem'}`}
@@ -321,10 +321,10 @@ function UploadForm({
     <form
       onSubmit={submit}
       aria-label="Upload a photo or paper"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3"
+      className="space-y-3 rounded-md border border-border bg-muted p-3"
     >
-      <h3 className="text-sm font-semibold text-slate-900">Upload</h3>
-      <p className="text-sm text-slate-600">
+      <h3 className="text-sm font-semibold text-foreground">Upload</h3>
+      <p className="text-sm text-muted-foreground">
         Photos: {fileTypesLabel(PHOTO_UPLOAD)}, up to {sizeLabel(PHOTO_UPLOAD.maxBytes)}.
         {canSeePapers
           ? ` Papers: ${fileTypesLabel(PAPER_UPLOAD)}, up to ${sizeLabel(PAPER_UPLOAD.maxBytes)}.`
@@ -351,7 +351,7 @@ function UploadForm({
         />
       </div>
       <div className="space-y-1">
-        <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+        <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
           File
         </label>
         <input
@@ -360,7 +360,7 @@ function UploadForm({
           type="file"
           accept={acceptFor(rule)}
           disabled={working}
-          className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium"
+          className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
         />
       </div>
       <Button type="submit" variant="secondary" pending={working}>

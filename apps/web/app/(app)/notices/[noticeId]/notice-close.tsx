@@ -110,7 +110,7 @@ export function CloseAndCorrect({
             onSubmit={close}
             noValidate
             aria-label="Close the notice"
-            className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3"
+            className="space-y-3 rounded-md border border-border bg-muted p-3"
           >
             <SelectField
               label="Outcome"
@@ -137,7 +137,7 @@ export function CloseAndCorrect({
               )}
             </Field>
             {notice.type === 'notice_to_quit' ? (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-muted-foreground">
                 Closing records the outcome only. It does not end the lease or the tenancy:
                 possession needs a court or Rent Control order (Act 220 s.17).
               </p>

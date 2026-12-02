@@ -128,10 +128,10 @@ function TemplateEditor({
       {rooms.map((room, index) => (
         <fieldset
           key={index}
-          className="space-y-2 rounded-md border border-slate-200 p-3"
+          className="space-y-2 rounded-md border border-border p-3"
           data-testid="template-room"
         >
-          <legend className="px-1 text-sm font-semibold text-slate-900">Room {index + 1}</legend>
+          <legend className="px-1 text-sm font-semibold text-foreground">Room {index + 1}</legend>
           <TextField
             label="Room"
             maxLength={80}
@@ -146,7 +146,7 @@ function TemplateEditor({
             className="[&_textarea]:font-sans"
           />
           {errors[index] ? (
-            <p className="text-sm font-medium text-red-700">{errors[index]}</p>
+            <p className="text-sm font-medium text-destructive">{errors[index]}</p>
           ) : null}
           <Button
             size="sm"
@@ -179,7 +179,7 @@ function TemplateEditor({
         <div
           role="group"
           aria-label="Confirm going back to the default"
-          className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm"
+          className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
         >
           <p>
             Go back to the default checklist? Your changes to it are replaced. Inspections already

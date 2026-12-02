@@ -23,6 +23,7 @@ import {
   InMemoryPush,
   InMemorySms,
   InMemoryWhatsApp,
+  AwsKms,
   LocalKms,
   MetaWhatsApp,
   PostmarkEmail,
@@ -39,7 +40,7 @@ import {
   type StoragePort,
 } from '@rent/integrations';
 import { systemClock, type Clock } from './clock';
-import { loadConfig, type AppConfig } from './config';
+import { DEV_BLIND_INDEX_MASTER_KEY, deploymentOf, loadConfig, type AppConfig } from './config';
 import { DbKeyStore } from './crypto/db-key-store';
 import { FieldCipher } from './crypto/field-cipher';
 import { IdempotencyStore } from './idempotency';
@@ -122,11 +123,15 @@ function whatsappFor(config: AppConfig): WhatsAppPort {
   return new InMemoryWhatsApp();
 }
 
-/** M6 decision 5: Expo's push service; the fake provider locally. */
+/**
+ * M6 decision 5: Expo's push service; the fake provider locally, and on staging, which runs the
+ * fakes under NODE_ENV=production (M12 decision 10; a production deployment refuses the fakes).
+ */
 function pushFor(config: AppConfig): PushPort {
-  if (config.NODE_ENV === 'production' || config.EXPO_ACCESS_TOKEN)
-    return new ExpoPush(config.EXPO_ACCESS_TOKEN ? { accessToken: config.EXPO_ACCESS_TOKEN } : {});
-  if (config.FAKE_PROVIDERS_URL) return new FakeProvidersPush(config.FAKE_PROVIDERS_URL);
+  if (config.EXPO_ACCESS_TOKEN) return new ExpoPush({ accessToken: config.EXPO_ACCESS_TOKEN });
+  if (config.FAKE_PROVIDERS_URL && deploymentOf(config) !== 'production')
+    return new FakeProvidersPush(config.FAKE_PROVIDERS_URL);
+  if (config.NODE_ENV === 'production') return new ExpoPush({});
   return new InMemoryPush();
 }
 
@@ -163,12 +168,43 @@ function storageFor(config: AppConfig): StoragePort {
   });
 }
 
-function kmsFor(config: AppConfig): KeyManagementPort {
-  if (!config.LOCAL_KMS_MASTER_KEY)
-    throw new Error('No KMS is configured (AWS KMS arrives with the first deployment)');
+/**
+ * M12 decision 7: AWS KMS when KMS_KEY_ID is set; the local stand-in otherwise, never in
+ * production, which refuses to start without KMS_KEY_ID.
+ */
+export function kmsFor(config: AppConfig): KeyManagementPort {
+  if (config.KMS_KEY_ID)
+    return new AwsKms({
+      keyId: config.KMS_KEY_ID,
+      ...(config.KMS_REGION ? { region: config.KMS_REGION } : {}),
+    });
   if (config.NODE_ENV === 'production')
-    throw new Error('The local KMS stand-in must not be used in production');
+    throw new Error('KMS_KEY_ID must be set in production (the local KMS stand-in is refused)');
+  if (!config.LOCAL_KMS_MASTER_KEY)
+    throw new Error('No KMS is configured: set KMS_KEY_ID, or LOCAL_KMS_MASTER_KEY locally');
   return new LocalKms(config.LOCAL_KMS_MASTER_KEY);
+}
+
+/**
+ * Field encryption (CLAUDE.md section 10). M12 review S6: production refuses the development
+ * blind-index key published in .env.example, as it refuses the development auth secret.
+ */
+export function fieldCipherFor(
+  config: AppConfig,
+  kms: KeyManagementPort,
+  database: Database,
+): FieldCipher {
+  if (!config.BLIND_INDEX_MASTER_KEY) throw new Error('BLIND_INDEX_MASTER_KEY is not set');
+  if (
+    config.NODE_ENV === 'production' &&
+    config.BLIND_INDEX_MASTER_KEY === DEV_BLIND_INDEX_MASTER_KEY
+  )
+    throw new Error('BLIND_INDEX_MASTER_KEY must be a secret of its own in production');
+  return new FieldCipher(
+    kms,
+    new DbKeyStore(database),
+    Buffer.from(config.BLIND_INDEX_MASTER_KEY, 'base64'),
+  );
 }
 
 @Injectable()
@@ -230,14 +266,8 @@ export class CoreModule {
       {
         provide: FIELD_CIPHER,
         inject: [KMS_PORT, DATABASE],
-        useFactory: (kms: KeyManagementPort, database: Database) => {
-          if (!config.BLIND_INDEX_MASTER_KEY) throw new Error('BLIND_INDEX_MASTER_KEY is not set');
-          return new FieldCipher(
-            kms,
-            new DbKeyStore(database),
-            Buffer.from(config.BLIND_INDEX_MASTER_KEY, 'base64'),
-          );
-        },
+        useFactory: (kms: KeyManagementPort, database: Database) =>
+          fieldCipherFor(config, kms, database),
       },
       {
         provide: ALERT_PORT,

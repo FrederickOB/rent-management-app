@@ -7,6 +7,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/app-context';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
 import { PropertyUnitFields } from '@/components/property-unit-fields';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,35 +38,35 @@ export function InspectionsView({ canStartRoutine }: { readonly canStartRoutine:
   return (
     <>
       {canStartRoutine ? <StartRoutine /> : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Inspections" description="Newest first." />
+        <FilterBar label="Filter inspections">
+          <SelectField
+            label="Kind"
+            value={kind}
+            options={[
+              { value: '', label: 'Every kind' },
+              ...INSPECTION_KINDS.map((k) => ({ value: k, label: INSPECTION_KIND_LABELS[k] })),
+            ]}
+            onChange={(event) =>
+              setKind(INSPECTION_KINDS.find((k) => k === event.target.value) ?? '')
+            }
+          />
+          <SelectField
+            label="Status"
+            value={status}
+            options={[
+              { value: '', label: 'In progress and submitted' },
+              { value: 'in_progress', label: 'In progress' },
+              { value: 'submitted', label: 'Submitted' },
+            ]}
+            onChange={(event) => {
+              const value = event.target.value;
+              setStatus(value === 'in_progress' || value === 'submitted' ? value : '');
+            }}
+          />
+        </FilterBar>
         <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Kind"
-              value={kind}
-              options={[
-                { value: '', label: 'Every kind' },
-                ...INSPECTION_KINDS.map((k) => ({ value: k, label: INSPECTION_KIND_LABELS[k] })),
-              ]}
-              onChange={(event) =>
-                setKind(INSPECTION_KINDS.find((k) => k === event.target.value) ?? '')
-              }
-            />
-            <SelectField
-              label="Status"
-              value={status}
-              options={[
-                { value: '', label: 'In progress and submitted' },
-                { value: 'in_progress', label: 'In progress' },
-                { value: 'submitted', label: 'Submitted' },
-              ]}
-              onChange={(event) => {
-                const value = event.target.value;
-                setStatus(value === 'in_progress' || value === 'submitted' ? value : '');
-              }}
-            />
-          </div>
           {state.status === 'loading' ? <Loading what="the inspections" /> : null}
           {state.status === 'error' ? (
             <LoadFailed message={state.problem.message} onRetry={reload} />
@@ -74,7 +75,7 @@ export function InspectionsView({ canStartRoutine }: { readonly canStartRoutine:
             <Empty>No inspection matches.</Empty>
           ) : null}
           {state.status === 'ready' && state.data.length > 0 ? (
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {state.data.map((row) => (
                 <li key={row.id} className="space-y-1 py-3" data-testid="inspection-row">
                   <p className="flex flex-wrap items-center gap-2">
@@ -89,12 +90,12 @@ export function InspectionsView({ canStartRoutine }: { readonly canStartRoutine:
                     </Badge>
                     {row.corrects ? <Badge>A correction</Badge> : null}
                   </p>
-                  <p className="text-slate-700">
+                  <p className="text-muted-foreground">
                     {row.property.name}
                     {row.tenant ? ` · ${row.tenant.name}` : ''} ·{' '}
                     {progressText(row.itemsDone, row.itemCount)}
                   </p>
-                  <p className="text-slate-600">
+                  <p className="text-muted-foreground">
                     Started {formatTime(row.startedAt, timeZone)}
                     {row.performedByName ? ` by ${row.performedByName}` : ''}
                     {row.submittedAt ? ` · submitted ${formatTime(row.submittedAt, timeZone)}` : ''}

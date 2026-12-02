@@ -176,14 +176,14 @@ function GrantItem({
 
   return (
     <li
-      className="space-y-2 rounded-md border border-slate-200 p-3 text-sm"
+      className="space-y-2 rounded-md border border-border p-3 text-sm"
       data-testid="support-grant"
     >
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={active ? 'amber' : 'neutral'}>{active ? 'Active' : 'Ended'}</Badge>
-        <span className="text-slate-900">{grant.reason}</span>
+        <span className="text-foreground">{grant.reason}</span>
       </p>
-      <p className="text-slate-700">
+      <p className="text-muted-foreground">
         Granted by {grant.grantedBy.name} {time(grant.from)}. {stateText.text}
       </p>
       {grant.sessions.length > 0 ? (
@@ -195,7 +195,7 @@ function GrantItem({
               <Th>What</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {grant.sessions.map((session, index) => (
               <tr key={`${session.at}-${index}`}>
                 <Td>{time(session.at)}</Td>
@@ -209,7 +209,7 @@ function GrantItem({
           </tbody>
         </Table>
       ) : (
-        <p className="text-slate-600">Support has opened nothing under this access.</p>
+        <p className="text-muted-foreground">Support has opened nothing under this access.</p>
       )}
       {active ? (
         <Button size="sm" variant="danger" pending={pending} onClick={() => void revoke()}>

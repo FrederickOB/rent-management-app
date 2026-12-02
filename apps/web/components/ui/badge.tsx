@@ -3,13 +3,18 @@ import { cn } from '@/lib/cn';
 
 export type BadgeTone = 'neutral' | 'green' | 'blue' | 'amber' | 'red' | 'dark';
 
+/**
+ * The tones map onto the tokens' meanings: green is paid, signed or confirmed; amber is due soon or
+ * waiting; red is overdue, failed or reversed; blue is neutral news; neutral and dark are states
+ * with no judgement (draft, ended). The names stay as they are, so every caller keeps working.
+ */
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'border-slate-300 bg-white text-slate-800',
-  green: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  blue: 'border-sky-300 bg-sky-50 text-sky-900',
-  amber: 'border-amber-300 bg-amber-50 text-amber-900',
-  red: 'border-red-300 bg-red-50 text-red-900',
-  dark: 'border-slate-500 bg-slate-100 text-slate-900',
+  neutral: 'border-border bg-card text-neutral-soft-foreground',
+  green: 'border-success/30 bg-success-soft text-success-soft-foreground',
+  blue: 'border-info/30 bg-info-soft text-info-soft-foreground',
+  amber: 'border-warning/30 bg-warning-soft text-warning-soft-foreground',
+  red: 'border-destructive/30 bg-destructive-soft text-destructive-soft-foreground',
+  dark: 'border-input bg-neutral-soft text-foreground',
 };
 
 /** A short label with a border, so it reads the same without colour. */
@@ -25,7 +30,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        'inline-flex items-center rounded-pill border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
         TONES[tone],
         className,
       )}

@@ -21,15 +21,15 @@ export default async function BroadcastsPage() {
   if (refused) return refused;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Broadcasts"
-          description="One message to every current tenant of a property, some of its blocks, or a group. Each goes on the first channel the tenant agreed to."
-        />
-        <Link href="/broadcasts/new" className={primaryLink}>
-          New broadcast
-        </Link>
-      </div>
+      <PageHeader
+        title="Broadcasts"
+        description="One message to every current tenant of a property, some of its blocks, or a group. Each goes on the first channel the tenant agreed to."
+        actions={
+          <Link href="/broadcasts/new" className={primaryLink}>
+            New broadcast
+          </Link>
+        }
+      />
       <BroadcastsView />
     </>
   );

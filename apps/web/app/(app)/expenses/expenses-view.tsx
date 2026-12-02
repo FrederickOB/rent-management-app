@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/field';
+import { FilterBar } from '@/components/templates';
 import { api, keyedApi } from '@/lib/api';
 import { RECEIVING_ACCOUNT_LABELS } from '@/lib/billing-format';
 import { openFetchedLink } from '@/lib/browser-files';
@@ -24,7 +25,6 @@ import {
   needsReceiptFlag,
   expenseQuery,
   expenseStatusOf,
-  expensesTotal,
   PAID_BY_LABELS,
   payInput,
   type ExpenseFilters,
@@ -60,7 +60,14 @@ export function ExpensesView({
   const [open, setOpen] = useState<{ id: string; what: 'pay' | 'reverse' } | null>(null);
   const keepers = useKeepers();
   const query = useMemo(() => expenseQuery(filters), [filters]);
-  const load = useCallback(() => api().expenses.list(query), [query]);
+  // The rows and their total together: the total is the server's (CLAUDE.md section 4).
+  const load = useCallback(
+    () =>
+      Promise.all([api().expenses.list(query), api().expenses.total(query)]).then(
+        ([rows, total]) => ({ rows, total }),
+      ),
+    [query],
+  );
   const { state, reload } = useLoad(load);
 
   useEffect(() => {
@@ -88,55 +95,55 @@ export function ExpensesView({
   return (
     <>
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Filters" />
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <SelectField
-              label="Property"
-              value={filters.propertyId}
-              options={[
-                { value: '', label: 'Every property' },
-                ...properties.map((p) => ({ value: p.id, label: p.label })),
-              ]}
-              onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
-            />
-            <SelectField
-              label="Status"
-              value={filters.status}
-              options={[
-                { value: '', label: 'Any status' },
-                ...(['unpaid', 'paid', 'reversed'] as const).map((s) => ({
-                  value: s,
-                  label: EXPENSE_STATUS_LABELS[s],
-                })),
-              ]}
-              onChange={(event) =>
-                setFilters((f) => ({ ...f, status: expenseStatusOf(event.target.value) ?? '' }))
-              }
-            />
-            <SelectField
-              label="Category"
-              value={filters.category}
-              options={[{ value: '', label: 'Any category' }, ...CATEGORY_OPTIONS]}
-              onChange={(event) =>
-                setFilters((f) => ({ ...f, category: expenseCategoryOf(event.target.value) ?? '' }))
-              }
-            />
-            <TextField
-              label="From"
-              type="date"
-              value={filters.from}
-              onChange={(event) => setFilters((f) => ({ ...f, from: event.target.value }))}
-            />
-            <TextField
-              label="To"
-              type="date"
-              value={filters.to}
-              onChange={(event) => setFilters((f) => ({ ...f, to: event.target.value }))}
-            />
-          </div>
-          {filters.jobId ? (
+        <FilterBar label="Filter expenses" className="border-b-0">
+          <SelectField
+            label="Property"
+            value={filters.propertyId}
+            options={[
+              { value: '', label: 'Every property' },
+              ...properties.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
+          />
+          <SelectField
+            label="Status"
+            value={filters.status}
+            options={[
+              { value: '', label: 'Any status' },
+              ...(['unpaid', 'paid', 'reversed'] as const).map((s) => ({
+                value: s,
+                label: EXPENSE_STATUS_LABELS[s],
+              })),
+            ]}
+            onChange={(event) =>
+              setFilters((f) => ({ ...f, status: expenseStatusOf(event.target.value) ?? '' }))
+            }
+          />
+          <SelectField
+            label="Category"
+            value={filters.category}
+            options={[{ value: '', label: 'Any category' }, ...CATEGORY_OPTIONS]}
+            onChange={(event) =>
+              setFilters((f) => ({ ...f, category: expenseCategoryOf(event.target.value) ?? '' }))
+            }
+          />
+          <TextField
+            label="From"
+            type="date"
+            value={filters.from}
+            onChange={(event) => setFilters((f) => ({ ...f, from: event.target.value }))}
+          />
+          <TextField
+            label="To"
+            type="date"
+            value={filters.to}
+            onChange={(event) => setFilters((f) => ({ ...f, to: event.target.value }))}
+          />
+        </FilterBar>
+        {filters.jobId ? (
+          <CardBody className="border-t border-border">
             <p className="text-sm">
               Showing the expenses of one repair.{' '}
               <button
@@ -147,15 +154,15 @@ export function ExpensesView({
                 Show every expense
               </button>
             </p>
-          ) : null}
-        </CardBody>
+          </CardBody>
+        ) : null}
       </Card>
       <Card>
         <CardHeader
           title="Expenses"
           description={
             state.status === 'ready'
-              ? `${state.data.length} shown, ${formatMinor(expensesTotal(state.data))} not counting reversed ones.`
+              ? `${state.data.total.count} shown, ${formatMinor(state.data.total.inForceMinor)} not counting reversed ones.`
               : undefined
           }
         />
@@ -164,12 +171,12 @@ export function ExpensesView({
           {state.status === 'error' ? (
             <LoadFailed message={state.problem.message} onRetry={reload} />
           ) : null}
-          {state.status === 'ready' && state.data.length === 0 ? (
+          {state.status === 'ready' && state.data.rows.length === 0 ? (
             <Empty>No expense matches.</Empty>
           ) : null}
-          {state.status === 'ready' && state.data.length > 0 ? (
-            <ul className="divide-y divide-slate-100">
-              {state.data.map((row) => (
+          {state.status === 'ready' && state.data.rows.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {state.data.rows.map((row) => (
                 <ExpenseItem
                   key={row.id}
                   row={row}
@@ -213,16 +220,20 @@ function ExpenseItem({
     <li className="space-y-2 py-3 text-sm" data-testid="expense-row">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <p className={reversed ? 'text-slate-500 line-through' : 'font-medium text-slate-900'}>
+          <p
+            className={
+              reversed ? 'text-muted-foreground line-through' : 'font-medium text-foreground'
+            }
+          >
             {row.supplierName} · {row.categoryLabel}
           </p>
-          <p className="text-slate-700">
+          <p className="text-muted-foreground">
             {formatBusinessDate(row.expenseDate)} · {row.property.name}
             {row.unit ? (
               <span className="ml-1 font-mono text-xs">{row.unit.code}</span>
             ) : null} · {row.owner.name}
           </p>
-          <p className="text-slate-600">
+          <p className="text-muted-foreground">
             {PAID_BY_LABELS[row.paidBy]}
             {row.paidOn ? `; paid ${formatBusinessDate(row.paidOn)}` : ''}
             {row.job ? (
@@ -241,9 +252,9 @@ function ExpenseItem({
               </>
             ) : null}
           </p>
-          {row.note ? <p className="whitespace-pre-wrap text-slate-800">{row.note}</p> : null}
+          {row.note ? <p className="whitespace-pre-wrap text-foreground">{row.note}</p> : null}
           {row.reversal ? (
-            <p className="text-slate-700">
+            <p className="text-muted-foreground">
               Reversed {formatTime(row.reversal.at, timeZone)}
               {row.reversal.byName ? ` by ${row.reversal.byName}` : ''}: {row.reversal.reason}
             </p>
@@ -253,7 +264,7 @@ function ExpenseItem({
           <span
             className={
               reversed
-                ? 'tabular-nums text-slate-500 line-through'
+                ? 'tabular-nums text-muted-foreground line-through'
                 : 'text-base font-semibold tabular-nums'
             }
           >
@@ -374,7 +385,7 @@ function PayForm({
       onSubmit={submit}
       noValidate
       aria-label={`Record ${row.supplierName} as paid`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -468,10 +479,10 @@ function ReverseForm({
       onSubmit={submit}
       noValidate
       aria-label={`Reverse the expense to ${row.supplierName}`}
-      className="space-y-3 rounded-md border border-red-200 bg-red-50 p-4"
+      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <p className="text-sm text-red-900">
+      <p className="text-sm text-destructive-soft-foreground">
         A reversal cancels the expense in the books with a new entry; the original is kept. Record
         the right amount as a new expense.
       </p>

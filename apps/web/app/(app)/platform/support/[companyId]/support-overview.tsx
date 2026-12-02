@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback } from 'react';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
 import { PageHeader } from '@/components/page-header';
+import { DetailLayout } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Table, Td, Th } from '@/components/ui/table';
@@ -32,11 +33,11 @@ export function SupportOverview({ companyId }: { readonly companyId: string }) {
   const { state, reload } = useLoad(load, supportProblem);
 
   const back = (
-    <p className="text-sm">
+    <nav aria-label="Breadcrumb" className="text-sm">
       <Link href="/platform/support" className="underline underline-offset-2">
         Support access
       </Link>
-    </p>
+    </nav>
   );
   if (state.status === 'loading')
     return (
@@ -69,66 +70,74 @@ export function SupportOverview({ companyId }: { readonly companyId: string }) {
         Granted for “{view.grant.reason}” until {time(view.grant.until)}. You can read, not change,
         and this visit is recorded in the company’s audit log.
       </Alert>
-      <Card data-testid="support-overview">
-        <CardHeader title="At a glance" />
-        <CardBody>
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
-            {counts.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-slate-600">{label}</dt>
-                <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Recent payments" />
-        <CardBody>
-          {view.recentPayments.length === 0 ? (
-            <Empty>No payments yet.</Empty>
-          ) : (
-            <Table caption="Recent payments">
-              <thead>
-                <tr>
-                  <Th>Received</Th>
-                  <Th>How</Th>
-                  <Th className="text-right">Amount</Th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {view.recentPayments.map((payment) => (
-                  <tr key={payment.id}>
-                    <Td>{formatBusinessDate(payment.receivedOn)}</Td>
-                    <Td>{humanise(payment.method)}</Td>
-                    <Td className="text-right tabular-nums">{formatMinor(payment.amountMinor)}</Td>
-                  </tr>
+      <DetailLayout
+        asideLabel="Company summary"
+        aside={
+          <Card data-testid="support-overview">
+            <CardHeader title="At a glance" />
+            <CardBody>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-1">
+                {counts.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+                  </div>
                 ))}
-              </tbody>
-            </Table>
-          )}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Recent activity" />
-        <CardBody>
-          {view.recentAudit.length === 0 ? (
-            <Empty>Nothing recorded yet.</Empty>
-          ) : (
-            <ul className="divide-y divide-slate-100 text-sm">
-              {view.recentAudit.map((event, index) => (
-                <li key={`${event.at}-${index}`} className="py-2">
-                  <span className="font-medium text-slate-900">{event.action}</span>
-                  <span className="text-slate-700">
-                    {' '}
-                    by {event.actorName ?? 'the system'}, {time(event.at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
+              </dl>
+            </CardBody>
+          </Card>
+        }
+      >
+        <Card>
+          <CardHeader title="Recent payments" />
+          <CardBody>
+            {view.recentPayments.length === 0 ? (
+              <Empty>No payments yet.</Empty>
+            ) : (
+              <Table caption="Recent payments">
+                <thead>
+                  <tr>
+                    <Th>Received</Th>
+                    <Th>How</Th>
+                    <Th className="text-right">Amount</Th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {view.recentPayments.map((payment) => (
+                    <tr key={payment.id}>
+                      <Td>{formatBusinessDate(payment.receivedOn)}</Td>
+                      <Td>{humanise(payment.method)}</Td>
+                      <Td className="text-right tabular-nums">
+                        {formatMinor(payment.amountMinor)}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Recent activity" />
+          <CardBody>
+            {view.recentAudit.length === 0 ? (
+              <Empty>Nothing recorded yet.</Empty>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {view.recentAudit.map((event, index) => (
+                  <li key={`${event.at}-${index}`} className="py-2">
+                    <span className="font-medium text-foreground">{event.action}</span>
+                    <span className="text-muted-foreground">
+                      {' '}
+                      by {event.actorName ?? 'the system'}, {time(event.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+      </DetailLayout>
     </>
   );
 }

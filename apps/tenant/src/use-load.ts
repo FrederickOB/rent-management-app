@@ -14,6 +14,11 @@ export interface Loaded<T> {
   readonly state: LoadState<T>;
   /** Fetches again and keeps what is shown until the answer arrives. */
   reload(): void;
+  /**
+   * reload, even while a request is under way: the new answer wins and the older one is dropped.
+   * For the connection coming back, when a request sent offline may still be waiting (M12 4.10).
+   */
+  refresh(): void;
   /** Starts again from the loading state, after an error. */
   retry(): void;
 }
@@ -71,13 +76,17 @@ export function useLoad<T>(load: () => Promise<T>, enabled = true): Loaded<T> {
     if (enabled && inFlight.current === 0) run();
   }, [enabled, run]);
 
+  const refresh = useCallback(() => {
+    if (enabled) run();
+  }, [enabled, run]);
+
   const retry = useCallback(() => {
     if (!enabled) return;
     setState({ status: 'loading' });
     run();
   }, [enabled, run]);
 
-  return { state, reload, retry };
+  return { state, reload, refresh, retry };
 }
 
 /**

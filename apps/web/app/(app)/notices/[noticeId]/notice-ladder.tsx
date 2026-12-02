@@ -94,7 +94,7 @@ export function LadderCard({
           </Alert>
         ) : null}
         {ladder.steps.length === 0 ? (
-          <p className="text-sm text-slate-600">This notice has no reminders.</p>
+          <p className="text-sm text-muted-foreground">This notice has no reminders.</p>
         ) : (
           <ol className="space-y-2 text-sm" aria-label="Ladder steps">
             {ladder.steps.map((step) => (
@@ -105,12 +105,12 @@ export function LadderCard({
               >
                 <span className="font-medium">{LADDER_STEP_LABELS[step.action]}</span>
                 {step.channels.length ? (
-                  <span className="text-slate-600">
+                  <span className="text-muted-foreground">
                     by {step.channels.map(noticeChannelName).join(', ')}
                   </span>
                 ) : null}
                 {step.statesRemainsInForce ? <Badge>Says the notice remains in force</Badge> : null}
-                <span className="text-slate-600">
+                <span className="text-muted-foreground">
                   {step.dueAt
                     ? `due ${formatTime(step.dueAt, timeZone)}`
                     : `${step.afterHours} h after issue`}
@@ -144,9 +144,9 @@ export function LadderCard({
             onSubmit={submit}
             noValidate
             aria-label={CONTROL_TEXT[control].button}
-            className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3"
+            className="space-y-3 rounded-md border border-border bg-muted p-3"
           >
-            <p className="text-sm text-slate-700">{CONTROL_TEXT[control].hint}</p>
+            <p className="text-sm text-muted-foreground">{CONTROL_TEXT[control].hint}</p>
             <TextField
               label="Reason"
               maxLength={500}

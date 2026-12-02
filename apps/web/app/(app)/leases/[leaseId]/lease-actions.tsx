@@ -97,17 +97,17 @@ export function LeaseActions({
       <CardBody>
         {error ? <Alert tone="error">{error}</Alert> : null}
         {status === 'draft' ? (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             This is a draft. Its terms can change until it is sent for signing.
           </p>
         ) : null}
         {status === 'pending_signatures' ? (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Out for signature. Follow each signer, hand over links and recall it under Signing.
           </p>
         ) : null}
         {status === 'signed' ? (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Signed. The unit is reserved, and the lease starts on{' '}
             {formatBusinessDate(lease.terms.startDate)}.
           </p>
@@ -279,10 +279,10 @@ function EndingForm({
       onSubmit={submit}
       noValidate
       aria-label="Record that the lease is ending"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         The lease stays in force until the move-out is recorded. A notice to quit never ends a
         tenancy by itself.
       </p>
@@ -362,7 +362,7 @@ function MoveOutForm({
       onSubmit={submit}
       noValidate
       aria-label="Record the move-out"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? (
         <Alert tone="error">
@@ -380,7 +380,7 @@ function MoveOutForm({
           ) : null}
         </Alert>
       ) : null}
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         The lease ends on the move-out date and the unit becomes vacant. To inspect the unit and
         settle the deposit with it, plan the move-out instead; after this, the deposit is settled
         from the lease’s Move-out card.

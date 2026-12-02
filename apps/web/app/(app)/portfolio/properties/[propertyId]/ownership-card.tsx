@@ -97,7 +97,7 @@ export function OwnershipCard({
             onSubmit={submit}
             noValidate
             aria-label="Change owner"
-            className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+            className="space-y-4 rounded-md border border-border bg-muted p-4"
           >
             {error ? <Alert tone="error">{error}</Alert> : null}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -132,7 +132,7 @@ export function OwnershipCard({
             </div>
           </form>
         ) : null}
-        <ul className="divide-y divide-slate-100 text-sm" aria-label="Ownership history">
+        <ul className="divide-y divide-border text-sm" aria-label="Ownership history">
           {property.ownership.map((row) => (
             <li
               key={`${row.ownerId}-${row.effectiveFrom}`}
@@ -140,11 +140,11 @@ export function OwnershipCard({
             >
               <span className="min-w-0">
                 <span className="font-medium">{row.displayName}</span>{' '}
-                <span className="text-slate-600">({row.reference})</span>{' '}
+                <span className="text-muted-foreground">({row.reference})</span>{' '}
                 {row.current ? <Badge tone="green">Current</Badge> : null}
                 {notBefore(today, row.effectiveFrom) ? null : <Badge tone="blue">Upcoming</Badge>}
               </span>
-              <span className="text-slate-700">
+              <span className="text-muted-foreground">
                 {shareLabel(row.shareBps)} from {formatBusinessDate(row.effectiveFrom)}
               </span>
             </li>

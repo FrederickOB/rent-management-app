@@ -60,13 +60,34 @@ export const SECURITY_HEADERS: readonly (readonly [name: string, value: string])
  */
 export const HSTS_VALUE = 'max-age=31536000';
 
+/**
+ * M12 (plan 4.2; M11 deviation 1): `includeSubDomains` is added only once the deployment says
+ * every subdomain is HTTPS, with HSTS_INCLUDE_SUBDOMAINS=on, as in apps/web. `preload` is never
+ * sent: leaving the browsers' preload list takes months.
+ */
+export const HSTS_WITH_SUBDOMAINS_VALUE = `${HSTS_VALUE}; includeSubDomains`;
+
+/**
+ * Whether HSTS covers subdomains. Only `on` turns it on; unset, empty and `off` leave it off. Any
+ * other value is refused (the server refuses to start, instrumentation.ts), so a typo never leaves
+ * it quietly off.
+ */
+export function hstsIncludesSubDomains(setting: string | undefined): boolean {
+  // Read as apps/web reads it: surrounding spaces are ignored.
+  const value = setting?.trim() ?? '';
+  if (value === '' || value === 'off') return false;
+  if (value === 'on') return true;
+  throw new Error('HSTS_INCLUDE_SUBDOMAINS must be "on" or "off"');
+}
+
 /** Every security header for one response: SECURITY_HEADERS, and HSTS in production. */
 export function securityHeaders(
   nodeEnv: string | undefined = process.env.NODE_ENV,
+  hstsSubDomains: string | undefined = process.env.HSTS_INCLUDE_SUBDOMAINS,
 ): readonly (readonly [name: string, value: string])[] {
-  return nodeEnv === 'production'
-    ? [...SECURITY_HEADERS, ['Strict-Transport-Security', HSTS_VALUE]]
-    : SECURITY_HEADERS;
+  if (nodeEnv !== 'production') return SECURITY_HEADERS;
+  const hsts = hstsIncludesSubDomains(hstsSubDomains) ? HSTS_WITH_SUBDOMAINS_VALUE : HSTS_VALUE;
+  return [...SECURITY_HEADERS, ['Strict-Transport-Security', hsts]];
 }
 
 /**

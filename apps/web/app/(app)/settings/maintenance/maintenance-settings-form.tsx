@@ -70,10 +70,10 @@ export function MaintenanceSettingsForm({ company }: { readonly company: Company
           {MAINTENANCE_PRIORITIES.map((p) => (
             <fieldset
               key={p}
-              className="space-y-2 rounded-md border border-slate-200 p-3"
+              className="space-y-2 rounded-md border border-border p-3"
               data-testid={`targets-${p}`}
             >
-              <legend className="px-1 text-sm font-semibold text-slate-900">
+              <legend className="px-1 text-sm font-semibold text-foreground">
                 {MAINTENANCE_PRIORITY_LABELS[p]}
               </legend>
               <div className="grid gap-3 sm:grid-cols-2">

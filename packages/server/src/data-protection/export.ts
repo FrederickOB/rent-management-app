@@ -593,10 +593,13 @@ export async function exportWorkbook(
     readonly what: string;
     readonly sha256: string;
     readonly intact: boolean;
-    /** Null for a file left out: one the malware scan quarantined (M11 decision 6). */
-    readonly bytes: Buffer | null;
+    /** False for a file left out: one the malware scan quarantined (M11 decision 6). */
+    readonly included: boolean;
   }[],
-  /** Files left out to keep the archive under its cap (review round), largest first. */
+  /**
+   * Files left out to keep the archive under its cap (review round), largest first. Exports are
+   * streamed from M12 and leave nothing out, so this stays empty.
+   */
   leftOut: readonly Pick<ExportFile, 'name' | 'what' | 'belongsTo' | 'on' | 'sizeBytes'>[] = [],
   capBytes = 0,
 ): Promise<Buffer> {
@@ -616,7 +619,7 @@ export async function exportWorkbook(
     [],
     [bold('File'), bold('What it is'), bold('SHA-256'), bold('Matches what was stored')],
     ...files.map((f) =>
-      f.bytes
+      f.included
         ? [
             { value: f.name },
             { value: f.what },

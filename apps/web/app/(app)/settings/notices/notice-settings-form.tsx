@@ -81,17 +81,19 @@ export function NoticeSettingsForm({
       <CardBody>
         <form onSubmit={submit} noValidate aria-label="Notice settings" className="space-y-6">
           <fieldset className="space-y-4" disabled={!canEdit}>
-            <legend className="text-sm font-semibold text-slate-900">Ladder per notice type</legend>
+            <legend className="text-sm font-semibold text-foreground">
+              Ladder per notice type
+            </legend>
             {LADDER_NOTICE_TYPES.map((type) => {
               const ladder = draft.ladders[type];
               const parsed = ladderConfigOf(ladder);
               return (
                 <div
                   key={type}
-                  className="space-y-2 rounded-md border border-slate-200 p-3"
+                  className="space-y-2 rounded-md border border-border p-3"
                   data-testid={`ladder-${type}`}
                 >
-                  <p className="text-sm font-medium text-slate-900">{NOTICE_TYPE_LABELS[type]}</p>
+                  <p className="text-sm font-medium text-foreground">{NOTICE_TYPE_LABELS[type]}</p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <TextField
                       label="Reminders, hours after issue"
@@ -123,16 +125,16 @@ export function NoticeSettingsForm({
                     ) : null}
                   </div>
                   {errors[type] ? (
-                    <p className="text-sm font-medium text-red-700">{errors[type]}</p>
+                    <p className="text-sm font-medium text-destructive">{errors[type]}</p>
                   ) : 'config' in parsed ? (
-                    <p className="text-sm text-slate-600">{ladderSummary(parsed.config)}</p>
+                    <p className="text-sm text-muted-foreground">{ladderSummary(parsed.config)}</p>
                   ) : null}
                 </div>
               );
             })}
           </fieldset>
           <fieldset className="space-y-2" disabled={!canEdit}>
-            <legend className="text-sm font-semibold text-slate-900">
+            <legend className="text-sm font-semibold text-foreground">
               Sending window for tenants (company time, {company.timeZone})
             </legend>
             <div className="grid max-w-md grid-cols-2 gap-3">
@@ -168,7 +170,7 @@ export function NoticeSettingsForm({
               Save notice settings
             </Button>
           ) : (
-            <p className="text-sm text-slate-600">Ask an administrator to change these.</p>
+            <p className="text-sm text-muted-foreground">Ask an administrator to change these.</p>
           )}
         </form>
       </CardBody>

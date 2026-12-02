@@ -103,8 +103,8 @@ function Overview({ view, today }: { readonly view: Subscription; readonly today
     <Card data-testid="subscription-overview">
       <CardHeader title="Your plan" />
       <CardBody className="space-y-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-800">
-          <span className="text-lg font-semibold text-slate-900" data-testid="subscription-tier">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+          <span className="text-lg font-semibold text-foreground" data-testid="subscription-tier">
             {tierLabel(view.tier)}
           </span>
           <span data-testid="subscription-status">
@@ -120,18 +120,21 @@ function Overview({ view, today }: { readonly view: Subscription; readonly today
           </Alert>
         ) : null}
         {!view.billing.on ? (
-          <p className="text-sm text-slate-700" data-testid="subscription-billing-off">
+          <p className="text-sm text-muted-foreground" data-testid="subscription-billing-off">
             Billing has not started yet: nothing is invoiced, and your free trial runs from the day
             it does.
           </p>
         ) : null}
         {view.status === 'trialing' && view.trialEndsOn ? (
-          <p className="text-sm text-slate-700" data-testid="subscription-trial">
+          <p className="text-sm text-muted-foreground" data-testid="subscription-trial">
             {trialText(view.trialEndsOn, today)}
           </p>
         ) : null}
         {view.arrears ? (
-          <p className="text-sm font-medium text-amber-900" data-testid="subscription-arrears">
+          <p
+            className="text-sm font-medium text-warning-soft-foreground"
+            data-testid="subscription-arrears"
+          >
             Past due: {formatMinor(view.arrears.pastDueMinor)}, the oldest due on{' '}
             {formatBusinessDate(view.arrears.oldestDueOn)}.
             {view.readOnlyFrom && view.access !== 'read_only'
@@ -140,14 +143,14 @@ function Overview({ view, today }: { readonly view: Subscription; readonly today
           </p>
         ) : null}
         {view.pendingTier ? (
-          <p className="text-sm text-slate-700" data-testid="subscription-pending-tier">
+          <p className="text-sm text-muted-foreground" data-testid="subscription-pending-tier">
             Moves to {tierLabel(view.pendingTier.tier)} on{' '}
             {formatBusinessDate(view.pendingTier.from)}. You keep {tierLabel(view.tier)}’s features
             until then.
           </p>
         ) : null}
         {view.cancelsOn && view.status !== 'cancelled' ? (
-          <p className="text-sm text-slate-700" data-testid="subscription-cancels">
+          <p className="text-sm text-muted-foreground" data-testid="subscription-cancels">
             {cancelNoticeText({
               endsOn: view.cancelsOn,
               // Cancelled within the trial: it ends by the trial's last day, with nothing billed.
@@ -161,8 +164,8 @@ function Overview({ view, today }: { readonly view: Subscription; readonly today
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {view.annual ? (
             <div data-testid="subscription-annual">
-              <dt className="text-slate-600">Paid a year ahead</dt>
-              <dd className="text-slate-900">
+              <dt className="text-muted-foreground">Paid a year ahead</dt>
+              <dd className="text-foreground">
                 {formatBusinessDate(view.annual.startsOn)} to{' '}
                 {formatBusinessDate(view.annual.endsOn)}, at {bpsText(view.annual.discountBps)} off;{' '}
                 {formatMinor(view.annual.creditMinor)} of credit left
@@ -171,14 +174,14 @@ function Overview({ view, today }: { readonly view: Subscription; readonly today
           ) : null}
           {view.creditMinor > 0 ? (
             <div>
-              <dt className="text-slate-600">Prepaid credit</dt>
-              <dd className="text-slate-900">{formatMinor(view.creditMinor)}</dd>
+              <dt className="text-muted-foreground">Prepaid credit</dt>
+              <dd className="text-foreground">{formatMinor(view.creditMinor)}</dd>
             </div>
           ) : null}
           {view.discount ? (
             <div data-testid="subscription-discount">
-              <dt className="text-slate-600">Discount code {view.discount.code}</dt>
-              <dd className="text-slate-900">
+              <dt className="text-muted-foreground">Discount code {view.discount.code}</dt>
+              <dd className="text-foreground">
                 {view.discount.description}; {view.discount.monthsLeft}{' '}
                 {view.discount.monthsLeft === 1 ? 'month' : 'months'} left
               </dd>
@@ -196,7 +199,7 @@ function Estimate({ view }: { readonly view: Subscription }) {
     <Card data-testid="subscription-estimate">
       <CardHeader title={`This month so far: ${monthLabel(estimate.month)}`} />
       <CardBody className="space-y-3">
-        <p className="text-sm text-slate-700">{ESTIMATE_NOTE}</p>
+        <p className="text-sm text-muted-foreground">{ESTIMATE_NOTE}</p>
         <Table caption="Billable units this month by band">
           <thead>
             <tr>
@@ -204,7 +207,7 @@ function Estimate({ view }: { readonly view: Subscription }) {
               <Th className="text-right">Units with a lease</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {bandRows(estimate.billableUnits).map((row) => (
               <tr key={row.band}>
                 <Td>{row.label}</Td>
@@ -220,7 +223,7 @@ function Estimate({ view }: { readonly view: Subscription }) {
           </tbody>
         </Table>
         <Table caption="This month’s estimate, part by part">
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {estimateRows(
               estimate,
               view.tiers.find((t) => t.tier === view.tier)?.minimumMinor ?? null,
@@ -262,14 +265,14 @@ function PlanCard({
         description="A feature your plan leaves out names the plan that includes it."
       />
       <CardBody className="space-y-4">
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-border text-sm">
           {view.features.map((f) => (
             <li
               key={f.feature}
               className="flex flex-wrap items-center justify-between gap-2 py-2"
               data-testid="plan-feature"
             >
-              <span className="text-slate-900">{f.name}</span>
+              <span className="text-foreground">{f.name}</span>
               {f.comingSoon ? (
                 <Badge tone="neutral">{`${COMING_SOON} on ${tierLabel(f.unlockTier)}`}</Badge>
               ) : f.included ? (
@@ -322,8 +325,8 @@ function ChangeTier({
 
   return (
     <fieldset className="space-y-3" data-testid="change-tier">
-      <legend className="text-base font-semibold text-slate-900">Change plan</legend>
-      <p className="text-sm text-slate-700">
+      <legend className="text-base font-semibold text-foreground">Change plan</legend>
+      <p className="text-sm text-muted-foreground">
         A move up takes effect at once, and this month’s invoice charges each plan for its days. A
         move down takes effect on {formatBusinessDate(firstOfNextMonth(today))}.
       </p>
@@ -333,14 +336,14 @@ function ChangeTier({
           return (
             <li
               key={t.tier}
-              className="space-y-2 rounded-md border border-slate-200 p-3 text-sm"
+              className="space-y-2 rounded-md border border-border p-3 text-sm"
               data-testid="tier-option"
             >
-              <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                 {tierLabel(t.tier)}
                 {current ? <Badge tone="green">Your plan</Badge> : null}
               </p>
-              <ul className="space-y-1 text-slate-700">
+              <ul className="space-y-1 text-muted-foreground">
                 {bandRows(t.ratesMinor).map((row) => (
                   <li key={row.band}>
                     {row.label}: {rateText(row.value)}
@@ -349,10 +352,12 @@ function ChangeTier({
                 <li>{minimumText(t.minimumMinor)}</li>
               </ul>
               {t.placeholder ? (
-                <p className="text-xs font-medium text-amber-900">{PLACEHOLDER_PRICE_TEXT}</p>
+                <p className="text-xs font-medium text-warning-soft-foreground">
+                  {PLACEHOLDER_PRICE_TEXT}
+                </p>
               ) : null}
               {t.tier === 'portfolio' ? (
-                <p className="text-xs text-slate-700" data-testid="portfolio-note">
+                <p className="text-xs text-muted-foreground" data-testid="portfolio-note">
                   {PORTFOLIO_NOTE}
                 </p>
               ) : null}

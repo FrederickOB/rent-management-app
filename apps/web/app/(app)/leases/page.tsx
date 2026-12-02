@@ -23,27 +23,27 @@ export default async function LeasesPage() {
   const manage = allowed(me, 'lease.manage');
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Leases"
-          description="Drafts, signed and current leases, and those that have ended."
-        />
-        <div className="flex flex-wrap gap-2">
-          <Link href="/leases/expiring" className={secondaryLink}>
-            Ending soon
-          </Link>
-          {manage ? (
-            <>
-              <Link href="/leases/paper" className={secondaryLink}>
-                Record a paper lease
-              </Link>
-              <Link href="/leases/new" className={primaryLink}>
-                New lease
-              </Link>
-            </>
-          ) : null}
-        </div>
-      </div>
+      <PageHeader
+        title="Leases"
+        description="Drafts, signed and current leases, and those that have ended."
+        actions={
+          <>
+            <Link href="/leases/expiring" className={secondaryLink}>
+              Ending soon
+            </Link>
+            {manage ? (
+              <>
+                <Link href="/leases/paper" className={secondaryLink}>
+                  Record a paper lease
+                </Link>
+                <Link href="/leases/new" className={primaryLink}>
+                  New lease
+                </Link>
+              </>
+            ) : null}
+          </>
+        }
+      />
       <LeasesView detailed={allowed(me, 'lease.view_terms')} />
     </>
   );

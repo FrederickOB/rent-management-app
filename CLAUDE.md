@@ -23,7 +23,7 @@ A Ghana-first platform for landlords and agencies to collect rent by MoMo, card 
 
 ## 3. Stack and repository layout
 
-Decided in ADR-001, amended by ADR-012 (shared server package), ADR-013 (local object storage) and ADR-014 (API contracts). Changing any of it needs a new ADR.
+Decided in ADR-001, amended by ADR-012 (shared server package), ADR-013 (local object storage), ADR-014 (API contracts) and ADR-017 (design tokens). Changing any of it needs a new ADR.
 
 - TypeScript (strict) everywhere. Node.js 24 LTS, pnpm workspaces, Turborepo.
 - API and worker: NestJS. Web: Next.js (App Router). Tenant app: Expo SDK 58, building iOS (16.4 and above), Android and web from one codebase (ADR-010, OQ-26).
@@ -46,6 +46,7 @@ packages/
   integrations/    provider interfaces, adapters and fakes
   contracts/       zod schemas and the typed API client shared by web, links and tenant
   documents/       templates for leases, notices, receipts and statements; fingerprinting
+  tokens/          design tokens shared by web, links and tenant: colours, type, spacing; contrast tests (ADR-017)
   config/          shared tsconfig, ESLint and Prettier
 infra/             infrastructure as code (added when we deploy)
 docs/              PRD, architecture, ADRs, plans, runbooks
@@ -187,7 +188,7 @@ pnpm install
 pnpm services:up      # PostgreSQL, SeaweedFS, Mailpit and fake-providers in Docker
 pnpm dev              # services, then api, worker, web, links and the tenant app
 pnpm db:migrate       # SQL migrations and the job-queue schema, as the owner role
-pnpm db:seed          # Accra demo dataset (companies, users and the property register); local databases only
+pnpm db:seed          # Accra demo dataset (companies, users and the property register); local and staging databases only; never production
 pnpm test             # unit and integration (real PostgreSQL with RLS)
 pnpm test:unit
 pnpm test:e2e         # Playwright for web, links and the tenant web build; needs the stack running

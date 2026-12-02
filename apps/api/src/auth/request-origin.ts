@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import type { AppConfig } from '@rent/server/core';
 
 /**
@@ -22,6 +23,113 @@ export function trustProxyOf(
   if (list.length === 0 && config.NODE_ENV === 'production')
     throw new Error('TRUSTED_PROXIES must list the proxies in front of the API in production');
   return list.length > 0 ? list : false;
+}
+
+/**
+ * M12 decision 13: the header the edge overwrites with the client's address. Every deployment sits
+ * behind CloudFront, so production refuses to start without it, as it does without TRUSTED_PROXIES
+ * (fail closed: without it, every per-address limit would count the edge, not the client). Its
+ * own function, beside `trustProxyOf`, whose passed test builds a production list without it.
+ */
+export function clientIpHeaderOf(
+  config: Pick<AppConfig, 'NODE_ENV' | 'CLIENT_IP_HEADER'>,
+): string | undefined {
+  if (!config.CLIENT_IP_HEADER && config.NODE_ENV === 'production')
+    throw new Error(
+      'CLIENT_IP_HEADER must name the header the edge writes the client address into in production',
+    );
+  return config.CLIENT_IP_HEADER;
+}
+
+/** proxy-addr's named ranges, which Fastify's `trustProxy` also accepts in the list. */
+const NAMED_RANGES: Record<string, readonly string[]> = {
+  loopback: ['127.0.0.1/8', '::1/128'],
+  linklocal: ['169.254.0.0/16', 'fe80::/10'],
+  uniquelocal: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'],
+};
+
+/** An address as Node reports it, with an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) as IPv4. */
+function normalisedAddress(address: string): string | null {
+  const plain = address.trim().toLowerCase();
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(plain)?.[1];
+  const candidate = mapped ?? plain;
+  return isIP(candidate) ? candidate : null;
+}
+
+/**
+ * Whether an address is one of TRUSTED_PROXIES (addresses, CIDRs or proxy-addr's named ranges),
+ * the same list Fastify's `trustProxy` is given. A malformed entry stops the API at start.
+ */
+export function trustedProxyMatcher(
+  config: Pick<AppConfig, 'TRUSTED_PROXIES'>,
+): (address: string | undefined) => boolean {
+  const list = new BlockList();
+  const entries = (config.TRUSTED_PROXIES ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .flatMap((entry) => NAMED_RANGES[entry.toLowerCase()] ?? [entry]);
+  for (const entry of entries) {
+    const [address = '', prefix] = entry.split('/');
+    const family = isIP(address);
+    if (family === 0) throw new Error(`TRUSTED_PROXIES has an entry that is not an address`);
+    const type = family === 4 ? 'ipv4' : 'ipv6';
+    if (prefix === undefined) list.addAddress(address, type);
+    else {
+      const bits = Number(prefix);
+      if (!/^\d{1,3}$/.test(prefix) || bits > (family === 4 ? 32 : 128))
+        throw new Error(`TRUSTED_PROXIES has an entry with a bad prefix length`);
+      list.addSubnet(address, bits, type);
+    }
+  }
+  return (address) => {
+    const plain = address ? normalisedAddress(address) : null;
+    if (!plain) return false;
+    return list.check(plain, isIP(plain) === 4 ? 'ipv4' : 'ipv6');
+  };
+}
+
+/**
+ * The client address in a CLIENT_IP_HEADER value (M12 decision 13), or null when it holds none.
+ * CloudFront's `CloudFront-Viewer-Address` is `ip:port`: `198.51.100.10:46532`, and for IPv6 the
+ * address without brackets followed by the port, `2001:db8::1:46532`, so the port is whatever
+ * follows the last colon. `[2001:db8::1]:443` and a bare address are read too. The port is
+ * dropped: kept, every connection would look like a new client to the per-address limits. Of a
+ * list, only the last entry counts (the edge overwrites the header; it never appends).
+ */
+export function addressFromHeader(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[value.length - 1] : value;
+  if (raw === undefined) return null;
+  const entry = raw.split(',').pop()?.trim() ?? '';
+  if (entry.length === 0 || entry.length > 100) return null;
+  const bracketed = /^\[([^\]]+)\](?::(\d{1,5}))?$/.exec(entry);
+  if (bracketed) {
+    const inner = normalisedAddress(bracketed[1] ?? '');
+    return inner && isIP(inner) === 6 ? inner : null;
+  }
+  const colon = entry.lastIndexOf(':');
+  if (colon > 0 && /^\d{1,5}$/.test(entry.slice(colon + 1))) {
+    const host = normalisedAddress(entry.slice(0, colon));
+    if (host) return host;
+  }
+  return normalisedAddress(entry);
+}
+
+/**
+ * M12 decision 13: the client's address for a request, from CLIENT_IP_HEADER when the request
+ * reached the API from a proxy in TRUSTED_PROXIES (the load balancer, or the web app's proxy for
+ * /api/auth and /api/v1, both inside the VPC). Null means "keep Fastify's `request.ip`": the
+ * socket's address, or X-Forwarded-For from a listed proxy (M11 R3 F1). A client that reaches
+ * the API directly, or a header that holds no address, never chooses its own address.
+ */
+export function clientAddressResolver(
+  config: Pick<AppConfig, 'TRUSTED_PROXIES' | 'CLIENT_IP_HEADER'>,
+): (socketAddress: string | undefined, headers: Headers) => string | null {
+  const header = config.CLIENT_IP_HEADER?.toLowerCase();
+  if (!header) return () => null;
+  const trusted = trustedProxyMatcher(config);
+  return (socketAddress, headers) =>
+    trusted(socketAddress) ? addressFromHeader(headers[header]) : null;
 }
 
 /**

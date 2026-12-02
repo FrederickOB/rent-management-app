@@ -3,6 +3,7 @@
 import type { LeaseDetailView } from '@rent/contracts';
 import { checkLeaseTerms } from '@rent/domain/tenancy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Empty } from '@/components/load-state';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -87,13 +88,11 @@ export function LeaseSchedule({
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {!signed ? <ProjectedSchedule terms={projected} /> : null}
         {signed && rows === null && !problem ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : null}
-        {signed && rows?.length === 0 ? (
-          <p className="text-sm text-slate-600">No periods recorded.</p>
-        ) : null}
+        {signed && rows?.length === 0 ? <Empty>No periods recorded.</Empty> : null}
         {shown.length ? (
           <>
             <Table caption="Rent schedule">
@@ -105,7 +104,7 @@ export function LeaseSchedule({
                   <Th className="text-right">Amount</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {shown.map((row) => (
                   <tr key={`${row.sequence}-${row.chargeType}`} data-testid="schedule-row">
                     <Td className="tabular-nums">{row.sequence + 1}</Td>
@@ -190,10 +189,10 @@ export function LeasePreview({
             title="Lease document preview"
             sandbox=""
             srcDoc={preview.html}
-            className="h-[36rem] w-full rounded-md border border-slate-200 bg-white"
+            className="h-[36rem] w-full rounded-md border border-border bg-card"
           />
         ) : !problem ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading the document…
           </p>
         ) : null}
@@ -241,7 +240,7 @@ export function LeaseDocuments({ lease }: { readonly lease: LeaseDetailView }) {
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {present.length === 0 ? (
-          <p className="text-sm text-slate-600">No documents yet.</p>
+          <Empty>No documents yet.</Empty>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {present.map((file) => (

@@ -180,7 +180,7 @@ export function PayForm({
           onSubmit={(event) => void submit(event)}
         >
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">What to pay</legend>
+            <legend className="text-sm font-medium text-foreground">What to pay</legend>
             {canPayInvoices ? (
               <label className="flex items-start gap-2 text-sm">
                 <input
@@ -207,13 +207,13 @@ export function PayForm({
                 />
                 <span>
                   Twelve months up front{annualPrice ? `: ${annualOfferText(annualPrice)}` : ''}
-                  <span className="block text-slate-600">{ANNUAL_NOTE}</span>
+                  <span className="block text-muted-foreground">{ANNUAL_NOTE}</span>
                 </span>
               </label>
             ) : null}
           </fieldset>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">How</legend>
+            <legend className="text-sm font-medium text-foreground">How</legend>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="radio"
@@ -259,7 +259,7 @@ export function PayForm({
           </Button>
         </form>
         {payment ? (
-          <div className="space-y-2 rounded-md border border-slate-200 p-3 text-sm" role="status">
+          <div className="space-y-2 rounded-md border border-border p-3 text-sm" role="status">
             <p data-testid="subscription-payment-status">
               {PAYMENT_STATUS_LABELS[payment.status]}: {formatMinor(payment.amountMinor)}, reference{' '}
               {payment.reference}.
@@ -270,7 +270,7 @@ export function PayForm({
                   href={checkout}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-slate-900 underline underline-offset-2"
+                  className="font-medium text-foreground underline underline-offset-2"
                   data-testid="subscription-checkout"
                 >
                   Continue to the card payment page

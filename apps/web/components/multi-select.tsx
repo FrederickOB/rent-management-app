@@ -78,9 +78,9 @@ export function MultiSelect({
       aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
       disabled={disabled}
     >
-      <legend className="text-sm font-medium text-slate-800">{legend}</legend>
+      <legend className="text-sm font-medium text-foreground">{legend}</legend>
       {hint ? (
-        <p id={hintId} className="text-sm text-slate-600">
+        <p id={hintId} className="text-sm text-muted-foreground">
           {hint}
         </p>
       ) : null}
@@ -95,12 +95,12 @@ export function MultiSelect({
         />
       ) : null}
       {all.length === 0 ? (
-        <p className="text-sm text-slate-600">{emptyText}</p>
+        <p className="text-sm text-muted-foreground">{emptyText}</p>
       ) : (
         <ul
           className={cn(
-            'max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-md border bg-white',
-            error ? 'border-red-600' : 'border-slate-300',
+            'max-h-64 divide-y divide-border overflow-y-auto rounded-md border bg-card',
+            error ? 'border-destructive' : 'border-input',
           )}
         >
           {single ? (
@@ -133,7 +133,7 @@ export function MultiSelect({
                   <span className="min-w-0">
                     <span className="block break-words">{option.label}</span>
                     {option.hint ? (
-                      <span className="block text-slate-600">{option.hint}</span>
+                      <span className="block text-muted-foreground">{option.hint}</span>
                     ) : null}
                   </span>
                 </label>
@@ -143,12 +143,12 @@ export function MultiSelect({
         </ul>
       )}
       {single ? null : (
-        <p className="text-sm text-slate-600" aria-live="polite">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
           {value.length === 0 ? 'None chosen' : `${value.length} chosen`}
         </p>
       )}
       {error ? (
-        <p id={errorId} className="text-sm font-medium text-red-700">
+        <p id={errorId} className="text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}

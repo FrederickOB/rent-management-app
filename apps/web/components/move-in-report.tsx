@@ -41,7 +41,7 @@ export function MoveInReportStatus({ report }: { readonly report: MoveInReport }
         </Alert>
       ) : null}
       {report.signers.length > 0 ? (
-        <ul className="divide-y divide-slate-100" aria-label="Who signs">
+        <ul className="divide-y divide-border" aria-label="Who signs">
           {report.signers.map((signer) => (
             <li
               key={signer.id}
@@ -49,7 +49,7 @@ export function MoveInReportStatus({ report }: { readonly report: MoveInReport }
               data-testid="report-signer"
             >
               <span>
-                {signer.name} <span className="text-slate-600">({signer.roleLabel})</span>
+                {signer.name} <span className="text-muted-foreground">({signer.roleLabel})</span>
               </span>
               <span>
                 {SIGNER_STATUS_LABELS[signer.status]}
@@ -73,12 +73,12 @@ export function MoveInReportStatus({ report }: { readonly report: MoveInReport }
           {report.status === 'completed' ? 'Download the signed report' : 'Download the report'}
         </Button>
       ) : (
-        <p className="text-slate-600">
+        <p className="text-muted-foreground">
           The PDF is being prepared; it then goes to every party to sign.
         </p>
       )}
       {report.sha256 ? (
-        <p className="break-all text-xs text-slate-600">
+        <p className="break-all text-xs text-muted-foreground">
           Fingerprint (SHA-256) of the report everyone signs:{' '}
           <span className="font-mono">{report.sha256}</span>
         </p>

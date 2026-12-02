@@ -31,7 +31,8 @@ export function DeductionList({
   readonly withdrawing?: string | null;
 }) {
   const { timeZone } = useApp();
-  if (deductions.length === 0) return <p className="text-sm text-slate-600">No deductions.</p>;
+  if (deductions.length === 0)
+    return <p className="text-sm text-muted-foreground">No deductions.</p>;
   const byId = new Map(items.map((i) => [i.id, i]));
   // Review WEB 5: each evidence photo with the server's time it was taken.
   const takenAt = new Map(items.flatMap((i) => i.photos.map((p) => [p.id, p.takenAt] as const)));
@@ -46,13 +47,15 @@ export function DeductionList({
         return (
           <li
             key={d.id}
-            className="space-y-2 rounded-md border border-slate-200 p-3 text-sm"
+            className="space-y-2 rounded-md border border-border p-3 text-sm"
             data-testid="deduction"
             data-withdrawn={withdrawn ? 'true' : undefined}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p
-                className={withdrawn ? 'text-slate-500 line-through' : 'font-medium text-slate-900'}
+                className={
+                  withdrawn ? 'text-muted-foreground line-through' : 'font-medium text-foreground'
+                }
               >
                 {d.kindLabel}: {d.reason}
               </p>
@@ -60,7 +63,7 @@ export function DeductionList({
                 <span
                   className={
                     withdrawn
-                      ? 'tabular-nums text-slate-500 line-through'
+                      ? 'tabular-nums text-muted-foreground line-through'
                       : 'font-semibold tabular-nums'
                   }
                 >
@@ -69,7 +72,7 @@ export function DeductionList({
                 {withdrawn ? <Badge tone="dark">Withdrawn</Badge> : null}
               </span>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-muted-foreground">
               Added {formatTime(d.createdAt, timeZone)}
               {d.createdByName ? ` by ${d.createdByName}` : ''}
               {withdrawn && d.withdrawnAt

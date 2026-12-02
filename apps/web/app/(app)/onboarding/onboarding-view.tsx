@@ -53,7 +53,7 @@ export function OnboardingView() {
           data-testid={`onboarding-step-${key}`}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id={`step-${key}`} className="text-lg font-semibold text-slate-900">
+            <h2 id={`step-${key}`} className="text-lg font-semibold text-foreground">
               Step {index + 1}: {STEP_LABELS[key]}
             </h2>
             <Badge
@@ -68,7 +68,7 @@ export function OnboardingView() {
               {STEP_STATUS_LABELS[step(key)?.status ?? 'not_started']}
             </Badge>
           </div>
-          <p className="text-sm text-slate-700">{STEP_DESCRIPTIONS[key]}</p>
+          <p className="text-sm text-muted-foreground">{STEP_DESCRIPTIONS[key]}</p>
           {key === 'register' ? (
             <ImportFlow
               template={() => api().onboarding.registerTemplate()}
@@ -129,7 +129,7 @@ function CutOver({
         description="The day the landlord’s records move onto the platform: every opening balance is dated it, and billing and reminders start from it, with no catch-up for earlier due dates."
       />
       <CardBody className="space-y-3">
-        <p className="text-sm text-slate-800" data-testid="cut-over-text">
+        <p className="text-sm text-foreground" data-testid="cut-over-text">
           {cutOverText(state)}
         </p>
         {notice ? <Alert tone="success">{notice}</Alert> : null}
@@ -189,7 +189,7 @@ function MissingScans({ count }: { readonly count: number }) {
                 <Th>Imported</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {state.data.map((lease) => (
                 <tr key={lease.leaseId} data-testid="missing-scan-row">
                   <Td className="font-medium">

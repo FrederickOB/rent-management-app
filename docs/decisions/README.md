@@ -5,7 +5,7 @@ One page per decision: context, decision, consequences, alternatives, and when t
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [ADR-001](ADR-001-stack.md) | TypeScript; NestJS, Next.js, Expo; PostgreSQL with Drizzle; pnpm and Turborepo | Accepted |
-| [ADR-002](ADR-002-multi-tenancy-rls.md) | Shared schema with forced Row Level Security | Accepted |
+| [ADR-002](ADR-002-multi-tenancy-rls.md) | Shared schema with forced Row Level Security | Accepted; amended by ADR-016 |
 | [ADR-003](ADR-003-ledger.md) | Double-entry books, accrual by rent period, append-only | Accepted |
 | [ADR-004](ADR-004-money.md) | Integer pesewas, basis points, half-up rounding, largest remainder | Accepted |
 | [ADR-005](ADR-005-jobs-outbox.md) | pg-boss with a transactional outbox | Accepted |
@@ -18,3 +18,6 @@ One page per decision: context, decision, consequences, alternatives, and when t
 | [ADR-012](ADR-012-shared-server-package.md) | Shared NestJS modules in `packages/server` | Accepted |
 | [ADR-013](ADR-013-local-object-storage.md) | SeaweedFS as the local S3 store (MinIO archived) | Accepted |
 | [ADR-014](ADR-014-api-contracts.md) | API contracts with oRPC | Accepted |
+| [ADR-015](ADR-015-infrastructure.md) | AWS CDK in TypeScript; ECS on Fargate behind CloudFront; separate staging and production accounts | Accepted |
+| [ADR-016](ADR-016-system-role-without-bypassrls.md) | The system role reaches company rows through explicit policies, not BYPASSRLS (RDS) | Accepted |
+| [ADR-017](ADR-017-design-system.md) | Shared design tokens in `packages/tokens`; shadcn in the web app only | Accepted |

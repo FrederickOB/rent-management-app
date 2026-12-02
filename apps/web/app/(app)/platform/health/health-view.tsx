@@ -28,7 +28,7 @@ export function HealthView() {
 
   return (
     <>
-      <p className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+      <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <span>Checked {time(health.checkedAt)}.</span>
         <Link href="/platform/retention" className="font-medium underline underline-offset-2">
           Retention review
@@ -41,11 +41,11 @@ export function HealthView() {
         <CardBody>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-slate-600">Jobs failed for good, last 24 hours</dt>
+              <dt className="text-muted-foreground">Jobs failed for good, last 24 hours</dt>
               <dd
                 className={
                   health.deadLettered24h > 0
-                    ? 'text-lg font-semibold text-red-800'
+                    ? 'text-lg font-semibold text-destructive-soft-foreground'
                     : 'text-lg font-semibold'
                 }
               >
@@ -53,11 +53,11 @@ export function HealthView() {
               </dd>
             </div>
             <div>
-              <dt className="text-slate-600">Webhooks not processed</dt>
+              <dt className="text-muted-foreground">Webhooks not processed</dt>
               <dd
                 className={
                   health.failedWebhooks > 0
-                    ? 'text-lg font-semibold text-red-800'
+                    ? 'text-lg font-semibold text-destructive-soft-foreground'
                     : 'text-lg font-semibold'
                 }
               >
@@ -65,17 +65,17 @@ export function HealthView() {
               </dd>
             </div>
             <div>
-              <dt className="text-slate-600">Audit chains broken</dt>
+              <dt className="text-muted-foreground">Audit chains broken</dt>
               <dd
                 className={
                   health.auditChains.broken > 0
-                    ? 'text-lg font-semibold text-red-800'
+                    ? 'text-lg font-semibold text-destructive-soft-foreground'
                     : 'text-lg font-semibold'
                 }
               >
                 {health.auditChains.broken}
               </dd>
-              <dd className="text-xs text-slate-600">
+              <dd className="text-xs text-muted-foreground">
                 {health.auditChains.checkedAt
                   ? `Checked ${time(health.auditChains.checkedAt)}`
                   : 'Not checked yet'}
@@ -99,7 +99,7 @@ export function HealthView() {
                   <Th className="text-right">Failed, last 24 hours</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {health.queues.map((queue) => (
                   <tr key={queue.name}>
                     <Td className="font-mono text-xs">{queue.name}</Td>
@@ -108,7 +108,7 @@ export function HealthView() {
                     <Td
                       className={
                         queue.failed24h > 0
-                          ? 'text-right font-medium text-red-800 tabular-nums'
+                          ? 'text-right font-medium text-destructive-soft-foreground tabular-nums'
                           : 'text-right tabular-nums'
                       }
                     >
@@ -135,7 +135,7 @@ export function HealthView() {
                   <Th>How it ended</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {health.scheduledJobs.map((job) => (
                   <tr key={job.name}>
                     <Td className="font-mono text-xs">{job.name}</Td>
@@ -154,7 +154,7 @@ export function HealthView() {
           {health.recentAlerts.length === 0 ? (
             <Empty>No recent alerts.</Empty>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm" data-testid="health-alerts">
+            <ul className="divide-y divide-border text-sm" data-testid="health-alerts">
               {health.recentAlerts.map((alert, index) => (
                 <li key={`${alert.at}-${index}`} className="space-y-1 py-2">
                   <p className="flex flex-wrap items-center gap-2">
@@ -162,20 +162,20 @@ export function HealthView() {
                       {ALERT_SEVERITY_LABELS[alert.severity]}
                     </Badge>
                     <span className="font-mono text-xs">{alert.code}</span>
-                    <span className="text-xs text-slate-600">{time(alert.at)}</span>
+                    <span className="text-xs text-muted-foreground">{time(alert.at)}</span>
                   </p>
-                  <p className="text-slate-800">{alert.message}</p>
+                  <p className="text-foreground">{alert.message}</p>
                   {/* M11 runbook review: the stored, scrubbed context, as text only. */}
                   {alertContextRows(alertDataOf(alert)).length > 0 ? (
                     <details data-testid="health-alert-context">
-                      <summary className="cursor-pointer text-xs font-medium text-slate-700">
+                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
                         Details
                       </summary>
                       <dl className="mt-1 space-y-1 text-xs">
                         {alertContextRows(alertDataOf(alert)).map((row) => (
                           <div key={row.key} className="grid gap-1 sm:grid-cols-[12rem_1fr]">
-                            <dt className="font-mono text-slate-600">{row.key}</dt>
-                            <dd className="font-mono break-all text-slate-900">{row.value}</dd>
+                            <dt className="font-mono text-muted-foreground">{row.key}</dt>
+                            <dd className="font-mono break-all text-foreground">{row.value}</dd>
                           </div>
                         ))}
                       </dl>

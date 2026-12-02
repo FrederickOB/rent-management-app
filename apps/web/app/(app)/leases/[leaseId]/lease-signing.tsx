@@ -153,16 +153,16 @@ export function IssueForSigning({
     <div
       role="group"
       aria-label="Send for signing"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm"
+      className="space-y-3 rounded-md border border-border bg-muted p-4 text-sm"
     >
-      <p className="font-medium text-slate-900">Send this lease for signing?</p>
-      <p className="text-slate-700">
+      <p className="font-medium text-foreground">Send this lease for signing?</p>
+      <p className="text-muted-foreground">
         Sending freezes the terms and the document. To change anything afterwards, recall the lease:
         every link stops working and it goes back to draft. Each signer gets a link by SMS or email
         where they agreed to messages; anyone else is handed a link in person from this page.
       </p>
       <ul
-        className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white"
+        className="divide-y divide-border rounded-md border border-border bg-card"
         aria-label="Who signs"
         aria-busy={records === null || undefined}
       >
@@ -174,12 +174,12 @@ export function IssueForSigning({
           >
             <span>
               <span className="font-medium">{p.name}</span>{' '}
-              <span className="text-slate-600">
+              <span className="text-muted-foreground">
                 {SIGNER_ROLE_LABELS[p.role]}
                 {p.required ? '' : ', optional'}
               </span>
             </span>
-            <span className="break-words text-slate-600" data-testid="issue-signer-contact">
+            <span className="break-words text-muted-foreground" data-testid="issue-signer-contact">
               {records === null
                 ? 'Checking the details on record…'
                 : signerContactLine(signerContact(p, records))}
@@ -240,7 +240,7 @@ function Fingerprint({
   }
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="flex flex-wrap items-center gap-2">
         <code data-testid={testId} title={value} className="font-mono text-sm break-all">
           SHA-256 {shortHash(value)}
@@ -332,12 +332,12 @@ function HandoverPanel({
     <div
       role="group"
       aria-label={`Hand over a link to ${signer.name}`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm"
+      className="space-y-3 rounded-md border border-border bg-muted p-4 text-sm"
     >
       {problem ? <Alert tone="error">{problem.message}</Alert> : null}
       {link ? (
         <>
-          <p className="text-slate-800">
+          <p className="text-foreground">
             {link.qr
               ? `Let ${signer.name} scan the code with their phone, or copy the link and give it to them yourself.`
               : `Copy the link and give it to ${signer.name} yourself.`}{' '}
@@ -351,7 +351,7 @@ function HandoverPanel({
               alt={`QR code of the signing link for ${signer.name}`}
               width={240}
               height={240}
-              className="rounded-md border border-slate-200 bg-white"
+              className="rounded-md border border-border bg-card"
             />
           ) : (
             <Alert tone="warning">
@@ -359,7 +359,7 @@ function HandoverPanel({
             </Alert>
           )}
           <div className="space-y-1">
-            <label htmlFor={fieldId} className="block text-sm font-medium text-slate-800">
+            <label htmlFor={fieldId} className="block text-sm font-medium text-foreground">
               Signing link for {signer.name}
             </label>
             <div className="flex flex-wrap gap-2">
@@ -368,7 +368,7 @@ function HandoverPanel({
                 readOnly
                 value={link.url}
                 onFocus={(event) => event.target.select()}
-                className="block min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900"
+                className="block min-w-0 flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-xs text-foreground"
               />
               <Button size="sm" variant="secondary" onClick={() => void copy()}>
                 {copied ? 'Copied' : 'Copy the link'}
@@ -378,7 +378,7 @@ function HandoverPanel({
         </>
       ) : (
         <>
-          <p className="text-slate-800">
+          <p className="text-foreground">
             A new link for {signer.name} replaces any link they already have: the earlier one stops
             working. Their code still goes to the phone or email on record.
           </p>
@@ -428,9 +428,9 @@ function RecallForm({
       onSubmit={submit}
       noValidate
       aria-label="Recall the lease"
-      className="space-y-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm"
+      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4 text-sm"
     >
-      <p className="text-red-900">
+      <p className="text-destructive-soft-foreground">
         Recall this lease? Every signing link stops working and the lease goes back to draft, so its
         terms can change. Signatures already given no longer count: when it is sent again, everyone
         signs again.
@@ -574,7 +574,7 @@ export function SigningPanel({
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {open ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             This shows the links each signer has had and opened; whether a message was delivered is
             not tracked yet. The page checks again every 15 seconds.
           </p>
@@ -612,7 +612,7 @@ export function SigningPanel({
           </dl>
         ) : null}
 
-        <ol className="divide-y divide-slate-100" aria-label="Signers">
+        <ol className="divide-y divide-border" aria-label="Signers">
           {progress.signers.map((signer) => {
             const state = signerState(signer, now, isOpenRequest(progress.status));
             const canHandOver =
@@ -621,8 +621,8 @@ export function SigningPanel({
               <li key={signer.id} data-testid="signer" className="space-y-2 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-slate-900">{signer.name}</span>
-                    <span className="text-slate-600">
+                    <span className="font-medium text-foreground">{signer.name}</span>
+                    <span className="text-muted-foreground">
                       {signer.roleLabel}
                       {signer.required ? '' : ', optional'}
                     </span>
@@ -641,7 +641,7 @@ export function SigningPanel({
                     </Button>
                   ) : null}
                 </div>
-                <ul className="space-y-0.5 text-slate-700">
+                <ul className="space-y-0.5 text-muted-foreground">
                   {signerLines(signer, timeZone, now, isOpenRequest(progress.status)).map(
                     (line) => (
                       <li key={line}>{line}</li>

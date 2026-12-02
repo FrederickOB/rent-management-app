@@ -174,6 +174,13 @@ export class JobSheetsController {
       attachment: implement(contract.jobSheets.attachment).handler(async ({ input }) =>
         s.attachmentUrl(input.token, clientOf(input.client), input.attachmentId),
       ),
+      // M12 (plan 4.3): unsent uploads kept on the link, so any links server finds them.
+      keepUploads: implement(contract.jobSheets.keepUploads).handler(({ input }) =>
+        s.keepUploads(input.token, clientOf(input.client), input.uploadIds),
+      ),
+      keptUploads: implement(contract.jobSheets.keptUploads).handler(({ input }) =>
+        s.keptUploads(input.token, clientOf(input.client)),
+      ),
     };
   }
 }
@@ -250,6 +257,9 @@ export class ExpensesController {
     return {
       list: implement(contract.expenses.list).handler(async ({ input }) =>
         serialize(await e.list(a, input)),
+      ),
+      total: implement(contract.expenses.total).handler(async ({ input }) =>
+        serialize(await e.total(a, input)),
       ),
       get: implement(contract.expenses.get).handler(async ({ input }) =>
         serialize(await e.get(a, input.expenseId)),

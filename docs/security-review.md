@@ -1,6 +1,6 @@
 # Security review (M11)
 
-- **Status:** M11. Reviewed at `b11028d` (the M10 tip); the fixes landed on `m11-hardening`. The milestone's independent review checks the fixes again.
+- **Status:** M11. Reviewed at `b11028d` (the M10 tip); the fixes landed on `m11-hardening`. The milestone's independent review checks the fixes again. **Updated for M12a (2026-11-19):** A9 and A11 are closed, and section 4 shows what M12a did with each item.
 - **Covers:** OWASP ASVS 5.0, level 2, for authentication and sessions, authorisation and data isolation, and untrusted input reachable without a staff login (secure links, webhooks, uploads), plus field encryption and logging.
 - **Method:** three reviewers who did not write the code, each on one area, read-only. Each finding had to name the code, a concrete attack or failure, and a fix. The owners reproduced each finding in a test before fixing it, where a test could show it.
 
@@ -19,7 +19,7 @@ Every high and medium finding is fixed in M11. The two highs share one cause: th
 - invites: an existing person stays invited until they accept; phone-only roles never get an email; people are matched only on a verified identifier; resets only for password roles;
 - SMS-only sign-in for tenants and caretakers is an accepted risk for the pilot;
 - a lost authenticator is reset by a platform admin, by runbook;
-- sign-in authenticator codes stay reusable within their window until M12.
+- sign-in authenticator codes stay reusable within their window until M12 (closed in M12a: a code signs in once).
 
 ## 2. Findings and outcomes
 
@@ -35,9 +35,9 @@ Every high and medium finding is fixed in M11. The two highs share one cause: th
 | A6 | Low | A tenant's device list went empty after 24 hours. | **Fixed** (`freshAge: 0`); the app shows an error with a retry instead of an empty list. |
 | A7 | Low | CSRF relied on SameSite=Lax alone; login CSRF was possible. | **Fixed.** An untrusted Origin, a cross-site `Sec-Fetch-Site` or a form or text body on any unsafe method is refused, the auth mount included. Webhooks, the links server and the native app still work (tested). |
 | A8 | Low | The password-reset `redirectTo` wasn't pinned, so a reset token could go to another app claiming our scheme. | **Fixed:** pinned to `${WEB_ORIGIN}/accept-invite`. |
-| A9 | Low | MFA lifecycle: `get-totp-uri` re-revealed the seed; backup codes needed only the password, were encrypted rather than hashed; codes could be replayed within their window. | **Fixed** for get-totp-uri, backup codes (a current code is needed; stored hashed) and the step-up replay. **Accepted gap:** a sign-in code can be used twice within its window until M12 (founder). Reuse still needs the password; the web e2e suite moves to signing in once per person, then the guard switches on. |
+| A9 | Low | MFA lifecycle: `get-totp-uri` re-revealed the seed; backup codes needed only the password, were encrypted rather than hashed; codes could be replayed within their window. | **Fixed** for get-totp-uri, backup codes (a current code is needed; stored hashed) and the step-up replay. **Accepted gap:** a sign-in code can be used twice within its window until M12 (founder). Reuse still needs the password; the web e2e suite moves to signing in once per person, then the guard switches on. **M12a: closed.** A code used to sign in can't be used again (401 `TOTP_CODE_REUSED`, audited), sharing the step-up's guard; the e2e suites sign in once per person. |
 | A10 | Low | The session cookie used `__Secure-`, not `__Host-`. | **Fixed** in production. |
-| A11 | Low | Production didn't refuse the published development `BETTER_AUTH_SECRET`, which serves many purposes. | **Fixed:** production refuses it. **M12:** separate keys per purpose and a rotation procedure (see section 4). |
+| A11 | Low | Production didn't refuse the published development `BETTER_AUTH_SECRET`, which serves many purposes. | **Fixed:** production refuses it. **M12:** separate keys per purpose and a rotation procedure (see section 4). **M12a: closed.** Four secrets, one per purpose; production refuses a missing, shared or development value; each has a rotation procedure that signs nobody out (`docs/runbooks/secrets-and-keys.md`). |
 | A12 | Low | Password hashing was below OWASP's scrypt guidance. | **Fixed:** scrypt N=2^14, r=8, p=5 (16 MiB per hash); old hashes are rewritten at the next sign-in. |
 | A13 | Low | No change-password page; reset tokens lived 3 days, like invites. | **Fixed:** a change-password page; invites 3 days, resets 1 hour; a change keeps the `password_totp` session class. |
 | A14 | Low | Signing in again left the old session valid; no way to sign a person out everywhere; no lost-authenticator process. | **Fixed:** a new sign-in ends the replaced session; platform admins can reset two-factor and sign a person out everywhere, with a reason, audited (`docs/runbooks/lost-authenticator.md`). |
@@ -71,7 +71,7 @@ Every high and medium finding is fixed in M11. The two highs share one cause: th
 | U7 | Low | A link's code lockout reset every 30 minutes, indefinitely. | **Fixed:** after 3 lockouts the link is revoked and staff are alerted. |
 | U8 | Low | The links server took the client IP from a header the client can set when no proxy overwrites it. | **Fixed:** only `CLIENT_IP_HEADER`, set by the edge; a real deployment refuses to start without it. |
 | U9 | Low | Expired or revoked links still returned personal data to the links server. | **Fixed** for pay, receipt and signing links: a dead token gets the closed screen only. |
-| U10 | Low | Tenant and artisan photos kept their EXIF and location. | **Fixed** for photos (job sheet, tenant app, staff repair photos, inbound WhatsApp and email). **M12:** location metadata in video and audio, tested with real phone samples (founder). |
+| U10 | Low | Tenant and artisan photos kept their EXIF and location. | **Fixed** for photos (job sheet, tenant app, staff repair photos, inbound WhatsApp and email). **M12:** location metadata in video and audio, tested with real phone samples (founder). Deferred again in M12a until real-phone samples exist. |
 | U11 | Low | The tax CSV export allowed spreadsheet formula injection. | **Fixed.** |
 | U12 | Known | No malware scanning of uploads. | **Fixed:** ClamAV scans every upload; a file is served to nobody but its uploader until clean (409 `DOCUMENT_SCAN_PENDING`), and an infected file is quarantined and never served (410 `DOCUMENT_QUARANTINED`). The real scanner runs in CI. |
 | U13 | Info | The WhatsApp media fetch followed redirects. | **Fixed:** redirects are refused. |
@@ -94,7 +94,7 @@ The three reviewers who audited M11 checked the fixes above against the code rat
 | R4 | Low | Account recovery's audit was outside the reset's transaction. | **Fixed:** one transaction; a missing platform company is an error. |
 | R5 | Low | The recovery and ops commands accepted any platform admin's email as the operator. | **Fixed:** recovery needs the operator's current authenticator code; every ops command records the OS user and host. |
 | R6 | Low | Production guards switched off when `NODE_ENV` was unset. | **Fixed:** the API and worker refuse to start without it; production refuses the e2e owner URL. |
-| R7 | Low | A tenant's data export sat under the 6-year lock, and was built in memory. | **Fixed:** exports live 7 days in the ordinary bucket (founder), are capped at 100 MB, and split when larger, listing what was left out. A streamed export is M12. |
+| R7 | Low | A tenant's data export sat under the 6-year lock, and was built in memory. | **Fixed:** exports live 7 days in the ordinary bucket (founder), are capped at 100 MB, and split when larger, listing what was left out. A streamed export is M12. **M12a:** the export streams to storage in parts; nothing is left out, whatever its size. |
 | R8 | Low | An anonymised tenant could be refilled with personal data. | **Fixed:** the database refuses it (RA127); ID numbers can still be cleared, never set. |
 | R9 | Low | The approver-eligibility check was skipped when the set was null. | **Fixed:** refused on insert for staff, platform and tenant actors. |
 | R10 | Low | A dead letter could be retried twice. | **Fixed:** the second retry is refused, `already_retried`. |
@@ -110,22 +110,23 @@ Accepted by design: anyone can use up a phone's daily code and attempt caps, or 
 | Item | Why it's accepted | Revisit |
 | --- | --- | --- |
 | SMS code as the only factor for tenants and caretakers (A15) | AD-06; the pilot's users sign in by phone. Codes are now limited per code, per day and per phone. | Optional caretaker TOTP, later |
-| Sign-in TOTP code reusable within its window (A9) | Guarding it now slows the web e2e suite by about 50 minutes; reuse also needs the password. | M12 |
-| A phone stored unverified beside an email still receives sign-in codes (R1) | No untrusted path can create such a record now; changing the lookup breaks a passed test. No production data exists. | M12, with the session-reuse e2e work |
+| A phone stored unverified beside an email still receives sign-in codes (R1) | No untrusted path can create such a record now; changing the lookup breaks a passed test. No production data exists. | Still open after M12a: it needs a passed test changed, which no M12 decision covers, so it waits for the founder |
 | Support under a grant sees an overview only | The grant text says support may read the company's records; the access built is narrower, which is safe. | When support needs more |
 
 ## 4. For M12 (first deployment)
 
-- Separate keys per purpose for what `BETTER_AUTH_SECRET` does today (cookies, TOTP secret encryption, code and IP HMACs, the signing hasher), with a rotation procedure. Rotating it today would lock out every staff authenticator.
-- The AWS KMS adapter; production refuses the local one.
-- `TRUSTED_PROXIES` and `CLIENT_IP_HEADER` from the real load balancer and edge. `CLIENT_IP_HEADER` names a header that carries one address, overwritten by the edge on every request and never appended to; links uses only the last entry of a list.
-- TLS at the edge, and HSTS `includeSubDomains` once the domains are known.
-- Edge logs drop query strings (the Hubtel webhook secret).
-- A lifecycle rule for discarded uploads; storage access logs; encrypted local dumps.
-- Paging and on-call; platform-wide or company-wide session revocation.
-- The audit log records names only as "changed" (founder decision; counsel under OQ-65).
-- Location metadata in video and audio.
-- An external penetration test before live rent collection (founder track).
+| Item | After M12a |
+| --- | --- |
+| Separate keys per purpose for what `BETTER_AUTH_SECRET` did (cookies, TOTP secret encryption, code and IP HMACs, the signing hasher), with a rotation procedure | **Done** (A11) |
+| The AWS KMS adapter; production refuses the local one | **Done:** `AwsKms`, sharing a contract test with the local adapter; production also refuses a missing `KMS_KEY_ID` |
+| `TRUSTED_PROXIES` and `CLIENT_IP_HEADER` from the real load balancer and edge | **Done:** the API reads CloudFront's `CloudFront-Viewer-Address`, only from a trusted proxy, and production refuses to start without either setting. The load balancer accepts only CloudFront, carrying a secret header. Links parses the header the same way. |
+| TLS at the edge, and HSTS `includeSubDomains` once the domains are known | **Built, applied in M12b:** TLS at CloudFront and the load balancer; `includeSubDomains` is a setting, on in both environments, never `preload` |
+| Edge logs drop query strings (the Hubtel webhook secret) | **Done:** CloudFront logs without query strings, cookies, referrers or links paths; no load balancer or WAF logs (they would record whole URLs). IP retention is OQ-67. |
+| A lifecycle rule for discarded uploads; storage access logs; encrypted local dumps | **Partly done:** access logs on every bucket; encrypted local dumps; abandoned multipart uploads and data protection exports expire. A rule for single uploads never attached to a record is still open. |
+| Paging and on-call; platform-wide or company-wide session revocation | **Done for platform-wide:** two-person sign-out of everyone (`docs/runbooks/secrets-and-keys.md`); SNS pages by email and SMS. Company-wide revocation isn't built. |
+| The audit log records names only as "changed" (founder decision; counsel under OQ-65) | **Done,** with the other personal fields the founder added on 2026-11-19; older events unchanged |
+| Location metadata in video and audio | **Deferred again:** needs real-phone samples |
+| An external penetration test before live rent collection | Founder track |
 
 ## 5. Controls checked and found sound
 

@@ -43,16 +43,32 @@ export default async function HomePage() {
   const expiring = allowed(me, 'lease.view') ? await loadExpiring(90) : null;
   const ending = expiring?.ok ? expiring.data : null;
 
+  // Each dashboard figure links to the list behind it, but only to a list this person may open:
+  // the same `navFor` list the menu shows, so no new policy check is made here.
+  const openable = new Set(sections.map((item) => item.href));
+  const figureLinks = {
+    occupancy: openable.has('/portfolio') ? '/portfolio' : null,
+    collection: openable.has('/payments') ? '/payments' : null,
+    arrears: openable.has('/arrears') ? '/arrears' : null,
+    rentRoll: openable.has('/leases') ? '/leases' : null,
+    expiries: openable.has('/leases') ? '/leases/expiring' : null,
+  };
+
   return (
     <>
-      <PageHeader title={`Welcome, ${me.name}`} />
-      {membership ? (
-        <p className="text-sm text-slate-700">
-          You are working in <strong>{company?.displayName ?? membership.companyName}</strong> (
-          {companyKindLabel(membership.companyKind)}) as{' '}
-          <strong>{roleLabel(membership.role)}</strong>.
-        </p>
-      ) : (
+      <PageHeader
+        title={`Welcome, ${me.name}`}
+        description={
+          membership ? (
+            <>
+              You are working in <strong>{company?.displayName ?? membership.companyName}</strong> (
+              {companyKindLabel(membership.companyKind)}) as{' '}
+              <strong>{roleLabel(membership.role)}</strong>.
+            </>
+          ) : undefined
+        }
+      />
+      {membership ? null : (
         <Alert tone="info">
           You are not a member of any company yet. Ask an administrator to invite you.
         </Alert>
@@ -60,7 +76,9 @@ export default async function HomePage() {
       {/* M11 founder D2: invitations waiting for this person, to accept or decline. */}
       <PendingInvitations />
       {/* Refresh is for agency admins, managers and landlords (M9 review), who manage leases. */}
-      {dashboard ? <DashboardView canRefresh={allowed(me, 'lease.manage')} /> : null}
+      {dashboard ? (
+        <DashboardView canRefresh={allowed(me, 'lease.manage')} links={figureLinks} />
+      ) : null}
       {register ? (
         <Card data-testid="register-summary">
           <CardHeader
@@ -70,13 +88,13 @@ export default async function HomePage() {
           <CardBody>
             <dl className="grid grid-cols-2 gap-4 sm:max-w-sm">
               <div>
-                <dt className="text-sm text-slate-600">Properties</dt>
+                <dt className="text-sm text-muted-foreground">Properties</dt>
                 <dd className="text-2xl font-semibold tabular-nums" data-testid="property-count">
                   {register.properties}
                 </dd>
               </div>
               <div>
-                <dt className="text-sm text-slate-600">Units</dt>
+                <dt className="text-sm text-muted-foreground">Units</dt>
                 <dd className="text-2xl font-semibold tabular-nums" data-testid="unit-count">
                   {totalOf(register.counts)}
                 </dd>
@@ -110,7 +128,7 @@ export default async function HomePage() {
           />
           {ending.length ? (
             <CardBody>
-              <ul className="divide-y divide-slate-100 text-sm" aria-label="Leases ending soon">
+              <ul className="divide-y divide-border text-sm" aria-label="Leases ending soon">
                 {ending.slice(0, 5).map((lease) => (
                   <li
                     key={lease.id}
@@ -123,7 +141,7 @@ export default async function HomePage() {
                     >
                       <span className="font-mono">{lease.unitCode}</span> {lease.tenantName}
                     </Link>
-                    <span className="text-slate-700">
+                    <span className="text-muted-foreground">
                       Ends {formatBusinessDate(lease.endDate)} ({daysLeftLabel(lease.daysLeft)})
                       {lease.renewal
                         ? ` · renewal ${leaseStatusLabel(lease.renewal.status).toLowerCase()}`
@@ -142,18 +160,18 @@ export default async function HomePage() {
           ) : null}
         </Card>
       ) : null}
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {sections.map((item) => (
           <li key={item.href}>
-            <Card className="h-full">
-              <CardBody>
+            <Card className="h-full transition-colors hover:border-foreground/30">
+              <CardBody className="space-y-1 py-3 sm:py-4">
                 <Link
                   href={item.href}
-                  className="text-base font-semibold underline-offset-2 hover:underline"
+                  className="text-sm font-semibold text-foreground underline-offset-2 hover:underline"
                 >
                   {item.label}
                 </Link>
-                <p className="text-sm text-slate-600">{item.description}</p>
+                <p className="text-sm text-muted-foreground">{item.description}</p>
               </CardBody>
             </Card>
           </li>

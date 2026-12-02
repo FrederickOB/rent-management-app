@@ -302,9 +302,38 @@ function smtpError(provider: string, error: unknown): ProviderError {
   return new ProviderError(provider, `SMTP ${detail || 'error'}`, !permanent);
 }
 
+/**
+ * Whether an SMTP host is a capturing server (Mailpit) rather than a relay that delivers mail. It
+ * is one if it is:
+ * - a loopback address;
+ * - a single-label container name (`mailpit`, `mail`);
+ * - a name under `.internal` (staging's `mailpit.rent.internal`, a Cloud Map name). That domain is
+ *   reserved for private networks, so it never resolves to a mail server on the internet.
+ * A real relay has a fully qualified public name; production sends through Postmark's API.
+ */
+export function isCaptureSmtpHost(host: string): boolean {
+  const name = host.toLowerCase().replace(/^\[(.*)\]$/, '$1');
+  return (
+    ['localhost', '127.0.0.1', '::1'].includes(name) ||
+    /^[a-z0-9-]+$/.test(name) ||
+    /^([a-z0-9-]+\.)+internal$/.test(name)
+  );
+}
+
+/** A URL's host name, or '' when it does not parse (never a capture then). */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
+
 /** Sends through any SMTP server: Mailpit locally. */
 export class SmtpEmail implements EmailPort {
   readonly provider = 'smtp';
+  /** M12 review S4: the server only captures mail (Mailpit), so nothing reaches a person. */
+  readonly capturesOnly: boolean;
   private readonly transport: Mail<SMTPSentMessageInfo, SMTPTransportOptions>;
 
   constructor(
@@ -312,6 +341,7 @@ export class SmtpEmail implements EmailPort {
     private readonly defaultFrom: string,
   ) {
     checkSender(this.provider, defaultFrom, 'default from');
+    this.capturesOnly = isCaptureSmtpHost(hostOf(smtpUrl));
     this.transport = nodemailer.createTransport(
       { url: smtpUrl, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 30_000 },
       // We only ever attach buffers; never let a message make the mailer read a file or a URL.

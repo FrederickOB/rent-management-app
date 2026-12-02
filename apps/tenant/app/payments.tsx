@@ -117,10 +117,12 @@ function PaymentRow({ payment, unitCode }: { payment: Payment; unitCode: string 
     opening.current = true;
     setBusy(true);
     setProblem(null);
-    // Straight from the tap: on the web the tab has to open before anything is awaited.
+    // Straight from the tap: on the web the tab has to open before anything is awaited. The file
+    // is named by the receipt number in the link's own answer (its Content-Disposition, from the
+    // API), so the link is opened exactly as it came; the waiting tab names the receipt too.
     void openFetchedUrl(
       () => api.tenantMoney.receiptDownload({ receiptId }),
-      'Opening your receipt…',
+      payment.receiptNumber ? `Opening receipt ${payment.receiptNumber}…` : 'Opening your receipt…',
     )
       .catch((error: unknown) => {
         const found = toProblem(error);

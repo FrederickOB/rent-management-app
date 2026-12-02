@@ -85,7 +85,9 @@ export function AccountRecovery({
           </form>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
           {searched && !person ? (
-            <p className="text-sm text-slate-700">There is no one with that email address.</p>
+            <p className="text-sm text-muted-foreground">
+              There is no one with that email address.
+            </p>
           ) : null}
         </CardBody>
       </Card>
@@ -103,7 +105,7 @@ export function AccountRecovery({
               </span>
             </p>
             {person.companies.length > 0 ? (
-              <ul className="list-disc pl-5 text-slate-800">
+              <ul className="list-disc pl-5 text-foreground">
                 {person.companies.map((c, index) => (
                   <li key={`${c.companyName}-${index}`}>
                     {c.companyName}, as {roleLabel(c.role)}
@@ -111,7 +113,7 @@ export function AccountRecovery({
                 ))}
               </ul>
             ) : (
-              <p className="text-slate-600">Not a member of any company.</p>
+              <p className="text-muted-foreground">Not a member of any company.</p>
             )}
             <div className="flex flex-wrap gap-2">
               {can.reset && person.twoFactorEnabled ? (
@@ -194,7 +196,7 @@ function RecoveryAction({
   }
 
   return (
-    <div className="w-full space-y-2 rounded-md border border-slate-200 p-3">
+    <div className="w-full space-y-2 rounded-md border border-border p-3">
       <TextAreaField
         label={`Why: ${what.toLowerCase()}`}
         hint={RECOVERY_REASON_HINT}

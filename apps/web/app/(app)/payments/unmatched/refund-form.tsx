@@ -132,10 +132,10 @@ export function RefundForm({
       onSubmit={submit}
       noValidate
       aria-label={`Refund ${amount} to the payer`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-medium text-slate-900">Refund {amount} to the payer</p>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm font-medium text-foreground">Refund {amount} to the payer</p>
+      <p className="text-sm text-muted-foreground">
         {viaProvider
           ? 'For money that belongs to no lease. Once a second person approves, it goes back to the payer through the payment provider.'
           : 'For money that belongs to no lease. Send it back from the account it arrived in, then record the refund here with the proof. It is recorded once a second person approves.'}
@@ -162,7 +162,7 @@ export function RefundForm({
         />
       )}
       {status ? (
-        <p role="status" className="text-sm text-slate-700">
+        <p role="status" className="text-sm text-muted-foreground">
           {status}
         </p>
       ) : null}

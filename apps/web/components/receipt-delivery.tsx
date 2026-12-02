@@ -27,7 +27,7 @@ export function ReceiptDelivery({
         <Badge tone={line.tone}>{line.label}</Badge>
       </span>
       {detail ? (
-        <span className="text-xs text-slate-600" data-testid="receipt-delivery-detail">
+        <span className="text-xs text-muted-foreground" data-testid="receipt-delivery-detail">
           {detail}
         </span>
       ) : null}

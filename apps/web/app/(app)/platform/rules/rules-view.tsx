@@ -3,6 +3,8 @@
 import { DEFAULT_TIME_ZONE } from '@rent/domain/dates';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
+import { PageHeader } from '@/components/page-header';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,11 +30,22 @@ type Status = keyof typeof VERIFICATION_LABELS;
 const STATUS_TONES = { verified: 'green', from_prd: 'blue', unverified: 'amber' } as const;
 const STATE_TONES = { in_force: 'green', superseded: 'neutral', future: 'blue' } as const;
 
-export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
+/**
+ * The rules table, an index page (M13 plan 4.5): adding a rule is the page's primary action, in
+ * its header; the key search sits in the list's filter band.
+ */
+export function RulesView({
+  canAdd,
+  description,
+}: {
+  readonly canAdd: boolean;
+  readonly description: string;
+}) {
   const load = useCallback(() => api().rules.history({}), []);
   const { state, reload } = useLoad(load);
   const [filter, setFilter] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const rows =
     state.status === 'ready'
@@ -41,30 +54,41 @@ export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
 
   return (
     <>
+      <PageHeader
+        title="Rules"
+        description={description}
+        actions={
+          canAdd && !adding ? <Button onClick={() => setAdding(true)}>Add a rule</Button> : null
+        }
+      />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      {canAdd ? (
+      {canAdd && adding ? (
         <AddRule
           onAdded={(text) => {
+            setAdding(false);
             setNotice(text);
             reload();
           }}
+          onCancel={() => setAdding(false)}
         />
       ) : null}
-      <TextField
-        label="Find a key"
-        hint="For example rent_tax or vat."
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-        className="max-w-sm"
-      />
-      {state.status === 'loading' ? <Loading what="the rules" /> : null}
-      {state.status === 'error' ? (
-        <LoadFailed message={state.problem.message} onRetry={reload} />
-      ) : null}
-      {state.status === 'ready' && rows.length === 0 ? <Empty>No rule matches.</Empty> : null}
-      {rows.length > 0 ? (
-        <Card>
-          <CardBody>
+      <Card className="overflow-hidden">
+        <FilterBar label="Filter the rules">
+          <TextField
+            label="Find a key"
+            hint="For example rent_tax or vat."
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            className="sm:col-span-2"
+          />
+        </FilterBar>
+        <CardBody>
+          {state.status === 'loading' ? <Loading what="the rules" /> : null}
+          {state.status === 'error' ? (
+            <LoadFailed message={state.problem.message} onRetry={reload} />
+          ) : null}
+          {state.status === 'ready' && rows.length === 0 ? <Empty>No rule matches.</Empty> : null}
+          {rows.length > 0 ? (
             <Table caption="Rules, newest first">
               <thead>
                 <tr>
@@ -76,13 +100,13 @@ export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
                   <Th>Added</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr
                     key={row.id}
                     data-testid="rule-row"
                     data-status={row.verificationStatus}
-                    className={cn(row.verificationStatus === 'unverified' && 'bg-amber-50')}
+                    className={cn(row.verificationStatus === 'unverified' && 'bg-warning-soft')}
                   >
                     <Td className="font-mono text-xs break-all">
                       {row.country} {row.key}
@@ -100,12 +124,16 @@ export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
                         {VERIFICATION_LABELS[row.verificationStatus]}
                       </Badge>
                       {row.verifiedBy ? (
-                        <span className="block text-xs text-slate-600">by {row.verifiedBy}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          by {row.verifiedBy}
+                        </span>
                       ) : null}
                     </Td>
                     <Td className="text-xs">
                       {row.source}
-                      {row.notes ? <span className="block text-slate-600">{row.notes}</span> : null}
+                      {row.notes ? (
+                        <span className="block text-muted-foreground">{row.notes}</span>
+                      ) : null}
                     </Td>
                     <Td className="text-xs">
                       {row.createdBy}, {formatTime(row.createdAt, 'UTC')}
@@ -114,15 +142,20 @@ export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
                 ))}
               </tbody>
             </Table>
-          </CardBody>
-        </Card>
-      ) : null}
+          ) : null}
+        </CardBody>
+      </Card>
     </>
   );
 }
 
-function AddRule({ onAdded }: { readonly onAdded: (text: string) => void }) {
-  const [open, setOpen] = useState(false);
+function AddRule({
+  onAdded,
+  onCancel,
+}: {
+  readonly onAdded: (text: string) => void;
+  readonly onCancel: () => void;
+}) {
   const [draft, setDraft] = useState({
     key: '',
     value: '',
@@ -170,7 +203,6 @@ function AddRule({ onAdded }: { readonly onAdded: (text: string) => void }) {
         ...(draft.verifiedBy.trim() ? { verifiedBy: draft.verifiedBy.trim() } : {}),
         ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
       });
-      setOpen(false);
       onAdded(
         `Added ${added.key} from ${formatBusinessDate(added.effectiveFrom)}, ${VERIFICATION_LABELS[added.verificationStatus].toLowerCase()}.`,
       );
@@ -180,13 +212,6 @@ function AddRule({ onAdded }: { readonly onAdded: (text: string) => void }) {
       setPending(false);
     }
   }
-
-  if (!open)
-    return (
-      <div>
-        <Button onClick={() => setOpen(true)}>Add a rule</Button>
-      </div>
-    );
 
   return (
     <Card>
@@ -262,7 +287,7 @@ function AddRule({ onAdded }: { readonly onAdded: (text: string) => void }) {
             <Button type="submit" pending={pending}>
               Add the rule
             </Button>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
+            <Button variant="ghost" onClick={onCancel}>
               Cancel
             </Button>
           </div>

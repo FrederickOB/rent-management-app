@@ -2,13 +2,14 @@
 
 import type { InvoiceDetail, InvoiceLineView } from '@rent/contracts';
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/app-context';
 import { InvoiceStatusBadge } from '@/components/billing-badges';
 import { textLink } from '@/components/link-styles';
 import { Empty } from '@/components/load-state';
 import { PageHeader } from '@/components/page-header';
 import { SendPayLink } from '@/components/send-pay-link';
+import { DetailLayout, Fact, Facts } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -75,15 +76,6 @@ const KIND_WORDS: Record<
   },
 };
 
-function Fact({ label, children }: { readonly label: string; readonly children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
-      <dd className="wrap-break-word">{children}</dd>
-    </div>
-  );
-}
-
 /** A tax line's name: `VAT at 15%`, charged on its base line's net amount (P32). */
 function taxName(line: InvoiceLineView): string {
   return `${lineKindLabel(line.kind)}${line.rateBps !== null ? ` at ${rateLabel(line.rateBps)}` : ''}`;
@@ -129,17 +121,17 @@ export function InvoiceDetailView({
         </Link>{' '}
         <span aria-hidden="true">›</span> <span className="font-mono">{invoice.number}</span>
       </nav>
-      <div className="space-y-2">
-        <PageHeader
-          title={`Invoice ${invoice.number}`}
-          description={`${invoice.unitCode} · ${invoice.tenantName}`}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <InvoiceStatusBadge status={invoice.status} overdue={invoice.overdue} />
-          <Badge>{INVOICE_KIND_LABELS[invoice.kind]}</Badge>
-          {invoice.hasVat ? <Badge>With VAT</Badge> : null}
-        </div>
-      </div>
+      <PageHeader
+        title={`Invoice ${invoice.number}`}
+        description={`${invoice.unitCode} · ${invoice.tenantName}`}
+        badges={
+          <>
+            <InvoiceStatusBadge status={invoice.status} overdue={invoice.overdue} />
+            <Badge>{INVOICE_KIND_LABELS[invoice.kind]}</Badge>
+            {invoice.hasVat ? <Badge>With VAT</Badge> : null}
+          </>
+        }
+      />
 
       {notice ? (
         <Alert tone="success">
@@ -167,196 +159,205 @@ export function InvoiceDetailView({
         </Alert>
       ))}
 
-      <Card data-testid="invoice-summary">
-        <CardHeader
-          title="Summary"
-          actions={
-            <Button variant="secondary" onClick={() => void openPdf()}>
-              Open the PDF
-            </Button>
-          }
-        />
-        <CardBody>
-          {pdfProblem ? (
-            <Alert tone="error">
-              {pdfProblem}
-              {invoice.documentId
-                ? null
-                : ' The PDF is made a minute or so after the invoice is issued.'}
-            </Alert>
-          ) : null}
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            <Fact label="Billed to">
-              {invoice.billedTo.name}
-              {invoice.billedTo.tin ? (
-                <p className="text-slate-700">TIN {invoice.billedTo.tin}</p>
-              ) : null}
-            </Fact>
-            <Fact label="From">
-              {invoice.billedFrom.name}
-              {invoice.billedFrom.tin ? (
-                <p className="text-slate-700">TIN {invoice.billedFrom.tin}</p>
-              ) : null}
-            </Fact>
-            <Fact label="Unit">
-              <span className="font-mono">{invoice.unitCode}</span> · {invoice.propertyName}
-            </Fact>
-            <Fact label="Owner">{invoice.ownerName}</Fact>
-            <Fact label="Issued">{formatBusinessDate(invoice.issueDate)}</Fact>
-            <Fact label="Due">{formatBusinessDate(invoice.dueDate)}</Fact>
-            {periodLabel(invoice.periodFrom, invoice.periodTo) ? (
-              <Fact label="For">{periodLabel(invoice.periodFrom, invoice.periodTo)}</Fact>
-            ) : null}
-            <Fact label="Payment reference">
-              <span className="font-mono font-semibold tracking-wider">
-                {invoice.paymentReference}
-              </span>
-            </Fact>
-            <Fact label="Total">{formatMinor(invoice.totalMinor)}</Fact>
-            <Fact label="Paid">{formatMinor(invoice.settledMinor)}</Fact>
-            <Fact label="Still to pay">
-              <span className="font-semibold" data-testid="invoice-outstanding">
-                {formatMinor(invoice.outstandingMinor)}
-              </span>
-            </Fact>
-          </dl>
-          {can.seeLease ? (
-            <Link href={`/leases/${invoice.leaseId}`} className={textLink}>
-              Open the lease
-            </Link>
-          ) : null}
-          {can.sendPayLink && payLinkOffered(invoice) ? (
-            <div className="space-y-1 border-t border-slate-200 pt-4">
-              <p className="text-sm text-slate-700">
-                The tenant gets a link to pay by mobile money or card, on the first channel they
-                have agreed to: app notification, WhatsApp, SMS or email. The page shows everything
-                due on the lease, oldest first.
-              </p>
-              <SendPayLink invoiceId={invoice.id} detail={`for invoice ${invoice.number}`} />
-            </div>
-          ) : null}
-        </CardBody>
-      </Card>
-
-      <Card data-testid="invoice-lines">
-        <CardHeader
-          title="Lines"
-          description={
-            invoice.hasVat
-              ? 'VAT and levies sit under the line they are charged on, each at its rate of that line’s amount after credit notes.'
-              : 'Rent and service charge become income as each monthly period starts.'
-          }
-        />
-        <CardBody>
-          <Table caption="Invoice lines">
-            <thead>
-              <tr>
-                <Th>Line</Th>
-                <Th>Due</Th>
-                <Th className="text-right">Amount</Th>
-                <Th className="text-right">Credited</Th>
-                <Th className="text-right">Paid</Th>
-                <Th className="text-right">Written off</Th>
-                <Th className="text-right">Still to pay</Th>
-                {can.correct ? <Th>Corrections</Th> : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {groups.map(({ line, taxes }) => (
-                <Fragment key={line.id}>
-                  <LineRow
-                    line={line}
-                    base={null}
-                    can={can.correct}
-                    onAsk={(kind) => setOpen({ kind, line, base: null })}
-                  />
-                  {taxes.map((tax) => (
-                    <LineRow
-                      key={tax.id}
-                      line={tax}
-                      base={line}
-                      can={can.correct}
-                      onAsk={(kind) => setOpen({ kind, line: tax, base: line })}
-                    />
-                  ))}
-                </Fragment>
-              ))}
-            </tbody>
-          </Table>
-          {open ? (
-            <CorrectionForm
-              key={`${open.kind}:${open.line.id}`}
-              kind={open.kind}
-              line={open.line}
-              name={lineName(open.line, open.base)}
-              keeperName={`${open.kind}:${open.line.id}`}
-              keepers={keepers}
-              onDone={(text) => {
-                setOpen(null);
-                setNotice(text);
-              }}
-              onCancel={() => setOpen(null)}
+      {/*
+       * The detail template (M13 plan 4.5): the summary beside the record, first in reading order
+       * as before; the lines, reminders and allocations in the main column.
+       */}
+      <DetailLayout
+        asideLabel="Invoice summary"
+        aside={
+          <Card data-testid="invoice-summary">
+            <CardHeader
+              title="Summary"
+              actions={
+                <Button variant="secondary" onClick={() => void openPdf()}>
+                  Open the PDF
+                </Button>
+              }
             />
-          ) : null}
-        </CardBody>
-      </Card>
-
-      {invoice.reminders && invoice.status !== 'voided' ? (
-        <InvoiceReminders invoice={invoice} reminders={invoice.reminders} />
-      ) : null}
-
-      <Card data-testid="invoice-allocations">
-        <CardHeader
-          title="What paid it"
-          description="Payments settle the oldest debt first. A correction adds a new row; nothing is changed."
-        />
-        <CardBody>
-          {invoice.allocations.length === 0 ? (
-            <Empty>Nothing has been allocated to this invoice yet.</Empty>
-          ) : (
-            <Table caption="Allocations">
+            <CardBody>
+              {pdfProblem ? (
+                <Alert tone="error">
+                  {pdfProblem}
+                  {invoice.documentId
+                    ? null
+                    : ' The PDF is made a minute or so after the invoice is issued.'}
+                </Alert>
+              ) : null}
+              <Facts columns={1} className="sm:grid-cols-2 lg:grid-cols-1">
+                <Fact label="Billed to">
+                  {invoice.billedTo.name}
+                  {invoice.billedTo.tin ? (
+                    <p className="text-muted-foreground">TIN {invoice.billedTo.tin}</p>
+                  ) : null}
+                </Fact>
+                <Fact label="From">
+                  {invoice.billedFrom.name}
+                  {invoice.billedFrom.tin ? (
+                    <p className="text-muted-foreground">TIN {invoice.billedFrom.tin}</p>
+                  ) : null}
+                </Fact>
+                <Fact label="Unit">
+                  <span className="font-mono">{invoice.unitCode}</span> · {invoice.propertyName}
+                </Fact>
+                <Fact label="Owner">{invoice.ownerName}</Fact>
+                <Fact label="Issued">{formatBusinessDate(invoice.issueDate)}</Fact>
+                <Fact label="Due">{formatBusinessDate(invoice.dueDate)}</Fact>
+                {periodLabel(invoice.periodFrom, invoice.periodTo) ? (
+                  <Fact label="For">{periodLabel(invoice.periodFrom, invoice.periodTo)}</Fact>
+                ) : null}
+                <Fact label="Payment reference">
+                  <span className="font-mono font-semibold tracking-wider">
+                    {invoice.paymentReference}
+                  </span>
+                </Fact>
+                <Fact label="Total">{formatMinor(invoice.totalMinor)}</Fact>
+                <Fact label="Paid">{formatMinor(invoice.settledMinor)}</Fact>
+                <Fact label="Still to pay">
+                  <span className="font-semibold" data-testid="invoice-outstanding">
+                    {formatMinor(invoice.outstandingMinor)}
+                  </span>
+                </Fact>
+              </Facts>
+              {can.seeLease ? (
+                <Link href={`/leases/${invoice.leaseId}`} className={textLink}>
+                  Open the lease
+                </Link>
+              ) : null}
+              {can.sendPayLink && payLinkOffered(invoice) ? (
+                <div className="space-y-1 border-t border-border pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    The tenant gets a link to pay by mobile money or card, on the first channel they
+                    have agreed to: app notification, WhatsApp, SMS or email. The page shows
+                    everything due on the lease, oldest first.
+                  </p>
+                  <SendPayLink invoiceId={invoice.id} detail={`for invoice ${invoice.number}`} />
+                </div>
+              ) : null}
+            </CardBody>
+          </Card>
+        }
+      >
+        <Card data-testid="invoice-lines">
+          <CardHeader
+            title="Lines"
+            description={
+              invoice.hasVat
+                ? 'VAT and levies sit under the line they are charged on, each at its rate of that line’s amount after credit notes.'
+                : 'Rent and service charge become income as each monthly period starts.'
+            }
+          />
+          <CardBody>
+            <Table caption="Invoice lines">
               <thead>
                 <tr>
-                  <Th>Date</Th>
-                  <Th>From</Th>
                   <Th>Line</Th>
+                  <Th>Due</Th>
                   <Th className="text-right">Amount</Th>
+                  <Th className="text-right">Credited</Th>
+                  <Th className="text-right">Paid</Th>
+                  <Th className="text-right">Written off</Th>
+                  <Th className="text-right">Still to pay</Th>
+                  {can.correct ? <Th>Corrections</Th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {invoice.allocations.map((a) => (
-                  <tr key={a.id} data-testid="allocation">
-                    <Td className="whitespace-nowrap">
-                      {formatBusinessDate(a.valueDate)}
-                      {a.accountingDate !== a.valueDate ? (
-                        <p className="text-xs text-slate-600">
-                          Reported on {formatBusinessDate(a.accountingDate)}
-                        </p>
-                      ) : null}
-                    </Td>
-                    <Td>
-                      {ALLOCATION_SOURCE_LABELS[a.source]}
-                      {a.paymentId ? (
-                        <>
-                          {' '}
-                          <Link
-                            href={`/payments/${a.paymentId}`}
-                            className="font-mono underline underline-offset-2"
-                          >
-                            {a.receiptNumber ?? 'Open the payment'}
-                          </Link>
-                        </>
-                      ) : null}
-                    </Td>
-                    <Td>{a.lineLabel}</Td>
-                    <Td className="text-right tabular-nums">{formatMinor(a.amountMinor)}</Td>
-                  </tr>
+              <tbody className="divide-y divide-border">
+                {groups.map(({ line, taxes }) => (
+                  <Fragment key={line.id}>
+                    <LineRow
+                      line={line}
+                      base={null}
+                      can={can.correct}
+                      onAsk={(kind) => setOpen({ kind, line, base: null })}
+                    />
+                    {taxes.map((tax) => (
+                      <LineRow
+                        key={tax.id}
+                        line={tax}
+                        base={line}
+                        can={can.correct}
+                        onAsk={(kind) => setOpen({ kind, line: tax, base: line })}
+                      />
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
             </Table>
-          )}
-        </CardBody>
-      </Card>
+            {open ? (
+              <CorrectionForm
+                key={`${open.kind}:${open.line.id}`}
+                kind={open.kind}
+                line={open.line}
+                name={lineName(open.line, open.base)}
+                keeperName={`${open.kind}:${open.line.id}`}
+                keepers={keepers}
+                onDone={(text) => {
+                  setOpen(null);
+                  setNotice(text);
+                }}
+                onCancel={() => setOpen(null)}
+              />
+            ) : null}
+          </CardBody>
+        </Card>
+
+        {invoice.reminders && invoice.status !== 'voided' ? (
+          <InvoiceReminders invoice={invoice} reminders={invoice.reminders} />
+        ) : null}
+
+        <Card data-testid="invoice-allocations">
+          <CardHeader
+            title="What paid it"
+            description="Payments settle the oldest debt first. A correction adds a new row; nothing is changed."
+          />
+          <CardBody>
+            {invoice.allocations.length === 0 ? (
+              <Empty>Nothing has been allocated to this invoice yet.</Empty>
+            ) : (
+              <Table caption="Allocations">
+                <thead>
+                  <tr>
+                    <Th>Date</Th>
+                    <Th>From</Th>
+                    <Th>Line</Th>
+                    <Th className="text-right">Amount</Th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {invoice.allocations.map((a) => (
+                    <tr key={a.id} data-testid="allocation">
+                      <Td className="whitespace-nowrap">
+                        {formatBusinessDate(a.valueDate)}
+                        {a.accountingDate !== a.valueDate ? (
+                          <p className="text-xs text-muted-foreground">
+                            Reported on {formatBusinessDate(a.accountingDate)}
+                          </p>
+                        ) : null}
+                      </Td>
+                      <Td>
+                        {ALLOCATION_SOURCE_LABELS[a.source]}
+                        {a.paymentId ? (
+                          <>
+                            {' '}
+                            <Link
+                              href={`/payments/${a.paymentId}`}
+                              className="font-mono underline underline-offset-2"
+                            >
+                              {a.receiptNumber ?? 'Open the payment'}
+                            </Link>
+                          </>
+                        ) : null}
+                      </Td>
+                      <Td>{a.lineLabel}</Td>
+                      <Td className="text-right tabular-nums">{formatMinor(a.amountMinor)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </CardBody>
+        </Card>
+      </DetailLayout>
     </>
   );
 }
@@ -401,7 +402,7 @@ function InvoiceReminders({
         {rows.length === 0 ? (
           <Empty>No reminders are set for this company.</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {rows.map((row) => (
               <li
                 key={row.offsetDays}
@@ -411,7 +412,7 @@ function InvoiceReminders({
                 <span>
                   {reminderWhen(row)}
                   {row.recordedAt ? (
-                    <span className="block text-xs text-slate-600">
+                    <span className="block text-xs text-muted-foreground">
                       Recorded {formatTime(row.recordedAt, timeZone)}
                     </span>
                   ) : null}
@@ -447,7 +448,7 @@ function LineRow({
   return (
     <tr
       data-testid={tax ? 'invoice-tax-line' : 'invoice-line'}
-      className={tax ? 'bg-slate-50' : undefined}
+      className={tax ? 'bg-muted' : undefined}
     >
       <Td className={tax ? 'pl-8' : undefined}>
         {tax ? (
@@ -463,9 +464,11 @@ function LineRow({
         ) : (
           <>
             <span className="font-medium">{line.label || lineKindLabel(line.kind)}</span>
-            {period ? <p className="text-xs whitespace-nowrap text-slate-600">{period}</p> : null}
+            {period ? (
+              <p className="text-xs whitespace-nowrap text-muted-foreground">{period}</p>
+            ) : null}
             {line.kind === 'rent' || line.kind === 'service_charge' ? (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-muted-foreground">
                 {line.accrued ? 'Income: its period has started' : 'Not started yet'}
               </p>
             ) : null}
@@ -581,12 +584,12 @@ function CorrectionForm({
       onSubmit={submit}
       noValidate
       aria-label={words.title}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-medium text-slate-900">
+      <p className="text-sm font-medium text-foreground">
         {words.title}: {name}
       </p>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         {kind === 'credit_note'
           ? `It can take off up to ${formatMinor(max)}. Money already paid on the line goes back to the tenant’s credit. A second person must approve it.`
           : `Up to ${formatMinor(max)} is still owed. A write-off records that it will not be paid, as an expense. A second person must approve it.`}

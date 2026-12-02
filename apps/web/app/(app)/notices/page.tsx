@@ -25,17 +25,17 @@ export default async function NoticesPage() {
   if (refused) return refused;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Notices"
-          description="Legal notices to tenants, from draft to closing. A notice never ends a tenancy by itself: possession needs a court or Rent Control order."
-        />
-        {allowed(me, 'notices.draft') ? (
-          <Link href="/notices/new" className={primaryLink}>
-            New notice
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Notices"
+        description="Legal notices to tenants, from draft to closing. A notice never ends a tenancy by itself: possession needs a court or Rent Control order."
+        actions={
+          allowed(me, 'notices.draft') ? (
+            <Link href="/notices/new" className={primaryLink}>
+              New notice
+            </Link>
+          ) : undefined
+        }
+      />
       <NoticesView />
     </>
   );

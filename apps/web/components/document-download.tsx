@@ -81,7 +81,7 @@ export function DocumentDownload({
         {label}
       </Button>
       {problem ? (
-        <span role="alert" className="text-sm font-medium text-red-700">
+        <span role="alert" className="text-sm font-medium text-destructive">
           {problem}
         </span>
       ) : null}

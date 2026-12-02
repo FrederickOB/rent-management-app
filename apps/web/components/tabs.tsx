@@ -51,7 +51,7 @@ export function Tabs({
       <div
         role="tablist"
         aria-label={label}
-        className="flex flex-wrap gap-1 border-b border-slate-200"
+        className="flex flex-wrap gap-1 border-b border-border"
       >
         {tabs.map((tab) => {
           const selected = tab.key === tabs[index]?.key;
@@ -69,8 +69,8 @@ export function Tabs({
               className={cn(
                 '-mb-px min-h-11 rounded-t-md border-b-2 px-3 py-2 text-sm font-medium',
                 selected
-                  ? 'border-brand text-slate-900'
-                  : 'border-transparent text-slate-600 hover:text-slate-900',
+                  ? 'border-primary font-semibold text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
               {tab.label}

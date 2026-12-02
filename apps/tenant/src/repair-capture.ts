@@ -24,13 +24,32 @@ export type Capture =
 
 export interface VoiceRecorder {
   readonly supported: boolean;
+  /** Asking for the microphone and getting it ready: the screen says so (M12 plan 4.10). */
+  readonly starting: boolean;
+  /**
+   * A start given up on (`no_answer`) is still waiting for the microphone: nothing can start until
+   * it has finished and been let go, so the button stays disabled meanwhile (M12 review).
+   */
+  readonly settling: boolean;
   readonly recording: boolean;
   /** How long the recording is so far. */
   readonly seconds: number;
-  start(): Promise<'started' | 'denied' | 'failed'>;
+  /**
+   * `no_answer`: the microphone did not get ready in time (VOICE_START_MS), as on the M11 iOS
+   * simulator, where the button then looked dead. Nothing records.
+   */
+  start(): Promise<'started' | 'denied' | 'failed' | 'no_answer'>;
   /** Stops, and answers the voice note (null when nothing was recorded). */
   stop(): Promise<ChosenMedia | null>;
 }
+
+/** How long the microphone has to get ready once the tenant has allowed it. */
+export const VOICE_START_MS = 8_000;
+/**
+ * How long a recording that has started may stay at 0:00 before the microphone counts as silent
+ * (no sound has arrived at all): it is stopped and the tenant is told (`onNoAnswer`).
+ */
+export const VOICE_SILENT_MS = 5_000;
 
 export const canUseCamera = true;
 export const canRecordVoice = true;
@@ -143,14 +162,35 @@ export async function chooseVoiceFile(): Promise<Capture> {
   return { status: 'cancelled' };
 }
 
+/** Settles with `fallback` if `work` takes longer than `ms`; the timer never outlives it. */
+function within<T>(work: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Records a voice note, asking for the microphone the first time; it stops by itself at the
  * longest a voice note may be (3 minutes), and then hands the note to `onAutoStop` (M8 review
  * LT 5), as `stop()` hands it to whoever stops it. Each note goes to one of them only: a stop
  * that comes while another is under way answers null.
+ *
+ * M12 plan 4.10: while it starts, `starting` is true, so the screen can say so. A microphone that
+ * never gets ready answers `no_answer` after VOICE_START_MS; one that starts but sends no sound
+ * for VOICE_SILENT_MS is stopped, its empty note dropped, and `onNoAnswer` is called.
  */
-export function useVoiceRecorder(onAutoStop?: (note: ChosenMedia | null) => void): VoiceRecorder {
+export function useVoiceRecorder(
+  onAutoStop?: (note: ChosenMedia | null) => void,
+  onNoAnswer?: () => void,
+): VoiceRecorder {
   const recorder = useAudioRecorder(VOICE_PRESET);
+  const [starting, setStarting] = useState(false);
+  const [settling, setSettling] = useState(false);
+  /** Numbers each start; a start given up on lets the microphone go only if it is still the last. */
+  const attempt = useRef(0);
+  const abandoned = useRef<Promise<unknown> | null>(null);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const stopping = useRef<Promise<ChosenMedia | null> | null>(null);
@@ -158,6 +198,10 @@ export function useVoiceRecorder(onAutoStop?: (note: ChosenMedia | null) => void
   useEffect(() => {
     autoStopped.current = onAutoStop;
   }, [onAutoStop]);
+  const noAnswer = useRef(onNoAnswer);
+  useEffect(() => {
+    noAnswer.current = onNoAnswer;
+  }, [onNoAnswer]);
 
   const stop = useCallback(async (): Promise<ChosenMedia | null> => {
     if (stopping.current) return stopping.current.then(() => null);
@@ -188,35 +232,80 @@ export function useVoiceRecorder(onAutoStop?: (note: ChosenMedia | null) => void
     }
   }, [recorder]);
 
+  /** Gives the microphone back after a start that was given up on or never sounded. */
+  const release = useCallback(async () => {
+    try {
+      await recorder.stop();
+    } catch {
+      // Never started.
+    }
+    await setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+  }, [recorder]);
+
   const start = useCallback(async () => {
+    // A start given up on is still under way: starting again now would race it for the recorder.
+    if (abandoned.current) return 'no_answer' as const;
+    const mine = (attempt.current += 1);
+    setStarting(true);
     try {
       let permission = await getRecordingPermissionsAsync();
       if (!permission.granted && permission.canAskAgain)
         permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) return 'denied' as const;
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      await recorder.prepareToRecordAsync();
+      // The microphone's part, timed: the permission question above waits for the tenant.
+      const preparing = (async () => {
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+        await recorder.prepareToRecordAsync();
+        return true;
+      })();
+      const ready = await within(preparing, VOICE_START_MS, false);
+      if (!ready) {
+        void release();
+        // A microphone that gets ready after all is let go then too, never left recording, but
+        // only if no later start has begun since; until then nothing else can start.
+        setSettling(true);
+        const letGo = async () => {
+          if (attempt.current === mine) await release();
+        };
+        abandoned.current = preparing.then(letGo, letGo).finally(() => {
+          abandoned.current = null;
+          setSettling(false);
+        });
+        return 'no_answer' as const;
+      }
       recorder.record();
       setSeconds(0);
       setRecording(true);
       return 'started' as const;
     } catch {
       return 'failed' as const;
+    } finally {
+      setStarting(false);
     }
-  }, [recorder]);
+  }, [recorder, release]);
 
   useEffect(() => {
     if (!recording) return;
+    const ticks = { silent: 0 };
     const timer = setInterval(() => {
       const now = recorder.currentTime;
       setSeconds(now);
+      if (now > 0) ticks.silent = -Infinity;
+      else ticks.silent += 1;
+      if (ticks.silent * 250 >= VOICE_SILENT_MS) {
+        // Started, but no sound has come: nothing is being recorded.
+        ticks.silent = -Infinity;
+        setRecording(false);
+        void release().then(() => noAnswer.current?.());
+        return;
+      }
       if (now >= VOICE_SECONDS)
         void stop().then((note) => {
           if (note) autoStopped.current?.(note);
         });
     }, 250);
     return () => clearInterval(timer);
-  }, [recording, recorder, stop]);
+  }, [recording, recorder, stop, release]);
 
-  return { supported: true, recording, seconds, start, stop };
+  return { supported: true, starting, settling, recording, seconds, start, stop };
 }

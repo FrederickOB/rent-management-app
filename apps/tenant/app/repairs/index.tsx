@@ -32,6 +32,7 @@ import {
   Screen,
   Small,
 } from '../../src/ui';
+import { useWhenBackOnline } from '../../src/use-back-online';
 import { useCachedLoad } from '../../src/use-cached-load';
 import { useReloadOnReturn } from '../../src/use-load';
 
@@ -49,6 +50,13 @@ export default function Repairs() {
   const repairs = useCachedLoad('repairs', loadRepairs, Boolean(me));
   const queued = useRepairQueue(me?.personId ?? null);
   useReloadOnReturn(repairs.reload);
+  // Offline, the list last fetched shows; it is fetched again as soon as the connection is back,
+  // so the "offline" banner goes without the tenant leaving the screen (M12 plan 4.10).
+  const unreachable =
+    (repairs.view.status === 'ready' && repairs.view.offline) ||
+    (repairs.view.status === 'error' && repairs.view.problem.code === 'network');
+  // The first try may replace a request lost while offline; the follow-up leaves one under way.
+  useWhenBackOnline(unreachable, repairs.refresh, repairs.reload);
   // A request on the phone that went meanwhile, from Send now or by itself once the app was back
   // online (RepairRunner), is now one of the landlord's repairs: fetch the list again.
   const { reload } = repairs;

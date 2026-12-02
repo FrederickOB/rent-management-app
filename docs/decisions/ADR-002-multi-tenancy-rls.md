@@ -1,6 +1,6 @@
 # ADR-002: Multi-tenancy and Row Level Security
 
-- **Status:** Accepted, 2026-10-28
+- **Status:** Accepted, 2026-10-28. Amended by ADR-016 (2026-11-19): the system role reaches company rows through explicit policies instead of `BYPASSRLS`, which RDS can't grant.
 
 ## Context
 

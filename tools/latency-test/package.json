@@ -1,0 +1,15 @@
+{
+  "name": "@rent/latency-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "@rent/config": "workspace:*",
+    "vitest": "catalog:"
+  }
+}

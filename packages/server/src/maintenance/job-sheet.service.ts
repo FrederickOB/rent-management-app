@@ -3,6 +3,7 @@ import {
   and,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   schema,
@@ -23,7 +24,7 @@ import { maskPhone } from '@rent/domain/phone';
 import type { SmsPort } from '@rent/integrations';
 import { v7 as uuidv7 } from 'uuid';
 import type { Clock } from '../core/clock';
-import type { AppConfig } from '../core/config';
+import { mayReachTestContact, type AppConfig } from '../core/config';
 import { maintenanceCheckConflict } from '../core/db-errors';
 import { AppError, conflict, invalid, notFound } from '../core/errors';
 import { queueMessage } from '../core/messages';
@@ -40,6 +41,8 @@ import { ARTISAN_KIND } from './kinds';
 
 /** A job sheet works until the job closes, or 30 days (decision 6). */
 export const JOB_SHEET_LINK_DAYS = 30;
+/** M12 (plan 4.3): how long a job sheet keeps the uploads not yet sent, at most. */
+export const KEPT_UPLOADS_MINUTES = 30;
 const MINUTE = 60_000;
 
 export interface ClientInfo {
@@ -127,7 +130,7 @@ export class JobSheetService {
     @Inject(DocumentsService) private readonly documents: DocumentsService,
     @Inject(MaintenanceService) private readonly maintenance: MaintenanceService,
   ) {
-    this.hasher = new SigningHasher(config.BETTER_AUTH_SECRET);
+    this.hasher = SigningHasher.forConfig(config);
   }
 
   // The link messages carry (messaging's `job_sheet` link resolver) -----------------------------
@@ -248,6 +251,93 @@ export class JobSheetService {
     return withCompany(this.database, this.context(companyId), async (tx) => {
       const { link, job } = await this.rows(tx, linkId);
       return { live: !DEAD_SCREENS.includes(this.screen(link, job)) };
+    });
+  }
+
+  /**
+   * M12 (plan section 4.3; M8 open item 2): keeps the uploads the artisan has made on this sheet
+   * and not yet sent on the link itself, so a second links server finds them. Replaces the list;
+   * `[]` forgets it. Only pending job-media uploads made for this link's artisan are kept, in the
+   * order given; the rest are dropped. The list lasts until the earliest of 30 minutes from now,
+   * the link's expiry and the kept uploads' own expiry. A dead link is refused (410). Records no
+   * open; counts against the per-address open limit only.
+   */
+  async keepUploads(
+    token: string,
+    client: ClientInfo,
+    uploadIds: readonly string[],
+  ): Promise<{ uploadIds: string[] }> {
+    await this.limit('open', client, SIGNING_LIMITS.opensPerIp);
+    const { companyId, linkId } = await this.resolve(token);
+    return withCompany(this.database, this.context(companyId), async (tx) => {
+      const { link } = await this.rows(tx, linkId, true, true);
+      const now = this.clock.now();
+      const kept = await this.pendingUploads(tx, link, uploadIds, now);
+      const until =
+        kept.length === 0
+          ? null
+          : new Date(
+              Math.min(
+                now.getTime() + KEPT_UPLOADS_MINUTES * MINUTE,
+                link.expiresAt.getTime(),
+                ...kept.map((k) => k.expiresAt.getTime()),
+              ),
+            );
+      await tx
+        .update(schema.secureLink)
+        .set({ keptUploadIds: kept.map((k) => k.id), keptUploadsUntil: until })
+        .where(eq(schema.secureLink.id, link.id));
+      return { uploadIds: kept.map((k) => k.id) };
+    });
+  }
+
+  /**
+   * M12: the uploads kept on this sheet that can still be sent: pending, job media, made for this
+   * link's artisan, and within the list's time. A dead link, or a list past its time, reads `[]`.
+   * Records no open.
+   */
+  async keptUploads(token: string, client: ClientInfo): Promise<{ uploadIds: string[] }> {
+    await this.limit('open', client, SIGNING_LIMITS.opensPerIp);
+    const { companyId, linkId } = await this.resolve(token);
+    return withCompany(this.database, this.context(companyId), async (tx) => {
+      const { link, job } = await this.rows(tx, linkId);
+      const now = this.clock.now();
+      if (
+        DEAD_SCREENS.includes(this.screen(link, job)) ||
+        !link.keptUploadsUntil ||
+        link.keptUploadsUntil <= now
+      )
+        return { uploadIds: [] };
+      const kept = await this.pendingUploads(tx, link, link.keptUploadIds, now);
+      return { uploadIds: kept.map((k) => k.id) };
+    });
+  }
+
+  /** The given uploads that are still pending job-media uploads of this link's artisan, in order. */
+  private async pendingUploads(
+    tx: Tx,
+    link: LinkRow,
+    uploadIds: readonly string[],
+    now: Date,
+  ): Promise<{ id: string; expiresAt: Date }[]> {
+    const ids = [...new Set(uploadIds)];
+    if (ids.length === 0) return [];
+    const rows = await tx
+      .select({ id: schema.uploadIntent.id, expiresAt: schema.uploadIntent.expiresAt })
+      .from(schema.uploadIntent)
+      .where(
+        and(
+          inArray(schema.uploadIntent.id, ids),
+          eq(schema.uploadIntent.purpose, JOB_MEDIA_UPLOAD.purpose),
+          eq(schema.uploadIntent.createdBy, link.artisanId!),
+          eq(schema.uploadIntent.status, 'pending'),
+          gt(schema.uploadIntent.expiresAt, now),
+        ),
+      );
+    const usable = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const row = usable.get(id);
+      return row ? [row] : [];
     });
   }
 
@@ -394,7 +484,9 @@ export class JobSheetService {
           'code_limit',
           'Too many codes went to this phone recently. Wait a few minutes and try again.',
         );
-      if (artisan.isTestContact && this.config.NODE_ENV === 'production')
+      // Test contacts get codes only through an adapter that delivers to nobody, and never in
+      // production (M12 decision 10 and review S4).
+      if (artisan.isTestContact && !mayReachTestContact(this.config, this.sms))
         throw new AppError(422, 'code_not_sent', 'Codes are not sent to test contacts');
       const code = newCode();
       const challengeId = uuidv7();

@@ -706,6 +706,31 @@ describe('BC-05 and P07 cash on hand', () => {
     expect(lines.rows.every((l) => l.property_id === leg.propertyId)).toBe(true);
     expect((await b.subledger.check(agency.companyId)).mismatches).toEqual([]);
   });
+
+  it('totals the cash on hand on the server, over exactly the rows each person may see', async () => {
+    const lease = await owingLease('Cash Total');
+    await approvedCash(ctx, s, b, caretaker, agency.admin, {
+      leaseId: lease.id,
+      amountMinor: 40_000,
+      receivedOn: today,
+    });
+    for (const who of [caretaker, agency.manager]) {
+      const rows = await b.read.collectorsCash(who);
+      const add = (pick: (row: (typeof rows)[number]) => number) =>
+        rows.reduce((sum, row) => sum + pick(row), 0);
+      expect(await b.read.collectorsCashTotal(who)).toEqual({
+        heldMinor: add((row) => row.heldMinor),
+        bankingPendingMinor: add((row) => row.bankingPendingMinor),
+        bankableMinor: add((row) => row.bankableMinor),
+      });
+    }
+    // A caretaker's total is their own cash only; the manager's covers theirs and more.
+    const theirs = await b.read.collectorsCashTotal(caretaker);
+    expect(theirs.heldMinor).toBeGreaterThanOrEqual(40_000);
+    expect((await b.read.collectorsCashTotal(agency.manager)).heldMinor).toBeGreaterThanOrEqual(
+      theirs.heldMinor,
+    );
+  });
 });
 
 describe('M2 S8 idempotent requests', () => {

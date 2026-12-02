@@ -252,13 +252,13 @@ export function AuditSearch({ initial, people }: AuditSearchProps) {
           Events
         </h2>
         {results.status === 'loading' ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Searching…
           </p>
         ) : null}
         {results.status === 'error' ? <Alert tone="error">{results.problem.message}</Alert> : null}
         {results.status === 'ready' && results.events.length === 0 ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             No events match this search.
           </p>
         ) : null}
@@ -297,17 +297,14 @@ function AuditEventItem({
     event.actorName ??
     (event.actorPersonId ? `Person ${event.actorPersonId}` : humanise(event.actorKind));
   return (
-    <li
-      data-testid="audit-event"
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
-    >
+    <li data-testid="audit-event" className="rounded-card border border-border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-mono text-sm font-semibold text-slate-900">{event.action}</p>
-        <p className="text-sm text-slate-600">
+        <p className="font-mono text-sm font-semibold text-foreground">{event.action}</p>
+        <p className="text-sm text-muted-foreground">
           <time dateTime={event.occurredAt}>{formatTime(event.occurredAt, timeZone)}</time>
         </p>
       </div>
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-muted-foreground">
         By {actor}
         {event.recordType ? (
           <>
@@ -316,7 +313,7 @@ function AuditEventItem({
             <span className="font-mono text-xs break-all">{event.recordId}</span>
           </>
         ) : null}
-        <span className="text-slate-500"> (event {event.seq})</span>
+        <span className="text-muted-foreground"> (event {event.seq})</span>
       </p>
       {summary.changes.length > 0 ? (
         <div className="relative mt-3 overflow-x-auto">
@@ -327,7 +324,7 @@ function AuditEventItem({
                 : 'Recorded values'}
             </caption>
             <thead>
-              <tr className="text-slate-600">
+              <tr className="text-muted-foreground">
                 <th scope="col" className="py-1 pr-4 font-medium">
                   Field
                 </th>
@@ -343,10 +340,10 @@ function AuditEventItem({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {summary.changes.map((change) => (
                 <tr key={change.field}>
-                  <th scope="row" className="py-1 pr-4 align-top font-normal text-slate-700">
+                  <th scope="row" className="py-1 pr-4 align-top font-normal text-muted-foreground">
                     {change.field}
                   </th>
                   {summary.kind === 'changed' || summary.kind === 'removed' ? (
@@ -361,7 +358,7 @@ function AuditEventItem({
           </table>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-slate-600">No further details.</p>
+        <p className="mt-2 text-sm text-muted-foreground">No further details.</p>
       )}
     </li>
   );

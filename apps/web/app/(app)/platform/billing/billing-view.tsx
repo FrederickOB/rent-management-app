@@ -136,7 +136,7 @@ function PriceListTable({ lists }: { readonly lists: readonly PriceListView[] })
                 .map((list) => (
                   <li
                     key={list.id}
-                    className="space-y-1 border-b border-slate-100 pb-3 last:border-0"
+                    className="space-y-1 border-b border-border pb-3 last:border-0"
                     data-testid="price-list"
                   >
                     <p className="flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ function PriceListTable({ lists }: { readonly lists: readonly PriceListView[] })
                       </span>
                       <VersionBadge state={states.get(list.id)} />
                     </p>
-                    <ul className="text-slate-700">
+                    <ul className="text-muted-foreground">
                       {bandRows(list.ratesMinor).map((row) => (
                         <li key={row.band}>
                           {row.label}: {rateText(row.value)}
@@ -156,7 +156,10 @@ function PriceListTable({ lists }: { readonly lists: readonly PriceListView[] })
                       <li>Paying a year ahead: {bpsText(list.annualDiscountBps)} off</li>
                     </ul>
                     {list.placeholder ? (
-                      <p className="font-medium text-amber-900" data-testid="price-placeholder">
+                      <p
+                        className="font-medium text-warning-soft-foreground"
+                        data-testid="price-placeholder"
+                      >
                         {PLACEHOLDER_PRICE_TEXT}
                       </p>
                     ) : null}
@@ -369,8 +372,8 @@ function Terms() {
                     <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                       {termsRows(t).map((row) => (
                         <div key={row.key}>
-                          <dt className="text-slate-600">{row.label}</dt>
-                          <dd className="text-slate-900">{row.value}</dd>
+                          <dt className="text-muted-foreground">{row.label}</dt>
+                          <dd className="text-foreground">{row.value}</dd>
                         </div>
                       ))}
                     </dl>
@@ -548,7 +551,7 @@ function DiscountCodes() {
               <Th>Limits</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {state.data.map((code) => (
               <tr key={code.id} data-testid="discount-code-row">
                 <Td className="font-mono font-medium">{code.code}</Td>
@@ -828,7 +831,7 @@ function WhatsappRates() {
               <Th>State</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {[...state.data]
               .sort((a, b) =>
                 a.category === b.category

@@ -21,7 +21,7 @@ import sharp from 'sharp';
 import { v7 as uuidv7 } from 'uuid';
 import { AuditService } from '../audit/audit.service';
 import type { Clock } from '../core/clock';
-import type { AppConfig } from '../core/config';
+import { mayReachTestContact, type AppConfig } from '../core/config';
 import { AppError, conflict, invalid, notFound } from '../core/errors';
 import { queueMessage } from '../core/messages';
 import { enqueueOutbox } from '../core/outbox';
@@ -116,7 +116,7 @@ export class SigningPageService {
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(EsignService) private readonly esign: EsignService,
   ) {
-    this.hasher = new SigningHasher(config.BETTER_AUTH_SECRET);
+    this.hasher = SigningHasher.forConfig(config);
   }
 
   /** Opens a link: records the open and returns what its page shows (plan 4.8). */
@@ -349,8 +349,12 @@ export class SigningPageService {
             'Too many codes went to this phone or email recently. Wait a few minutes and try again.',
           ),
         };
-      // Real adapters never send to test contacts (as in M1).
-      if (signer.isTestContact && this.config.NODE_ENV === 'production')
+      // Test contacts get codes only through an adapter that delivers to nobody, and never in
+      // production (M1; M12 decision 10 and review S4).
+      if (
+        signer.isTestContact &&
+        !mayReachTestContact(this.config, destination.channel === 'sms' ? this.sms : this.email)
+      )
         return {
           refused: new AppError(422, 'code_not_sent', 'Codes are not sent to test contacts'),
         };

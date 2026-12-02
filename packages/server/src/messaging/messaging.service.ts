@@ -39,7 +39,7 @@ import {
   type WhatsAppPort,
 } from '@rent/integrations';
 import type { AppConfig } from '../core/config';
-import { emailInboundDomainOf } from '../core/config';
+import { deliversForReal, emailInboundDomainOf, testContactsReachable } from '../core/config';
 import { AppError } from '../core/errors';
 import {
   LINK_PLACEHOLDER,
@@ -270,6 +270,19 @@ export class MessagingService {
     this.links.set(purpose, resolver);
   }
 
+  /** M12 review S4: whether this channel's adapter delivers to real people. */
+  private deliversForReal(channel: ConsentChannel): boolean {
+    const adapter =
+      channel === 'sms'
+        ? this.sms
+        : channel === 'email'
+          ? this.email
+          : channel === 'whatsapp'
+            ? this.whatsapp
+            : this.push;
+    return adapter !== null && deliversForReal(adapter);
+  }
+
   /**
    * The `messaging.send` job (plan 4.17): idempotent by message id. Throws only to have a failed
    * send retried with backoff; every other outcome is recorded as an event.
@@ -289,14 +302,22 @@ export class MessagingService {
     // way, and its ladder falls back to physical service (`messaging.not_sent`).
     if (prepared.messagingStopped)
       return this.finish(companyId, request, 'not_sent', 'messaging_stopped');
-    // Real adapters never send to test contacts (as in M1); fakes capture everything locally.
-    if (reach.isTestContact && this.config.NODE_ENV === 'production')
+    // Real adapters never send to test contacts (as in M1); fakes capture everything locally and
+    // on staging (M12 decision 10). M12 review S4: a test contact is reached only through a channel
+    // whose adapter delivers to nobody, so a provider's sandbox never reaches the demo numbers.
+    if (reach.isTestContact && !testContactsReachable(this.config))
       return this.finish(companyId, request, 'not_sent', 'test_contact');
+    const realChannels = new Set<ConsentChannel>(
+      reach.isTestContact ? CONSENT_CHANNELS.filter((c) => this.deliversForReal(c)) : [],
+    );
 
     const failures = countFailures(events);
     const exhausted = new Set<ConsentChannel>(
       CONSENT_CHANNELS.filter(
-        (c) => failures.count[c] >= SENDS_PER_CHANNEL || failures.permanent.has(c),
+        (c) =>
+          failures.count[c] >= SENDS_PER_CHANNEL ||
+          failures.permanent.has(c) ||
+          realChannels.has(c),
       ),
     );
     const now = instantFrom(this.now());
@@ -319,6 +340,8 @@ export class MessagingService {
     let businessInitiated: boolean;
     if (request.reply) {
       channel = request.reply.channel;
+      if (channel !== 'in_app' && realChannels.has(channel))
+        return this.finish(companyId, request, 'not_sent', 'test_contact');
       if (channel !== 'in_app' && exhausted.has(channel)) {
         const tried = failures.count[channel] > 0;
         return this.finish(
@@ -360,6 +383,9 @@ export class MessagingService {
         now,
       });
       if (!plan.send) {
+        // Every channel left would deliver for real to a test contact.
+        if (realChannels.size > 0 && request.channels.every((c) => realChannels.has(c)))
+          return this.finish(companyId, request, 'not_sent', 'test_contact');
         if (
           plan.reason === 'delivery_failed' &&
           Object.values(failures.count).every((n) => n === 0)
@@ -375,6 +401,8 @@ export class MessagingService {
       channel = plan.channel;
       whatsapp = plan.whatsapp;
       businessInitiated = plan.basis === 'consent';
+      if (realChannels.has(channel as ConsentChannel))
+        return this.finish(companyId, request, 'not_sent', 'test_contact');
     }
     return this.sendOn(
       companyId,
@@ -728,7 +756,9 @@ export class MessagingService {
         if (
           this.push &&
           prepared.pushTokens.length > 0 &&
-          reach.consent?.push?.latest?.action === 'grant'
+          reach.consent?.push?.latest?.action === 'grant' &&
+          // M12 review S4: never a real push to a test contact.
+          !(reach.isTestContact && deliversForReal(this.push))
         ) {
           const notice = pushNotice(request.purpose, prepared.companyName);
           const tickets = await this.push

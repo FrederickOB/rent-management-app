@@ -3,6 +3,7 @@ import {
   formatInstant,
   instantFrom,
   isValidTimeZone,
+  parseBusinessDate,
 } from '@rent/domain/dates';
 import { format, money } from '@rent/domain/money';
 import { z } from 'zod';
@@ -173,7 +174,7 @@ export const invoiceV1 = defineTemplate({
   Component: Invoice,
 });
 
-const receiptSchema = z.strictObject({
+const receiptFields = {
   number: z.string().min(1).max(40),
   kind: z.enum(['receipt', 'credit_receipt']),
   /** The server's time the receipt was issued, shown in `timeZone` (DO-04). */
@@ -188,15 +189,6 @@ const receiptSchema = z.strictObject({
   unit,
   paymentReference: z.string().min(1).max(20),
   amountMinor: z.int(),
-  allocations: z
-    .array(
-      z.strictObject({
-        label: z.string().min(1).max(200),
-        invoiceNumber: z.string().min(1).max(40),
-        amountMinor: z.int(),
-      }),
-    )
-    .max(400),
   /** Held as the tenant's credit for later months. */
   creditMinor: z.int(),
   vatMinor: z.int().nullable(),
@@ -208,11 +200,84 @@ const receiptSchema = z.strictObject({
   reverses: z
     .strictObject({ number: z.string().min(1).max(40), reason: z.string().min(1).max(300) })
     .nullable(),
+};
+
+const allocationV1 = z.strictObject({
+  label: z.string().min(1).max(200),
+  invoiceNumber: z.string().min(1).max(40),
+  amountMinor: z.int(),
+});
+const receiptSchema = z.strictObject({
+  ...receiptFields,
+  allocations: z.array(allocationV1).max(400),
+});
+/**
+ * Version 2 (M12 decision 15): each line paid names the period it covers, so a year paid ahead
+ * lists twelve months, not twelve identical lines. Null for lines without one (a deposit, a
+ * one-off charge); a VAT or levy line carries its rent line's period.
+ */
+const receiptV2Schema = z.strictObject({
+  ...receiptFields,
+  allocations: z
+    .array(
+      allocationV1.extend({
+        periodStart: isoDate.nullable(),
+        periodEnd: isoDate.nullable(),
+      }),
+    )
+    .max(400),
 });
 
-export type ReceiptDocumentData = z.infer<typeof receiptSchema>;
+/** Version 1's data: receipts issued before M12, whose PDFs are frozen. */
+export type ReceiptV1DocumentData = z.infer<typeof receiptSchema>;
+/** The data of receipts issued now (version 2). */
+export type ReceiptDocumentData = z.infer<typeof receiptV2Schema>;
 
-function Receipt({ data, branding }: TemplateProps<ReceiptDocumentData>) {
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/**
+ * A charge period by name (M12 decision 15): "March 2027" for a calendar month, "1 to 14 March
+ * 2027" for a short final period, "15 March to 14 April 2027" for a month anchored on the lease
+ * start (CLAUDE.md section 11), and both dates in full across a year end.
+ */
+export function periodName(start: string, end: string): string {
+  const from = parseBusinessDate(start);
+  const to = parseBusinessDate(end);
+  const month = (m: number) => MONTH_NAMES[m - 1];
+  if (from.year === to.year && from.month === to.month)
+    return from.day === 1 && to.day === to.daysInMonth
+      ? `${month(from.month)} ${from.year}`
+      : `${from.day} to ${to.day} ${month(to.month)} ${to.year}`;
+  if (from.year === to.year)
+    return `${from.day} ${month(from.month)} to ${to.day} ${month(to.month)} ${to.year}`;
+  return `${formatBusinessDate(start)} to ${formatBusinessDate(end)}`;
+}
+
+/** A "Paid towards" row: version 2 names the period; version 1 printed the label alone. */
+function allocationText(a: {
+  readonly label: string;
+  readonly invoiceNumber: string;
+  readonly periodStart?: string | null;
+  readonly periodEnd?: string | null;
+}): string {
+  const covers = a.periodStart && a.periodEnd ? `, ${periodName(a.periodStart, a.periodEnd)}` : '';
+  return `${a.label}${covers} (invoice ${a.invoiceNumber})`;
+}
+
+function Receipt({ data, branding }: TemplateProps<ReceiptV1DocumentData | ReceiptDocumentData>) {
   const credit = data.kind === 'credit_receipt';
   return (
     <Letterhead branding={branding}>
@@ -288,7 +353,7 @@ function Receipt({ data, branding }: TemplateProps<ReceiptDocumentData>) {
           <tbody>
             {data.allocations.map((a, i) => (
               <tr key={i}>
-                <td>{`${a.label} (invoice ${a.invoiceNumber})`}</td>
+                <td>{allocationText(a)}</td>
                 <td className="amount">{amount(a.amountMinor)}</td>
               </tr>
             ))}
@@ -325,5 +390,13 @@ export const receiptV1 = defineTemplate({
   version: 1,
   title: 'Receipt',
   schema: receiptSchema,
+  Component: Receipt,
+});
+
+export const receiptV2 = defineTemplate({
+  key: 'billing.receipt',
+  version: 2,
+  title: 'Receipt',
+  schema: receiptV2Schema,
   Component: Receipt,
 });

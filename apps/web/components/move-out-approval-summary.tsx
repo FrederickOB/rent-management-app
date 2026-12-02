@@ -50,7 +50,7 @@ export function MoveOutApprovalSummary({
 
   if (state.status === 'loading')
     return (
-      <p role="status" className="text-sm text-slate-600">
+      <p role="status" className="text-sm text-muted-foreground">
         Loading the final statement…
       </p>
     );
@@ -78,7 +78,7 @@ export function MoveOutApprovalSummary({
         </Alert>
       )}
       <section className="space-y-2" aria-label="Deductions">
-        <h3 className="text-sm font-semibold text-slate-900">Deductions ({deductions.length})</h3>
+        <h3 className="text-sm font-semibold text-foreground">Deductions ({deductions.length})</h3>
         {detail.inspectionId === null ? (
           <Alert tone="warning" live={false}>
             There was no move-out inspection, so no photo stands behind any deduction.

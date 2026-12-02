@@ -10,6 +10,7 @@ import type { PushConsent } from '../src/push-registration';
 import { useSession } from '../src/session';
 import {
   BackLink,
+  Badge,
   Body,
   Button,
   Card,
@@ -29,11 +30,38 @@ interface DeviceSession {
   readonly createdAt: string | Date;
 }
 
-/** The devices signed in. A list that failed to load says so, and is never shown as empty. */
+/**
+ * The devices signed in. A list that failed to load says so, and is never shown as empty. `current`
+ * is this device's session id, or null when the API did not say (then no row is marked).
+ */
 type Devices =
   | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly list: readonly DeviceSession[] }
+  | {
+      readonly status: 'ready';
+      readonly list: readonly DeviceSession[];
+      readonly current: string | null;
+    }
   | { readonly status: 'error'; readonly message: string };
+
+/**
+ * This device's session id (M12 plan 4.10: the device list marks this device). Null when it cannot
+ * be known: the list is then shown as before, with nothing marked.
+ */
+async function currentSessionId(): Promise<string | null> {
+  try {
+    const result = await authClient.getSession();
+    const id = (result?.data as { session?: { id?: unknown } } | null | undefined)?.session?.id;
+    return typeof id === 'string' && id.length > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** This device first, then the rest as the API lists them. */
+function thisDeviceFirst(list: readonly DeviceSession[], current: string | null) {
+  const mine = list.filter((device) => device.id === current);
+  return [...mine, ...list.filter((device) => device.id !== current)];
+}
 
 const loadPushConsent = async () => api.tenantMessaging.pushConsent();
 
@@ -50,9 +78,9 @@ export default function Profile() {
       setDevices({ status: 'error', message: problem.message });
     };
     try {
-      const result = await authClient.listSessions();
+      const [result, current] = await Promise.all([authClient.listSessions(), currentSessionId()]);
       if (result.error) return failed(result.error);
-      setDevices({ status: 'ready', list: (result.data ?? []) as DeviceSession[] });
+      setDevices({ status: 'ready', list: (result.data ?? []) as DeviceSession[], current });
     } catch (error) {
       failed(error);
     }
@@ -88,21 +116,35 @@ export default function Profile() {
           />
         </View>
       ) : null}
-      {(devices.status === 'ready' ? devices.list : []).map((device) => (
-        <View key={device.id} style={styles.device}>
-          <Text style={{ fontSize: 15, color: colours.ink }}>
-            {device.userAgent || 'Unknown device'}
-          </Text>
-          <Text style={{ fontSize: 13, color: colours.muted }}>
-            Signed in {new Date(device.createdAt).toUTCString()}
-          </Text>
-          <Button
-            label="Sign out this device"
-            variant="quiet"
-            onPress={() => void authClient.revokeSession({ token: device.token }).then(load)}
-          />
-        </View>
-      ))}
+      {(devices.status === 'ready' ? thisDeviceFirst(devices.list, devices.current) : []).map(
+        (device) => {
+          const here = devices.status === 'ready' && device.id === devices.current;
+          return (
+            <View key={device.id} style={styles.device} testID={here ? 'this-device' : 'device'}>
+              <Text style={{ fontSize: 15, color: colours.ink }}>
+                {device.userAgent || 'Unknown device'}
+              </Text>
+              {here ? <Badge label="This device" tone="ok" testID="this-device-badge" /> : null}
+              <Text style={{ fontSize: 13, color: colours.muted }}>
+                Signed in {new Date(device.createdAt).toUTCString()}
+              </Text>
+              {here ? (
+                // Signing out here also removes this phone's notifications and what the app keeps
+                // on it, which only Sign out does.
+                <Text style={{ fontSize: 13, color: colours.muted }}>
+                  You are using this device now. To sign out here, use Sign out below.
+                </Text>
+              ) : (
+                <Button
+                  label="Sign out this device"
+                  variant="quiet"
+                  onPress={() => void authClient.revokeSession({ token: device.token }).then(load)}
+                />
+              )}
+            </View>
+          );
+        },
+      )}
       <Button
         label="Sign out"
         testID="sign-out"

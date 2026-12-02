@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
+import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { SubscriptionStatusBadge } from '@/components/subscription-badges';
 import { Badge } from '@/components/ui/badge';
@@ -23,14 +24,34 @@ import { formatMinor } from '@/lib/tenancy-format';
 import { useLoad } from '@/lib/use-load';
 import { BillingSwitch } from '../billing/billing-switch';
 
-export function CompaniesView({ canCreate }: { readonly canCreate: boolean }) {
+/**
+ * The console's companies, an index page (M13 plan 4.5): onboarding is the page's primary action,
+ * in its header, and opens the form above the list.
+ */
+export function CompaniesView({
+  canCreate,
+  description,
+}: {
+  readonly canCreate: boolean;
+  readonly description: string;
+}) {
   const load = useCallback(() => api().platformAdmin.companies(), []);
   const { state, reload } = useLoad(load);
+  const [onboarding, setOnboarding] = useState(false);
 
   return (
     <>
+      <PageHeader
+        title="Companies"
+        description={description}
+        actions={
+          canCreate && !onboarding ? (
+            <Button onClick={() => setOnboarding(true)}>Onboard a company</Button>
+          ) : null
+        }
+      />
       <BillingSwitch canTurnOn={false} />
-      {canCreate ? <CreateCompany /> : null}
+      {canCreate && onboarding ? <CreateCompany onClose={() => setOnboarding(false)} /> : null}
       <Card>
         <CardHeader title="Subscribers" />
         <CardBody>
@@ -55,7 +76,7 @@ export function CompaniesView({ canCreate }: { readonly canCreate: boolean }) {
                   <Th>Support</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {state.data.map((row) => (
                   <tr key={row.company.id} data-testid="platform-company-row">
                     <Td className="font-medium">
@@ -71,12 +92,12 @@ export function CompaniesView({ canCreate }: { readonly canCreate: boolean }) {
                     <Td>
                       <SubscriptionStatusBadge status={row.status} />
                       {row.status === 'trialing' && row.trialEndsOn ? (
-                        <span className="block text-xs text-slate-600">
+                        <span className="block text-xs text-muted-foreground">
                           until {formatBusinessDate(row.trialEndsOn)}
                         </span>
                       ) : null}
                       {row.access === 'read_only' ? (
-                        <span className="block text-xs font-medium text-red-800">
+                        <span className="block text-xs font-medium text-destructive-soft-foreground">
                           Read-only for staff
                         </span>
                       ) : null}
@@ -125,11 +146,10 @@ const EMPTY: Draft = {
 };
 
 /** Onboarding (decision 14): no self sign-up in the MVP; a platform admin creates the company. */
-function CreateCompany() {
+function CreateCompany({ onClose }: { readonly onClose: () => void }) {
   const router = useRouter();
   const keeper = useIdempotencyKeeper();
   const keyedFor = useRef<string | null>(null);
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [pending, setPending] = useState(false);
@@ -185,13 +205,6 @@ function CreateCompany() {
       setPending(false);
     }
   }
-
-  if (!open)
-    return (
-      <div>
-        <Button onClick={() => setOpen(true)}>Onboard a company</Button>
-      </div>
-    );
 
   return (
     <Card>
@@ -266,7 +279,7 @@ function CreateCompany() {
             <Button type="submit" pending={pending}>
               Create the company
             </Button>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
+            <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
           </div>

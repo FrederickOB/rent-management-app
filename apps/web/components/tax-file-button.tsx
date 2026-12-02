@@ -44,7 +44,7 @@ export function TaxFileButton({
         {label}
       </Button>
       {problem ? (
-        <span role="alert" className="text-sm font-medium text-red-700">
+        <span role="alert" className="text-sm font-medium text-destructive">
           {problem}
         </span>
       ) : null}
@@ -53,8 +53,8 @@ export function TaxFileButton({
           role={note.state === 'quarantined' ? 'alert' : 'status'}
           className={
             note.state === 'quarantined'
-              ? 'text-sm font-medium text-red-700'
-              : 'text-sm text-slate-700'
+              ? 'text-sm font-medium text-destructive'
+              : 'text-sm text-muted-foreground'
           }
           data-testid="scan-note"
         >

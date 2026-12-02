@@ -3,6 +3,8 @@ export * from './context';
 export * from './migrate';
 export * from './admin';
 export * from './append-only';
+export * from './seed-guard';
+export * from './urls';
 export * as schema from './schema';
 export {
   sql,

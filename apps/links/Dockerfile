@@ -1,0 +1,66 @@
+# syntax=docker/dockerfile:1.26@sha256:ecfaec9ed6d810b56388c508f4121597bfbba70d41a6dfeee4d8cad5f295fc32
+#
+# The links pages (M12 plan 4.3; ADR-015): Next.js's standalone output, which holds only the files
+# the server needs. Built from the repository root:
+#
+#   docker build -f apps/links/Dockerfile -t rent/links .
+#
+# Nothing is fixed at build time: API_BASE_URL, LINKS_API_KEY and CLIENT_IP_HEADER are read when the
+# server runs, from the task's environment.
+
+ARG NODE_IMAGE=node:24.22.2-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf374899cd057eb3812d
+
+FROM ${NODE_IMAGE} AS manifests
+WORKDIR /app
+COPY . .
+RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml -delete \
+  && find . -depth -type d -empty -delete
+
+FROM ${NODE_IMAGE} AS pnpm
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    COREPACK_HOME=/corepack
+WORKDIR /app
+COPY package.json ./
+RUN corepack enable && corepack install
+
+# Everything the build needs, dev dependencies included; none of it reaches the final image.
+FROM pnpm AS deps
+COPY --from=manifests /app ./
+RUN --mount=type=cache,id=rent-pnpm-store,target=/pnpm/store,sharing=locked \
+    pnpm install --frozen-lockfile --filter '@rent/links...' --store-dir /pnpm/store
+
+FROM deps AS build
+COPY packages/config packages/config
+COPY packages/contracts packages/contracts
+COPY packages/domain packages/domain
+COPY apps/links apps/links
+# NEXT_STANDALONE selects the standalone output (next.config.ts); local and CI builds leave it unset.
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_STANDALONE=1
+RUN pnpm --filter @rent/links build
+
+FROM ${NODE_IMAGE} AS runtime
+# Debian's security fixes published since the base image was built come first: the image scan
+# fails on any high or critical finding that has a fix.
+RUN apt-get update \
+  && apt-get upgrade -y \
+  && apt-get install -y --no-install-recommends tini \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+WORKDIR /app
+COPY --from=build /app/apps/links/.next/standalone ./
+COPY --from=build /app/apps/links/.next/static ./apps/links/.next/static
+WORKDIR /app/apps/links
+USER 1000:1000
+# Job-sheet uploads are staged in /tmp (LINKS_UPLOAD_DIR unset), which the task mounts.
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT||3000}/health`,{signal:AbortSignal.timeout(8000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["node", "server.js"]

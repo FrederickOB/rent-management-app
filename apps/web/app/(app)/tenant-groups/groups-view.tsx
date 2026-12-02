@@ -4,6 +4,7 @@ import type { TenantGroup } from '@rent/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Empty, Loading } from '@/components/load-state';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,19 +43,22 @@ export function GroupsView() {
         }}
       />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader title="Groups" />
-        <CardBody>
+        <FilterBar label="Filter tenant groups">
           <CheckboxField
             label="Show only archived groups"
             checked={showArchived}
             onChange={(event) => setShowArchived(event.target.checked)}
+            className="sm:col-span-2"
           />
+        </FilterBar>
+        <CardBody>
           {problem ? <Alert tone="error">{problem}</Alert> : null}
           {groups === null && !problem ? <Loading what="groups" /> : null}
           {groups?.length === 0 ? <Empty>No group yet.</Empty> : null}
           {groups?.length ? (
-            <ul className="divide-y divide-slate-100" aria-label="Tenant groups">
+            <ul className="divide-y divide-border" aria-label="Tenant groups">
               {groups.map((group) => (
                 <li key={group.id} data-testid="group-row" className="space-y-1 py-3 text-sm">
                   <p className="flex flex-wrap items-center gap-2">
@@ -69,7 +73,9 @@ export function GroupsView() {
                     </Badge>
                     {group.archivedAt ? <Badge tone="dark">Archived</Badge> : null}
                   </p>
-                  {group.description ? <p className="text-slate-700">{group.description}</p> : null}
+                  {group.description ? (
+                    <p className="text-muted-foreground">{group.description}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

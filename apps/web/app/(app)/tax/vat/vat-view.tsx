@@ -8,6 +8,7 @@ import { secondaryLink } from '@/components/link-styles';
 import { Empty, Loading } from '@/components/load-state';
 import { RulesWarning } from '@/components/rules-warning';
 import { TaxFileButton } from '@/components/tax-file-button';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField, TextField } from '@/components/ui/field';
@@ -79,30 +80,30 @@ export function VatView({
           ) : null
         }
       />
+      <FilterBar label="Filter the VAT report">
+        <SelectField
+          label="Owner"
+          value={ownerId}
+          options={[
+            {
+              value: '',
+              label: owners.length ? 'Choose the owner' : 'No owner is registered for VAT',
+            },
+            ...owners.map((o) => ({ value: o.id, label: o.label })),
+          ]}
+          onChange={(event) => setOwnerId(event.target.value)}
+        />
+        <TextField
+          label="Month"
+          type="month"
+          hint="Year and month, such as 2026-10."
+          max={monthOf(today)}
+          value={month}
+          error={month && !valid ? 'Choose a month' : null}
+          onChange={(event) => setMonth(event.target.value)}
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label="Owner"
-            value={ownerId}
-            options={[
-              {
-                value: '',
-                label: owners.length ? 'Choose the owner' : 'No owner is registered for VAT',
-              },
-              ...owners.map((o) => ({ value: o.id, label: o.label })),
-            ]}
-            onChange={(event) => setOwnerId(event.target.value)}
-          />
-          <TextField
-            label="Month"
-            type="month"
-            hint="Year and month, such as 2026-10."
-            max={monthOf(today)}
-            value={month}
-            error={month && !valid ? 'Choose a month' : null}
-            onChange={(event) => setMonth(event.target.value)}
-          />
-        </div>
         {!ownerId ? <Empty>Choose an owner registered for VAT.</Empty> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {ownerId && valid && !report && !problem ? <Loading what="the VAT report" /> : null}
@@ -118,7 +119,7 @@ function VatBody({ report }: { readonly report: VatReport }) {
   return (
     <div className="space-y-4">
       <RulesWarning rules={[]} apiWarnings={report.warnings} />
-      <p className="text-sm font-medium text-slate-900">
+      <p className="text-sm font-medium text-foreground">
         {owner}, {monthLabel(report.month)}
       </p>
       {rows.length === 0 ? (
@@ -136,7 +137,7 @@ function VatBody({ report }: { readonly report: VatReport }) {
               <Th className="text-right">Total</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {rows.map((row) => (
               <tr key={`${row.taxPoint}-${row.invoiceId}`} data-testid="vat-row">
                 <Td className="whitespace-nowrap">{formatBusinessDate(row.taxPoint)}</Td>
@@ -147,7 +148,7 @@ function VatBody({ report }: { readonly report: VatReport }) {
                   >
                     {row.invoiceNumber}
                   </Link>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-muted-foreground">
                     {row.unitCode} · {row.tenantName}
                   </p>
                 </Td>
@@ -164,7 +165,7 @@ function VatBody({ report }: { readonly report: VatReport }) {
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-slate-300" data-testid="vat-totals">
+            <tr className="border-t-2 border-input" data-testid="vat-totals">
               <Th scope="row" colSpan={2}>
                 Total for the month
               </Th>
@@ -189,30 +190,30 @@ function VatBody({ report }: { readonly report: VatReport }) {
       )}
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         <div data-testid="vat-total">
-          <dt className="text-slate-600">VAT and levies charged</dt>
+          <dt className="text-muted-foreground">VAT and levies charged</dt>
           <dd className="text-lg font-semibold tabular-nums">
             {formatMinor(report.totals.totalMinor)}
           </dd>
         </div>
         <div data-testid="vat-paid">
-          <dt className="text-slate-600">Paid to GRA for this month</dt>
+          <dt className="text-muted-foreground">Paid to GRA for this month</dt>
           <dd className="text-lg font-semibold tabular-nums">
             {formatMinor(report.totals.paidMinor)}
           </dd>
         </div>
         <div data-testid="vat-outstanding">
-          <dt className="text-slate-600">Still to pay GRA</dt>
+          <dt className="text-muted-foreground">Still to pay GRA</dt>
           <dd className="text-lg font-semibold tabular-nums">
             {formatMinor(report.totals.outstandingMinor)}
           </dd>
         </div>
       </dl>
       <div className="space-y-2" data-testid="vat-payments">
-        <h3 className="text-sm font-semibold text-slate-900">VAT paid to GRA for this month</h3>
+        <h3 className="text-sm font-semibold text-foreground">VAT paid to GRA for this month</h3>
         {report.payments.length === 0 ? (
           <Empty>None recorded.</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {report.payments.map((payment) => (
               <li
                 key={payment.id}

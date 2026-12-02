@@ -51,6 +51,7 @@ import {
   cashKey,
   formatInvoiceNumber,
   formatReceiptNumber,
+  receiptFileName,
   isoNow,
   loadAllocations,
   loadLines,
@@ -1264,13 +1265,24 @@ export class BillingReadService {
   async receiptDocumentUrl(actor: Actor | null, receiptId: string): Promise<string> {
     const staff = staffActor(actor);
     this.policy.assert(staff, 'billing.view');
-    const documentId = await withCompany(this.database, staffContext(staff), async (tx) => {
+    const found = await withCompany(this.database, staffContext(staff), async (tx) => {
       const [row] = await tx.select().from(schema.receipt).where(eq(schema.receipt.id, receiptId));
       if (!row) throw notFound('Receipt');
-      return row.renderRequestId ? this.renderedDocument(tx, row.renderRequestId) : null;
+      return {
+        documentId: row.renderRequestId
+          ? await this.renderedDocument(tx, row.renderRequestId)
+          : null,
+        number: row.number,
+      };
     });
-    if (!documentId) throw notFound('Receipt PDF');
-    const url = await this.documents.downloadUrl(staff.companyId, documentId);
+    if (!found.documentId) throw notFound('Receipt PDF');
+    // M12 (plan 4.10): the download is named by the receipt's number, not its storage id.
+    const url = await this.documents.downloadUrl(
+      staff.companyId,
+      found.documentId,
+      receiptFileName(found.number),
+      { inline: true },
+    );
     if (!url) throw notFound('Receipt PDF');
     return url;
   }
@@ -1513,6 +1525,27 @@ export class BillingReadService {
           : a.collectorName.localeCompare(b.collectorName),
       );
     });
+  }
+
+  /**
+   * BC-05: the cash on hand `collectorsCash` lists for this caller, totalled here so the page
+   * shows the server's figure (CLAUDE.md section 4). The same rows, so the total always agrees with
+   * them: a caretaker's covers their own cash only.
+   */
+  async collectorsCashTotal(actor: Actor | null): Promise<{
+    readonly heldMinor: number;
+    readonly bankingPendingMinor: number;
+    readonly bankableMinor: number;
+  }> {
+    const rows = await this.collectorsCash(actor);
+    return rows.reduce(
+      (total, row) => ({
+        heldMinor: total.heldMinor + row.heldMinor,
+        bankingPendingMinor: total.bankingPendingMinor + row.bankingPendingMinor,
+        bankableMinor: total.bankableMinor + row.bankableMinor,
+      }),
+      { heldMinor: 0, bankingPendingMinor: 0, bankableMinor: 0 },
+    );
   }
 
   // Unmatched receipts (P23) -------------------------------------------------------------------------

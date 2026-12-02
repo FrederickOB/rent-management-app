@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { SignOutButton } from '@/components/sign-out-button';
 import { Alert } from '@/components/ui/alert';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../auth-card-header';
 import { api } from '@/lib/api';
 import { toProblem } from '@/lib/errors';
 import { companyKindLabel, roleLabel } from '@/lib/format';
@@ -34,8 +35,8 @@ export function CompanyPicker({
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Choose a company</span>}
+      <AuthCardHeader
+        title="Choose a company"
         description="You work in more than one company. Choose the one to work in now; you can switch later."
       />
       <CardBody>
@@ -54,10 +55,10 @@ export function CompanyPicker({
                   onClick={() => void choose(m.companyId)}
                   disabled={pending !== null}
                   aria-busy={pending === m.companyId || undefined}
-                  className="flex w-full flex-col items-start rounded-md border border-slate-300 bg-white px-4 py-3 text-left hover:border-slate-500 disabled:opacity-60"
+                  className="flex w-full flex-col items-start rounded-md border border-input bg-card px-4 py-3 text-left hover:border-foreground/60 disabled:opacity-60"
                 >
-                  <span className="font-semibold text-slate-900">{m.companyName}</span>
-                  <span className="text-sm text-slate-600">
+                  <span className="font-semibold text-foreground">{m.companyName}</span>
+                  <span className="text-sm text-muted-foreground">
                     {companyKindLabel(m.companyKind)}, {roleLabel(m.role)}
                     {m.companyId === activeCompanyId ? ' (current)' : ''}
                   </span>
@@ -66,7 +67,7 @@ export function CompanyPicker({
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           {activeCompanyId ? (
             <Link href="/" className="text-sm font-medium underline underline-offset-2">
               Back to the app

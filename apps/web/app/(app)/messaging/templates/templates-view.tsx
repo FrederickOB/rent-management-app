@@ -66,10 +66,10 @@ export function TemplatesView() {
               }
             />
             <CardBody>
-              <p className="rounded-md bg-slate-50 p-3 text-sm whitespace-pre-wrap text-slate-900">
+              <p className="rounded-md bg-muted p-3 text-sm whitespace-pre-wrap text-foreground">
                 {namedBody(template)}
               </p>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-muted-foreground">
                 The first value is always your company’s name, so tenants know who it is from on a
                 shared number.
               </p>
@@ -81,7 +81,7 @@ export function TemplatesView() {
                     <Th>Checked</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {template.statuses.map((status) => (
                     <tr
                       key={`${status.number.kind}-${status.number.displayPhone}`}
@@ -89,7 +89,7 @@ export function TemplatesView() {
                     >
                       <Td>
                         <p className="font-medium">{status.number.displayName}</p>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           {status.number.displayPhone} ·{' '}
                           {status.number.kind === 'shared' ? 'shared number' : 'your own number'}
                           {status.sending ? ' · sends your messages' : ''}
@@ -104,7 +104,7 @@ export function TemplatesView() {
                           {templateStatusText(status.status)}
                         </Badge>
                         {status.reason ? (
-                          <p className="text-xs text-slate-600">{status.reason}</p>
+                          <p className="text-xs text-muted-foreground">{status.reason}</p>
                         ) : null}
                       </Td>
                       <Td className="whitespace-nowrap">

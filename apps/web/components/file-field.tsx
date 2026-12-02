@@ -28,7 +28,7 @@ export function FileField({
   const errorId = error ? `${id}-error` : undefined;
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
       </label>
       <input
@@ -39,18 +39,18 @@ export function FileField({
         disabled={disabled}
         aria-describedby={[noteId, `${id}-hint`, errorId].filter(Boolean).join(' ')}
         aria-invalid={error ? true : undefined}
-        className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium"
+        className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
       />
       {note ? (
-        <p id={noteId} className="text-sm font-medium text-slate-800">
+        <p id={noteId} className="text-sm font-medium text-foreground">
           {note}
         </p>
       ) : null}
-      <p id={`${id}-hint`} className="text-sm text-slate-600">
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {fileTypesLabel(rule)}, up to {sizeLabel(rule.maxBytes)}.
       </p>
       {error ? (
-        <p id={errorId} className="text-sm font-medium text-red-700">
+        <p id={errorId} className="text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}

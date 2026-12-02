@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import {
   DEV_LINKS_API_KEY,
   LINK_TOKEN_PATTERN,
@@ -138,7 +139,9 @@ export function clientFrom(
 ): Client {
   const configured = env.CLIENT_IP_HEADER?.trim().toLowerCase();
   const ip =
-    oneAddress(configured ? headers.get(configured) : headers.get(PEER_ADDRESS_HEADER)) ??
+    (configured
+      ? edgeAddress(headers.get(configured))
+      : oneAddress(headers.get(PEER_ADDRESS_HEADER))) ??
     (configured ? null : oneAddress(headers.get('x-forwarded-for'))) ??
     'unknown';
   return {
@@ -147,6 +150,8 @@ export function clientFrom(
   };
 }
 
+const ADDRESS = /^[0-9A-Fa-f:.]{2,45}$/;
+
 /** One IPv4 or IPv6 address from a header: the last entry of a list, if it looks like one. */
 function oneAddress(value: string | null): string | null {
   const last = value
@@ -154,7 +159,39 @@ function oneAddress(value: string | null): string | null {
     .map((part) => part.trim())
     .filter(Boolean)
     .at(-1);
-  return last && /^[0-9A-Fa-f:.]{2,45}$/.test(last) && /[.:]/.test(last) ? last : null;
+  return last && ADDRESS.test(last) && /[.:]/.test(last) ? last : null;
+}
+
+/** An IP address as the API writes it: lower case, an IPv4-mapped IPv6 address as IPv4. */
+function normalisedAddress(address: string): string | null {
+  const plain = address.trim().toLowerCase();
+  const candidate = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(plain)?.[1] ?? plain;
+  return isIP(candidate) ? candidate : null;
+}
+
+/**
+ * The client address in the edge's header (M12 decision 13), read exactly as the API reads its
+ * own CLIENT_IP_HEADER (apps/api/src/auth/request-origin.ts, addressFromHeader), so links and the
+ * API key the same browser alike. CloudFront's `CloudFront-Viewer-Address` is `ip:port`:
+ * `198.51.100.10:46532`, and for IPv6 the address without brackets followed by the port,
+ * `2001:db8::1:46532`, so the port is whatever follows the last colon. `[2001:db8::1]:443` and a
+ * bare address are read too. The port is dropped: kept, every connection would look like a new
+ * browser to the rate limits and the signing evidence. Of a list, only the last entry counts.
+ */
+function edgeAddress(value: string | null): string | null {
+  const entry = value?.split(',').pop()?.trim() ?? '';
+  if (entry.length === 0 || entry.length > 100) return null;
+  const bracketed = /^\[([^\]]+)\](?::(\d{1,5}))?$/.exec(entry);
+  if (bracketed) {
+    const inner = normalisedAddress(bracketed[1] ?? '');
+    return inner && isIP(inner) === 6 ? inner : null;
+  }
+  const colon = entry.lastIndexOf(':');
+  if (colon > 0 && /^\d{1,5}$/.test(entry.slice(colon + 1))) {
+    const host = normalisedAddress(entry.slice(0, colon));
+    if (host) return host;
+  }
+  return normalisedAddress(entry);
 }
 
 /** Only well-formed tokens reach the API; anything else is simply not found. */
@@ -220,6 +257,18 @@ export const completeJobSheet = (
     readonly completionNote: string;
   },
 ) => call<JobSheetView>('/job-sheets/complete', { token, client, ...completion });
+
+/**
+ * The after photos kept from a completion the API refused (M8 review LT 6), held by the API
+ * against the link so that any links server finds them (M12 plan 4.3; M8 open item 2). Replaces
+ * the kept list; an empty list forgets it.
+ */
+export const keepJobSheetUploads = (token: string, client: Client, uploadIds: readonly string[]) =>
+  call<{ uploadIds: string[] }>('/job-sheets/kept-uploads', { token, client, uploadIds });
+
+/** The kept after photos still usable: pending, not expired, on a live link. */
+export const readJobSheetUploads = (token: string, client: Client) =>
+  call<{ uploadIds: string[] }>('/job-sheets/kept-uploads/read', { token, client });
 
 /** A 5-minute link to one of the job's files. */
 export const jobSheetAttachment = (token: string, client: Client, attachmentId: string) =>

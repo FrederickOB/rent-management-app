@@ -4,6 +4,7 @@ import type { TemplateRowView } from '@rent/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,14 +18,26 @@ import { TEMPLATE_KIND_LABELS, TEMPLATE_KINDS, type TemplateKind } from './templ
 export function TemplatesList({
   initial,
   canManage,
+  description,
 }: {
   readonly initial: readonly TemplateRowView[];
   readonly canManage: boolean;
+  /** The page's description, under its title. */
+  readonly description: string;
 }) {
   const [adding, setAdding] = useState(false);
   const live = initial.filter((t) => !t.archived);
   return (
     <>
+      <PageHeader
+        title="Lease templates"
+        description={description}
+        actions={
+          canManage && !adding ? (
+            <Button onClick={() => setAdding(true)}>New template</Button>
+          ) : undefined
+        }
+      />
       {canManage && adding ? (
         <NewTemplate templates={live} onCancel={() => setAdding(false)} />
       ) : null}
@@ -32,14 +45,9 @@ export function TemplatesList({
         <CardHeader
           title="Templates"
           description="The three starters come with the platform; legal clauses in them wait for your lawyer’s wording."
-          actions={
-            canManage && !adding ? (
-              <Button onClick={() => setAdding(true)}>New template</Button>
-            ) : null
-          }
         />
         <CardBody>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {live.map((t) => (
               <li
                 key={t.id}
@@ -53,7 +61,7 @@ export function TemplatesList({
                   >
                     {t.name}
                   </Link>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     {TEMPLATE_KIND_LABELS[t.kind]} · version {t.latest.version}
                     {t.starterKind ? ' · starter' : ''}
                   </p>

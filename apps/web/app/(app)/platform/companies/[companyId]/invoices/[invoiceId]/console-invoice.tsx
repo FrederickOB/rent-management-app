@@ -39,14 +39,14 @@ export function ConsoleInvoice({
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (
-    <p className="text-sm">
+    <nav aria-label="Breadcrumb" className="text-sm">
       <Link
         href={`/platform/companies/${companyId}?tab=invoices`}
         className="underline underline-offset-2"
       >
         The company’s invoices
       </Link>
-    </p>
+    </nav>
   );
   if (state.status === 'loading')
     return (
@@ -176,10 +176,10 @@ function CreditForm({
   return (
     <form
       aria-label="Credit this invoice"
-      className="space-y-3 rounded-md border border-slate-200 p-3"
+      className="space-y-3 rounded-md border border-border p-3"
       onSubmit={review}
     >
-      <p className="text-sm font-medium text-slate-900">Credit this invoice</p>
+      <p className="text-sm font-medium text-foreground">Credit this invoice</p>
       <TextField
         label="Amount to credit (GH₵)"
         hint={`Up to ${formatMinor(most)}.`}

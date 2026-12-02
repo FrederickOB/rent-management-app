@@ -5,7 +5,7 @@ export function NoAccess({ what }: { readonly what: string }) {
   return (
     <Card data-testid="no-access">
       <CardBody>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           You do not have access to {what} in this company. If you need it, ask an administrator.
         </p>
       </CardBody>

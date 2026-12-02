@@ -35,7 +35,7 @@ export default async function EditLeasePage({ params }: { readonly params: Param
     return (
       <>
         <PageHeader title="Edit the draft" />
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           This lease is no longer a draft, so its terms cannot change.{' '}
           <Link href={`/leases/${lease.id}`} className="font-medium underline underline-offset-2">
             Back to the lease

@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -23,6 +25,11 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { TextAreaField, TextField } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import {
+  approvalSource,
+  type ApprovalSource,
+  type ApprovalSourceName,
+} from '@/lib/approval-source';
+import {
   APPROVAL_STATUS_LABELS,
   approvalActionLabel,
   approvalDetailsMissing,
@@ -31,6 +38,7 @@ import {
   approvalMoves,
   approvalWarning,
   closeReasonLabel,
+  decisionWords,
   DETAILS_MISSING_TEXT,
   FEE_TERMS_CHANGE,
   MOVE_OUT_SETTLEMENT,
@@ -39,6 +47,8 @@ import {
   payloadLeaseId,
   payloadReason,
   payloadSubject,
+  isPlatformRequest,
+  personFallback,
   personName,
   subjectHref,
   type ApprovalRow,
@@ -50,6 +60,7 @@ import { formatTime } from '@/lib/format';
 import { settlementBlock, type SettlementVerdict } from '@/lib/move-out';
 import { approveQuitText, noticeApprovalOutcome } from '@/lib/notices';
 import { useRequestGate } from '@/lib/request-gate';
+import { NO_OTHER_PLATFORM_ADMIN, requesterNames } from '@/lib/session-revocation';
 import { OpeningBalancesSummary } from './opening-balances-summary';
 
 type Which = 'open' | 'closed';
@@ -147,15 +158,37 @@ const recordLinkText = (row: ApprovalRow): string =>
     ? 'Open the owner'
     : (RECORD_LINKS[row.subjectType] ?? 'Open the record');
 
-/** The approvals screen (AD-05; M3 decision 6), on M1's endpoints. */
-export function ApprovalsView({ names }: { readonly names: readonly [string, string][] }) {
+/** Where this screen's requests come from and are decided: a company's, or the platform's (M12). */
+const Source = createContext<ApprovalSource>(approvalSource('company'));
+
+/**
+ * The approvals screen (AD-05; M3 decision 6), on M1's endpoints. M12: a platform admin's screen
+ * lists the platform's own requests (signing everyone out) on the platform's endpoints instead.
+ */
+export function ApprovalsView({
+  names,
+  source = 'company',
+}: {
+  readonly names: readonly [string, string][];
+  readonly source?: ApprovalSourceName;
+}) {
+  return (
+    <Source.Provider value={approvalSource(source)}>
+      <ApprovalsList names={names} />
+    </Source.Provider>
+  );
+}
+
+function ApprovalsList({ names }: { readonly names: readonly [string, string][] }) {
   const { me } = useApp();
+  const source = useContext(Source);
   const [which, setWhich] = useState<Which>('open');
   const [rows, setRows] = useState<readonly ApprovalRow[] | null>(null);
   const [subjects, setSubjects] = useState<ReadonlyMap<string, Subject>>(new Map());
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const people = useMemo(() => new Map(names), [names]);
+  // M12: a platform request carries its asker's name, as platform admins cannot list people.
+  const people = useMemo(() => new Map([...requesterNames(rows ?? []), ...names]), [names, rows]);
   const tabRefs = useRef<Record<Which, HTMLButtonElement | null>>({ open: null, closed: null });
   // A reply for the other tab, or an older reload, is dropped: switching to "Closed" mid-load
   // never shows waiting requests with their Approve buttons.
@@ -181,7 +214,7 @@ export function ApprovalsView({ names }: { readonly names: readonly [string, str
   const load = useCallback(async () => {
     const current = gate.begin();
     try {
-      const list = await api().approvals.list({ status: which });
+      const list = await source.list(which);
       if (!current()) return;
       setRows(list);
       setProblem(null);
@@ -194,7 +227,7 @@ export function ApprovalsView({ names }: { readonly names: readonly [string, str
     } catch (failure) {
       if (current()) setProblem(toProblem(failure).message);
     }
-  }, [gate, which]);
+  }, [gate, which, source]);
 
   useEffect(() => {
     void load();
@@ -208,7 +241,11 @@ export function ApprovalsView({ names }: { readonly names: readonly [string, str
 
   return (
     <>
-      <div role="tablist" aria-label="Which requests" className="flex gap-2">
+      <div
+        role="tablist"
+        aria-label="Which requests"
+        className="flex flex-wrap gap-1 border-b border-border"
+      >
         {(['open', 'closed'] as const).map((tab) => (
           <button
             key={tab}
@@ -224,10 +261,10 @@ export function ApprovalsView({ names }: { readonly names: readonly [string, str
             onKeyDown={onTabKey}
             onClick={() => choose(tab)}
             className={cn(
-              'min-h-11 rounded-md px-4 py-2 text-sm font-medium',
+              '-mb-px min-h-11 rounded-t-md border-b-2 px-3 py-2 text-sm font-medium',
               which === tab
-                ? 'bg-brand text-brand-contrast'
-                : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100',
+                ? 'border-primary font-semibold text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {tab === 'open' ? 'Waiting' : 'Closed'}
@@ -243,13 +280,13 @@ export function ApprovalsView({ names }: { readonly names: readonly [string, str
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : rows.length === 0 ? (
           <Card>
             <CardBody>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 {which === 'open'
                   ? 'Nothing is waiting for a decision.'
                   : 'No closed requests yet.'}
@@ -305,7 +342,8 @@ function ApprovalItem({
   const recordHref = subjectHref(row);
   const href = subject?.href ?? recordHref;
   const otherRecord = recordHref && recordHref !== href ? recordHref : null;
-  const who = personName(row.initiatedBy, { personId }, people);
+  const fallback = personFallback(row.actionType);
+  const who = personName(row.initiatedBy, { personId }, people, fallback);
   const closed = closeReasonLabel(row.closeReason);
   const label = approvalActionLabel(row.actionType);
   // M7 review item 1: a notice is read in full before it is approved.
@@ -337,6 +375,13 @@ function ApprovalItem({
       current = false;
     };
   }, [noticeId]);
+  // What approving or self-confirming asks first, and says once done (lib/approvals).
+  const approveWords = decisionWords(
+    row.actionType,
+    'approve',
+    notice ? approveQuitText(notice) : null,
+  );
+  const selfWords = decisionWords(row.actionType, 'self_confirm', null);
   /** What the decision did to the notice, read back from it (review item 2). */
   const noticeResult = noticeId
     ? async (fallback: string) => {
@@ -365,7 +410,7 @@ function ApprovalItem({
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {subject || href ? (
             <div className="min-w-0">
-              <dt className="text-slate-600">For</dt>
+              <dt className="text-muted-foreground">For</dt>
               <dd>
                 {href ? (
                   <Link href={href} className="font-medium underline underline-offset-2">
@@ -374,24 +419,24 @@ function ApprovalItem({
                 ) : (
                   subject?.title
                 )}
-                {subject?.detail ? <p className="text-slate-700">{subject.detail}</p> : null}
+                {subject?.detail ? <p className="text-muted-foreground">{subject.detail}</p> : null}
               </dd>
             </div>
           ) : null}
           {reason ? (
             <div className="min-w-0">
-              <dt className="text-slate-600">Reason given</dt>
+              <dt className="text-muted-foreground">Reason given</dt>
               <dd className="break-words">{reason}</dd>
             </div>
           ) : null}
           {facts.map((fact) => (
             <div key={fact.label} className="min-w-0" data-testid="approval-fact">
-              <dt className="text-slate-600">{fact.label}</dt>
+              <dt className="text-muted-foreground">{fact.label}</dt>
               <dd className="wrap-break-word">{fact.value}</dd>
             </div>
           ))}
           <div>
-            <dt className="text-slate-600">
+            <dt className="text-muted-foreground">
               {row.status === 'pending' || row.status === 'cooling_off'
                 ? 'Closes unanswered'
                 : 'Was open until'}
@@ -400,7 +445,7 @@ function ApprovalItem({
           </div>
           {closed ? (
             <div>
-              <dt className="text-slate-600">Outcome</dt>
+              <dt className="text-muted-foreground">Outcome</dt>
               <dd>{closed}</dd>
             </div>
           ) : null}
@@ -418,7 +463,7 @@ function ApprovalItem({
               The notice could not be loaded: {noticeProblem} Open it before deciding.
             </Alert>
           ) : (
-            <p role="status" className="text-sm text-slate-600">
+            <p role="status" className="text-sm text-muted-foreground">
               Loading the notice…
             </p>
           )
@@ -451,7 +496,8 @@ function ApprovalItem({
             {row.decisions.map((d) => (
               <li key={`${d.decidedBy}-${d.decidedAt}`}>
                 <strong>{DECISION_LABELS[d.kind]}</strong> by{' '}
-                {personName(d.decidedBy, { personId }, people)}, {formatTime(d.decidedAt, timeZone)}
+                {personName(d.decidedBy, { personId }, people, fallback)},{' '}
+                {formatTime(d.decidedAt, timeZone)}
                 {d.reason ? `: ${d.reason}` : ''}
               </li>
             ))}
@@ -465,7 +511,9 @@ function ApprovalItem({
         ) : null}
         {moves.waiting === 'cooling_off' && row.coolingOffUntil ? (
           <Alert tone="info">
-            Nobody else in your company can approve this. You can confirm it yourself after{' '}
+            {isPlatformRequest(row.actionType)
+              ? NO_OTHER_PLATFORM_ADMIN
+              : 'Nobody else in your company can approve this. You can confirm it yourself after'}{' '}
             {formatTime(row.coolingOffUntil, timeZone)}, with a code from your authenticator app.
           </Alert>
         ) : null}
@@ -476,26 +524,36 @@ function ApprovalItem({
             label={label}
             onChanged={onChanged}
             // A notice to quit is approved only after a confirmation that names it, and only
-            // once it has loaded, so the approver has seen its warnings.
-            confirm={
-              row.actionType === 'notice.issue_quit'
-                ? notice
-                  ? approveQuitText(notice)
-                  : null
-                : undefined
-            }
-            result={noticeResult}
+            // once it has loaded, so the approver has seen its warnings. M12: signing everyone
+            // out is confirmed in words that say it ends the approver's own session too.
+            confirm={approveWords.confirm}
+            result={fixedResult(approveWords.done) ?? noticeResult}
             blocked={blocked}
           />
         ) : null}
         {moves.selfConfirm ? (
-          <SelfConfirm row={row} onChanged={onChanged} result={noticeResult} blocked={blocked} />
+          <SelfConfirm
+            row={row}
+            onChanged={onChanged}
+            // M12: a lone platform admin confirms signing everyone out in the same plain words.
+            confirm={selfWords.confirm}
+            result={fixedResult(selfWords.done) ?? noticeResult}
+            blocked={blocked}
+          />
         ) : null}
         {moves.withdraw ? <Withdraw row={row} onChanged={onChanged} /> : null}
       </CardBody>
     </Card>
   );
 }
+
+/**
+ * A decision's result in fixed words (lib/approvals `decisionWords`). M12: once everyone is signed
+ * out, the decider's own session has ended too; the list's reload is answered 401, and the app
+ * takes them to sign in (lib/api).
+ */
+const fixedResult = (done: string | null): ((fallback: string) => Promise<string>) | null =>
+  done === null ? null : async () => done;
 
 function Decide({
   row,
@@ -518,6 +576,7 @@ function Decide({
   /** M7: what approving did, read back from the record (a notice may not have issued). */
   readonly result?: ((fallback: string) => Promise<string>) | null;
 }) {
+  const source = useContext(Source);
   const [reason, setReason] = useState('');
   const [pending, setPending] = useState<'approve' | 'reject' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -527,11 +586,7 @@ function Decide({
     setPending(decision);
     setError(null);
     try {
-      const result = await api().approvals.decide({
-        id: row.id,
-        decision,
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
-      });
+      const result = await source.decide(row.id, decision, reason.trim() || undefined);
       const approved = `Approved: ${label.toLowerCase()}. It has taken effect.`;
       await onChanged(
         result.status === 'approved'
@@ -554,7 +609,7 @@ function Decide({
     <div
       role="group"
       aria-label={`Decide: ${label}`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextAreaField
@@ -578,7 +633,7 @@ function Decide({
         </ConfirmBox>
       ) : null}
       {blocked ? (
-        <p className="text-sm font-medium text-slate-800" data-testid="approve-blocked">
+        <p className="text-sm font-medium text-foreground" data-testid="approve-blocked">
           {blocked}
         </p>
       ) : null}
@@ -606,34 +661,45 @@ function Decide({
 function SelfConfirm({
   row,
   onChanged,
+  confirm,
   result: readResult,
   blocked = null,
 }: {
   readonly row: ApprovalRow;
   readonly onChanged: (text: string) => Promise<void>;
+  /** M12: the words of a confirmation asked before the code is sent; undefined: none. */
+  readonly confirm?: string | null;
   readonly blocked?: string | null;
   /** M7: what confirming did, read back from the record. */
   readonly result?: ((fallback: string) => Promise<string>) | null;
 }) {
+  const source = useContext(Source);
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     if (!/^\d{6}$/.test(code)) {
       setError('Enter the 6-digit code from your authenticator app.');
       return;
     }
+    if (confirm) setConfirming(true);
+    else void send();
+  }
+
+  async function send() {
     setPending(true);
     try {
-      await api().approvals.decide({ id: row.id, decision: 'self_confirm', code });
+      await source.selfConfirm(row.id, code);
       const confirmed = 'Confirmed. It has taken effect.';
       await onChanged(readResult ? await readResult(confirmed) : confirmed);
     } catch (failure) {
       // M11 security review: a wrong step-up code, or too many tries.
       setError(stepUpMessage(failure) ?? toProblem(failure).message);
+      setConfirming(false);
       setPending(false);
     }
   }
@@ -643,7 +709,7 @@ function SelfConfirm({
       onSubmit={submit}
       noValidate
       aria-label="Confirm it yourself"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextField
@@ -655,12 +721,27 @@ function SelfConfirm({
         onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
         className="max-w-xs"
       />
+      {confirming && confirm ? (
+        <ConfirmBox
+          label="Confirm it yourself"
+          confirmText="Yes, confirm it"
+          pending={pending}
+          onConfirm={() => void send()}
+          onCancel={() => setConfirming(false)}
+        >
+          <span data-testid="self-confirm-confirm">{confirm}</span>
+        </ConfirmBox>
+      ) : null}
       {blocked ? (
-        <p className="text-sm font-medium text-slate-800" data-testid="approve-blocked">
+        <p className="text-sm font-medium text-foreground" data-testid="approve-blocked">
           {blocked}
         </p>
       ) : null}
-      <Button type="submit" pending={pending} disabled={blocked !== null}>
+      <Button
+        type="submit"
+        pending={pending && !confirming}
+        disabled={blocked !== null || confirm === null || confirming}
+      >
         Confirm it myself
       </Button>
     </form>
@@ -674,6 +755,7 @@ function Withdraw({
   readonly row: ApprovalRow;
   readonly onChanged: (text: string) => Promise<void>;
 }) {
+  const source = useContext(Source);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -681,7 +763,7 @@ function Withdraw({
     setPending(true);
     setError(null);
     try {
-      await api().approvals.cancel({ id: row.id });
+      await source.cancel(row.id);
       await onChanged('Withdrew the request. Nothing changed.');
     } catch (failure) {
       setError(toProblem(failure).message);

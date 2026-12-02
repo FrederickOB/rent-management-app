@@ -250,9 +250,7 @@ export class MessagingConsentService {
     if (await limited(`unsubscribe:${sha256(token)}`, 30))
       throw new AppError(429, 'rate_limited', 'Too many tries; wait a few minutes');
     // M11 review R3 F6: the browser's address as a keyed hash, never a plain SHA-256.
-    const address = client?.ip
-      ? new SigningHasher(this.config.BETTER_AUTH_SECRET).address(client.ip)
-      : null;
+    const address = client?.ip ? SigningHasher.forConfig(this.config).address(client.ip) : null;
     if (!confirm && address && (await limited(`unsubscribe-ip:${address}`, 60)))
       throw new AppError(429, 'rate_limited', 'Too many tries; wait a few minutes');
     const found = await withSystem(this.database, { actorKind: 'link' }, (tx) =>

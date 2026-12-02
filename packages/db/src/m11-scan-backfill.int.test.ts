@@ -1,6 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDatabaseMigratedTo, runSql } from './testing';
-import { connect, createCompany, inContext } from './testing/fixtures';
+import { createDatabaseMigratedTo, runSql, runSqlWithoutTriggers } from './testing';
 
 /**
  * M11 decision 6 (migration 0068): every document stored before scanning existed is given a
@@ -14,20 +14,23 @@ let companyId: string;
 
 beforeAll(async () => {
   db = await createDatabaseMigratedTo('scanfill', '0067_m11_schema');
-  const app = await connect(db.appUrl);
-  try {
-    companyId = await createCompany(app, 'Before Scanning');
-    documentId = await inContext(app, { companyId }, async () => {
-      const { rows } = await app.query<{ id: string }>(
-        `insert into document (company_id, kind, content_type, size_bytes, sha256, bucket, storage_key, write_once)
-         values ($1, 'property_file', 'application/pdf', 10, $2, 'files', 'k/pre-m11', false) returning id`,
-        [companyId, 'a'.repeat(64)],
-      );
-      return rows[0]!.id;
-    });
-  } finally {
-    await app.end();
-  }
+  // ADR-016: before 0085 the system functions (app.create_company's book trigger among them) need
+  // BYPASSRLS, which rent_system no longer has. So the rows are written below the application: as
+  // the superuser, with triggers off.
+  companyId = randomUUID();
+  documentId = randomUUID();
+  await runSqlWithoutTriggers(
+    db.superuserUrl,
+    `insert into company (id, kind, legal_name, display_name, country_code, time_zone, sender_name, settings)
+     values ($1, 'landlord', 'Before Scanning', 'Before Scanning', 'GH', 'Africa/Accra', 'Before Scanning', '{}')`,
+    [companyId],
+  );
+  await runSqlWithoutTriggers(
+    db.superuserUrl,
+    `insert into document (id, company_id, kind, content_type, size_bytes, sha256, bucket, storage_key, write_once)
+     values ($1, $2, 'property_file', 'application/pdf', 10, $3, 'files', 'k/pre-m11', false)`,
+    [documentId, companyId, 'a'.repeat(64)],
+  );
   await db.migrateRest();
 }, 180_000);
 

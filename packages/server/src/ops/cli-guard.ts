@@ -10,9 +10,12 @@
  * pg's fallbacks when the URL names none (PGDATABASE, then the user: the URL's, PGUSER, the OS
  * user's). A URL that names no database, or that carries a database in its query string (libpq's
  * `dbname`, `database`, `service`, which other tools honour), is refused outright: the database
- * must be named in the path, where everyone reads it the same way. This module imports nothing,
- * so the commands can run it before they load anything else.
+ * must be named in the path, where everyone reads it the same way. This module imports only the
+ * URL builder (`@rent/db/urls`, which imports nothing), so the commands can run it before they
+ * load anything else.
  */
+import { databaseUrlsFromEnv } from '@rent/db/urls';
+
 export const ALLOW_RENT_FLAG = 'allow-rent-database';
 
 /** Query parameters that name or choose a database somewhere (libpq, pg, psql). */
@@ -95,14 +98,31 @@ export function databaseNameOf(url: string): string {
   return resolved.source === 'url' ? (resolved.database ?? '') : '';
 }
 
-/** Why the command must not run, or null. */
+/** The URL a deployed task's parts give (M12 review S2), or a refusal when they cannot form one. */
+function urlFromParts(env: Env): { url?: string; refusal?: string } {
+  try {
+    return { url: databaseUrlsFromEnv({ ...env, DATABASE_URL: undefined }).appUrl };
+  } catch (error) {
+    return { refusal: `The database settings are not usable: ${(error as Error).message}.` };
+  }
+}
+
+/**
+ * Why the command must not run, or null. `url` is DATABASE_URL; without it, a deployed task's
+ * DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER and DATABASE_PASSWORD (M12 review
+ * S2), from which the configuration builds the same URL.
+ */
 export function refusalFor(
   url: string | undefined,
   allowRent: boolean,
   env: Env = process.env,
 ): string | null {
-  if (!url) return 'DATABASE_URL is not set.';
-  const resolved = resolveDatabase(url, env);
+  const parts = url ? {} : urlFromParts(env);
+  if (parts.refusal) return parts.refusal;
+  const target = url || parts.url;
+  if (!target)
+    return 'DATABASE_URL is not set (nor DATABASE_HOST, DATABASE_NAME, DATABASE_USER and DATABASE_PASSWORD).';
+  const resolved = resolveDatabase(target, env);
   if (resolved.queryOverride)
     return 'DATABASE_URL chooses its database in the query string; name it in the path only.';
   if (resolved.source !== 'url')

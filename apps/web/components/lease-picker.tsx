@@ -104,7 +104,7 @@ export function LeasePicker({
     (rows === null ? 'Loading leases…' : options.length ? 'Choose a lease' : 'No lease matches');
   return (
     <fieldset className="space-y-2" disabled={disabled}>
-      <legend className="text-sm font-medium text-slate-800">{label}</legend>
+      <legend className="text-sm font-medium text-foreground">{label}</legend>
       <TextField
         label="Find a lease"
         hint="Type part of a unit code, such as ACC-LEG-B1, or a tenant’s name."

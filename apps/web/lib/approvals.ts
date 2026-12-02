@@ -19,6 +19,15 @@ import { formatBusinessDate } from './business-dates';
 import { humanise, roleLabel } from './format';
 import { feeKindOf, graPayerOf, termsText } from './fee-terms';
 import { BATCH_KIND_LABELS } from './onboarding';
+import {
+  signEveryoneOutFacts,
+  SIGN_EVERYONE_OUT,
+  SIGN_EVERYONE_OUT_CONFIRM,
+  SIGN_EVERYONE_OUT_DONE,
+  SIGN_EVERYONE_OUT_IMPACT,
+  SIGN_EVERYONE_OUT_LABEL,
+  SIGN_EVERYONE_OUT_SELF_CONFIRM,
+} from './session-revocation';
 import { DESTINATION_LABELS, nameCheck } from './settlement';
 import { formatMinor } from './tenancy-format';
 
@@ -58,6 +67,8 @@ const ACTION_LABELS: Record<string, string> = {
   opening_balances: 'Post opening balances',
   // M11 (founder D1; review C2): an invite or change that adds someone who may approve.
   'membership.approver_change': 'Change who may approve requests',
+  // M12 (plan 4.9): every session on the platform ends, for an incident; platform admins only.
+  [SIGN_EVERYONE_OUT]: SIGN_EVERYONE_OUT_LABEL,
 };
 
 /** M11: the onboarding batch of opening balances or an adjustment (P25). */
@@ -193,6 +204,7 @@ function pick<T extends string>(labels: Record<T, string>, value: unknown): stri
 export function approvalFacts(actionType: string, payload: unknown): ApprovalFact[] {
   if (actionType === OPENING_BALANCES) return openingBalancesFacts(payload);
   if (actionType === APPROVER_CHANGE) return approverChangeFacts(payload);
+  if (actionType === SIGN_EVERYONE_OUT) return signEveryoneOutFacts(payload);
   const data = asRecord(payload);
   if (!data || !MONEY_ACTIONS.includes(actionType)) return [];
   const str = (key: string): string | null => {
@@ -433,6 +445,9 @@ export interface ApprovalWarning {
  * (ADR-008), or that retiring an account stops rent settling into it. Null for anything else.
  */
 export function approvalWarning(actionType: string, payload: unknown): ApprovalWarning | null {
+  // M12 (plan 4.9): what approving it does, said before anyone decides.
+  if (actionType === SIGN_EVERYONE_OUT)
+    return { title: 'Every session on the platform ends', text: SIGN_EVERYONE_OUT_IMPACT };
   const data = asRecord(payload);
   if (!data) return null;
   const [add, retire] = SETTLEMENT_ACTIONS;
@@ -595,7 +610,51 @@ export function personName(
   personId: string,
   me: { readonly personId: string },
   names: ReadonlyMap<string, string>,
+  fallback = 'Another person in your company',
 ): string {
   if (personId === me.personId) return 'You';
-  return names.get(personId) ?? 'Another person in your company';
+  return names.get(personId) ?? fallback;
+}
+
+/** M12: a platform request is asked and decided by platform admins, not a company's people. */
+export const PLATFORM_REQUESTS: readonly string[] = [SIGN_EVERYONE_OUT];
+
+export const personFallback = (actionType: string): string =>
+  isPlatformRequest(actionType) ? 'Another platform admin' : 'Another person in your company';
+
+/** Whether a request is the platform's own, asked for and decided by platform admins (M12). */
+export const isPlatformRequest = (actionType: string): boolean =>
+  PLATFORM_REQUESTS.includes(actionType);
+
+/** What a decision on a kind of request asks before it is sent, and says once it is done. */
+export interface DecisionWords {
+  /**
+   * The words of the confirmation the decision needs: undefined when it needs none, null while
+   * the record it names is still loading (the button stays off until then).
+   */
+  readonly confirm: string | null | undefined;
+  /** What the decision did, in fixed words; null when the screen reads it back or says its own. */
+  readonly done: string | null;
+}
+
+/**
+ * The confirmation and result for approving, or self-confirming after the cooling-off:
+ * - M7: a notice to quit is approved only after a confirmation that names it (`quitText`, null
+ *   until the notice has loaded); what approving did is read back from the notice.
+ * - M12: signing everyone out is confirmed on either path in words that say the decider's own
+ *   session ends too, and says so once done.
+ */
+export function decisionWords(
+  actionType: string,
+  decision: 'approve' | 'self_confirm',
+  quitText: string | null,
+): DecisionWords {
+  if (actionType === SIGN_EVERYONE_OUT)
+    return {
+      confirm: decision === 'approve' ? SIGN_EVERYONE_OUT_CONFIRM : SIGN_EVERYONE_OUT_SELF_CONFIRM,
+      done: SIGN_EVERYONE_OUT_DONE,
+    };
+  if (actionType === 'notice.issue_quit' && decision === 'approve')
+    return { confirm: quitText, done: null };
+  return { confirm: undefined, done: null };
 }

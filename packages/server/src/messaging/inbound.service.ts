@@ -191,7 +191,7 @@ export class InboundService {
     @Inject(TemplatesService) private readonly templates: TemplatesService,
     @Optional() @Inject(WHATSAPP_PORT) private readonly whatsapp: WhatsAppPort | null = null,
   ) {
-    this.hasher = new SigningHasher(config.BETTER_AUTH_SECRET);
+    this.hasher = SigningHasher.forConfig(config);
   }
 
   /** M8 review: the maintenance module honours STOP and START from artisans and staff. */

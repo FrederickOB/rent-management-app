@@ -17,7 +17,7 @@ export function NoticeChannelPlan({
 }: {
   readonly recipients: readonly PlannedRecipient[];
 }) {
-  if (recipients.length === 0) return <p className="text-sm text-slate-600">Nobody yet.</p>;
+  if (recipients.length === 0) return <p className="text-sm text-muted-foreground">Nobody yet.</p>;
   return (
     <ul className="space-y-3 text-sm" data-testid="channel-plan">
       {recipients.map((r, index) => (
@@ -39,7 +39,7 @@ export function NoticeChannelPlan({
             ))}
           </ul>
           {r.physicalServicePlanned ? (
-            <p className="text-amber-900" data-testid="physical-service-planned">
+            <p className="text-warning-soft-foreground" data-testid="physical-service-planned">
               Physical service is planned from the day it is issued.
             </p>
           ) : null}

@@ -58,6 +58,25 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`- ${problem}`);
   process.exit(1);
 }
+
+// GHSA-ghv9-86vm-4v8m: cross-spawn 7.0.x, command injection on Windows only, and nothing of ours
+// runs on Windows. The founder approved ignoring it on 2026-12-01 until the fixed release (7.1.x,
+// published 2026-11-28) is two weeks old. From that day this check fails while the exception is
+// still listed: upgrade cross-spawn with an override in pnpm-workspace.yaml, then remove the
+// advisory from auditConfig there, from the audit steps in ci.yml and from .trivyignore.yaml.
+const CROSS_SPAWN = { advisory: 'GHSA-ghv9-86vm-4v8m', until: '2026-12-13' };
+const workspace = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8');
+if (workspace.includes(CROSS_SPAWN.advisory)) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today >= CROSS_SPAWN.until) {
+    console.error(
+      `The ${CROSS_SPAWN.advisory} exception ran out on ${CROSS_SPAWN.until}: ` +
+        'upgrade cross-spawn to 7.1.2 or later and remove the exception.',
+    );
+    process.exit(1);
+  }
+  console.log(`${CROSS_SPAWN.advisory} exception holds until ${CROSS_SPAWN.until}.`);
+}
 console.log(
   `GHSA-mrhx-c7xc-m3w5 exception holds: zod ${[...versions].sort().join(', ')}; ` +
     `${ALLOWED_OLD} only through ${[...dependents].map((d) => d.split('(')[0]).join(', ') || 'nothing'}.`,

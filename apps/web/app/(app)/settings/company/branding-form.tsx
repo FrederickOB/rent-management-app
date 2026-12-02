@@ -131,7 +131,7 @@ export function BrandingForm({
             />
           </fieldset>
           <div className="space-y-1">
-            <p className="text-sm font-medium text-slate-800">Preview</p>
+            <p className="text-sm font-medium text-foreground">Preview</p>
             <div
               className="rounded-md px-4 py-3 text-sm font-semibold"
               style={{ backgroundColor: previewPrimary, color: textOn(previewPrimary) }}
@@ -139,7 +139,7 @@ export function BrandingForm({
               {values.displayName.trim() || company.displayName}
             </div>
           </div>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Legal name: {company.legalName}. Time zone: {company.timeZone}. Currency:{' '}
             {company.currency}.
           </p>

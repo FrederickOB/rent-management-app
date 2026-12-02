@@ -12,6 +12,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { textLink } from '@/components/link-styles';
 import { UnitBatches } from '@/components/unit-batches';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -239,10 +240,10 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
             className={cn(
               'rounded-full border px-3 py-1',
               s === step
-                ? 'border-brand bg-brand text-brand-contrast'
+                ? 'border-primary bg-primary text-primary-foreground'
                 : i < index
-                  ? 'border-slate-300 bg-white text-slate-800'
-                  : 'border-slate-200 bg-slate-50 text-slate-500',
+                  ? 'border-input bg-card text-foreground'
+                  : 'border-border bg-muted text-muted-foreground',
             )}
           >
             {i + 1}. {STEP_LABELS[s]}
@@ -255,7 +256,7 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
           <h2
             ref={heading}
             tabIndex={-1}
-            className="text-base font-semibold text-slate-900 focus:outline-none"
+            className="text-base font-semibold text-foreground focus:outline-none"
           >
             Step {index + 1} of {WIZARD_STEPS.length}: {STEP_LABELS[step]}
           </h2>
@@ -335,8 +336,8 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
                   onChange={(event) => update((d) => setTown(d, event.target.value))}
                 />
                 <fieldset className="space-y-3 sm:col-span-2">
-                  <legend className="text-sm font-medium text-slate-800">Property code</legend>
-                  <p className="text-sm text-slate-600">
+                  <legend className="text-sm font-medium text-foreground">Property code</legend>
+                  <p className="text-sm text-muted-foreground">
                     Every unit code starts with it, such as{' '}
                     <span className="font-mono">
                       {draft.areaCode || 'ACC'}-{draft.propertyPart || 'LEG'}-B1-01
@@ -462,8 +463,10 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
                   onChange={(event) => update((d) => ({ ...d, street: event.target.value }))}
                 />
                 <fieldset className="space-y-3 sm:col-span-2">
-                  <legend className="text-sm font-medium text-slate-800">Map pin (optional)</legend>
-                  <p className="text-sm text-slate-600">
+                  <legend className="text-sm font-medium text-foreground">
+                    Map pin (optional)
+                  </legend>
+                  <p className="text-sm text-muted-foreground">
                     Decimal degrees, such as 5.6505 and -0.1862. Copy them from a maps app, or use
                     the lookup.
                   </p>
@@ -505,7 +508,7 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
               />
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
               {index > 0 ? (
                 <Button variant="secondary" onClick={() => go(WIZARD_STEPS[index - 1]!)}>
                   Back
@@ -514,10 +517,7 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
               <Button type="submit" pending={pending}>
                 {step === 'review' ? 'Create property' : 'Continue'}
               </Button>
-              <Link
-                href="/portfolio"
-                className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline underline-offset-2"
-              >
+              <Link href="/portfolio" className={cn(textLink, 'px-3')}>
                 Cancel
               </Link>
             </div>
@@ -546,7 +546,7 @@ function UnitsStep({
   return (
     <div className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-800">How are the units arranged?</legend>
+        <legend className="text-sm font-medium text-foreground">How are the units arranged?</legend>
         {(
           [
             [
@@ -570,8 +570,8 @@ function UnitsStep({
               onChange={() => update((d) => setLayout(d, value))}
             />
             <span>
-              <span className="font-medium text-slate-800">{label}</span>
-              <span className="block text-slate-600">{hint}</span>
+              <span className="font-medium text-foreground">{label}</span>
+              <span className="block text-muted-foreground">{hint}</span>
             </span>
           </label>
         ))}
@@ -579,7 +579,7 @@ function UnitsStep({
 
       {draft.layout === 'single' ? (
         <section aria-label="Units in block B1" className="space-y-2">
-          <h3 className="text-sm font-semibold text-slate-900">Units in block B1</h3>
+          <h3 className="text-sm font-semibold text-foreground">Units in block B1</h3>
           <UnitBatches
             batches={draft.batches}
             showErrors={show}
@@ -597,9 +597,11 @@ function UnitsStep({
             return (
               <fieldset
                 key={block.key}
-                className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-3 sm:p-4"
+                className="space-y-3 rounded-lg border border-input bg-muted p-3 sm:p-4"
               >
-                <legend className="px-1 text-sm font-semibold text-slate-900">Block {i + 1}</legend>
+                <legend className="px-1 text-sm font-semibold text-foreground">
+                  Block {i + 1}
+                </legend>
                 <div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
                   <TextField
                     label="Block code"
@@ -702,12 +704,12 @@ function Review({
   ];
   return (
     <div className="space-y-5">
-      <dl className="divide-y divide-slate-100 rounded-md border border-slate-200">
+      <dl className="divide-y divide-border rounded-md border border-border">
         {rows.map(([label, value, step]) => (
           <div key={label} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2">
             <div className="min-w-0">
-              <dt className="text-sm text-slate-600">{label}</dt>
-              <dd className="text-sm break-words text-slate-900">{value}</dd>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="text-sm break-words text-foreground">{value}</dd>
             </div>
             <Button
               variant="ghost"
@@ -723,7 +725,7 @@ function Review({
 
       <section aria-labelledby="codes-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="codes-heading" className="text-sm font-semibold text-slate-900">
+          <h3 id="codes-heading" className="text-sm font-semibold text-foreground">
             Codes that will be created
           </h3>
           <Button variant="ghost" size="sm" onClick={() => onEdit('units')}>
@@ -732,34 +734,34 @@ function Review({
         </div>
         {preview ? (
           <>
-            <p className="text-sm text-slate-800">
+            <p className="text-sm text-foreground">
               Property <span className="font-mono font-semibold">{preview.propertyCode}</span> with{' '}
               <strong data-testid="preview-total">{preview.total}</strong>{' '}
               {preview.total === 1 ? 'unit' : 'units'}.
             </p>
             <ul className="space-y-3">
               {preview.blocks.map((block) => (
-                <li key={block.code} className="rounded-md border border-slate-200 p-3">
-                  <p className="text-sm font-medium text-slate-900">
+                <li key={block.code} className="rounded-md border border-border p-3">
+                  <p className="text-sm font-medium text-foreground">
                     Block {block.code}
                     {block.name ? ` · ${block.name}` : ''}
                   </p>
                   <p
-                    className="font-mono text-sm break-words text-slate-800"
+                    className="font-mono text-sm break-words text-foreground"
                     data-testid="preview-range"
                   >
                     {codeRange(block.units.map((u) => u.code))}
                   </p>
                   {block.units.length ? (
                     <details className="mt-1 text-sm">
-                      <summary className="cursor-pointer py-1 text-slate-700">
+                      <summary className="cursor-pointer py-1 text-muted-foreground">
                         Every unit in block {block.code}
                       </summary>
                       <ul className="mt-1 grid gap-1 sm:grid-cols-2">
                         {block.units.map((u) => (
                           <li key={u.code}>
                             <span className="font-mono">{u.code}</span>{' '}
-                            <span className="text-slate-600">
+                            <span className="text-muted-foreground">
                               {unitTypeLabel(u.unitType, u.bedrooms)}
                             </span>
                           </li>
@@ -775,7 +777,7 @@ function Review({
                 No units yet. You can add them later from the property page.
               </Alert>
             ) : null}
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Codes are permanent: they are never changed or reused, even after a unit is archived.
               Types:{' '}
               {[...new Set(preview.blocks.flatMap((b) => b.units.map((u) => u.unitType)))]

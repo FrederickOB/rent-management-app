@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { FormColumn } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getMe, loadOwners, loadRegisterOptions } from '@/lib/server/session';
 import { PropertyWizard } from './property-wizard';
@@ -27,11 +28,13 @@ export default async function NewPropertyPage() {
         description="Four short steps: the property, its address, its units, then a last look before it is created."
       />
       {options.ok && owners.ok ? (
-        <PropertyWizard
-          options={options.data}
-          owners={owners.data}
-          agency={membership?.companyKind === 'agency'}
-        />
+        <FormColumn>
+          <PropertyWizard
+            options={options.data}
+            owners={owners.data}
+            agency={membership?.companyKind === 'agency'}
+          />
+        </FormColumn>
       ) : (
         <NoAccess what="adding properties" />
       )}

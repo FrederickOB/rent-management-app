@@ -5,7 +5,7 @@ import { format, money } from '@rent/domain/money';
 import type { AlertPort } from '@rent/integrations';
 import { v7 as uuidv7 } from 'uuid';
 import { BillingEngine } from '../billing/engine';
-import { formatReceiptNumber } from '../billing/records';
+import { formatReceiptNumber, receiptFileName } from '../billing/records';
 import type { Clock } from '../core/clock';
 import type { AppConfig } from '../core/config';
 import { AppError, conflict, notFound } from '../core/errors';
@@ -70,7 +70,7 @@ export class ReceiptsService {
     @Inject(ProviderPaymentsService) private readonly payments: ProviderPaymentsService,
     @Inject(PolicyService) private readonly policy: PolicyService,
   ) {
-    this.hasher = new SigningHasher(config.BETTER_AUTH_SECRET);
+    this.hasher = SigningHasher.forConfig(config);
   }
 
   /**
@@ -314,11 +314,18 @@ export class ReceiptsService {
           .select()
           .from(schema.receipt)
           .where(eq(schema.receipt.id, link.receiptId!));
-        return this.documentOf(tx, receipt?.renderRequestId ?? null);
+        const id = await this.documentOf(tx, receipt?.renderRequestId ?? null);
+        return id && receipt ? { id, number: receipt.number } : null;
       },
     );
     if (!documentId) throw notFound('Receipt PDF');
-    const url = await this.documents.downloadUrl(companyId, documentId);
+    // M12 (plan 4.10): named by the receipt's number.
+    const url = await this.documents.downloadUrl(
+      companyId,
+      documentId.id,
+      receiptFileName(documentId.number),
+      { inline: true },
+    );
     if (!url) throw notFound('Receipt PDF');
     return url;
   }
@@ -331,7 +338,11 @@ export class ReceiptsService {
       .where(eq(schema.receipt.id, receiptId));
     if (!receipt) return null;
     const documentId = await this.documentOf(tx, receipt.renderRequestId);
-    return documentId ? this.documents.downloadUrl(companyId, documentId) : null;
+    return documentId
+      ? this.documents.downloadUrl(companyId, documentId, receiptFileName(receipt.number), {
+          inline: true,
+        })
+      : null;
   }
 
   private async documentOf(tx: Tx, renderRequestId: string | null): Promise<string | null> {

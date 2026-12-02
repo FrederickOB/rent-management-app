@@ -56,7 +56,7 @@ export function RecipientsCard({ notice }: { readonly notice: NoticeDetail }) {
         </ul>
         {general.length ? (
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-900">The notice as a whole</h3>
+            <h3 className="text-sm font-semibold text-foreground">The notice as a whole</h3>
             <EventList events={general} />
           </div>
         ) : null}
@@ -81,7 +81,7 @@ function RecipientItem({
   return (
     <li className="space-y-2" data-testid="notice-recipient">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-base font-semibold text-slate-900">{recipient.name}</span>
+        <span className="text-base font-semibold text-foreground">{recipient.name}</span>
         <Badge>{RECIPIENT_KIND_LABELS[recipient.kind]}</Badge>
         {recipient.status ? (
           <span data-testid="recipient-status">
@@ -97,7 +97,7 @@ function RecipientItem({
           <span className="font-mono text-xs">{recipient.unitCode}</span>
         ) : null}
       </div>
-      {address ? <p className="text-sm text-slate-600">{address}</p> : null}
+      {address ? <p className="text-sm text-muted-foreground">{address}</p> : null}
       <ul className="flex flex-wrap gap-1" aria-label={`Channels for ${recipient.name}`}>
         {recipient.channels.map((c) => (
           <li key={c.channel} data-testid="recipient-channel" data-mode={c.mode}>
@@ -109,13 +109,13 @@ function RecipientItem({
         ))}
       </ul>
       {recipient.physicalServicePlanned ? (
-        <p className="text-sm text-amber-900">
+        <p className="text-sm text-warning-soft-foreground">
           No channel can serve them electronically, so physical service is planned.
         </p>
       ) : null}
       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-slate-600">Delivered</dt>
+          <dt className="text-muted-foreground">Delivered</dt>
           <dd>
             {recipient.deliveredAt
               ? `${formatTime(recipient.deliveredAt, timeZone)}${recipient.deliveredVia ? `, confirmed by ${noticeChannelName(recipient.deliveredVia)}` : ''}`
@@ -123,13 +123,13 @@ function RecipientItem({
           </dd>
         </div>
         <div>
-          <dt className="text-slate-600">First opened</dt>
+          <dt className="text-muted-foreground">First opened</dt>
           <dd>
             {recipient.firstOpenedAt ? formatTime(recipient.firstOpenedAt, timeZone) : 'Not yet'}
           </dd>
         </div>
         <div>
-          <dt className="text-slate-600">Signed</dt>
+          <dt className="text-muted-foreground">Signed</dt>
           <dd>{recipient.signedAt ? formatTime(recipient.signedAt, timeZone) : 'Not yet'}</dd>
         </div>
       </dl>
@@ -142,7 +142,7 @@ function RecipientItem({
 function EventList({ events }: { readonly events: readonly NoticeEvent[] }) {
   const { timeZone } = useApp();
   return (
-    <ol className="space-y-1 border-l border-slate-200 pl-3 text-sm" aria-label="Events">
+    <ol className="space-y-1 border-l border-border pl-3 text-sm" aria-label="Events">
       {events.map((event) => (
         <li key={event.id} data-testid="notice-event" data-kind={event.kind}>
           <span className="font-medium">{recordKindLabel(event.kind)}</span>
@@ -150,7 +150,7 @@ function EventList({ events }: { readonly events: readonly NoticeEvent[] }) {
           <time dateTime={event.at}>{formatTime(event.at, timeZone)}</time>
           {event.actorName ? ` · ${event.actorName}` : ''}
           {typeof event.data?.reason === 'string' ? (
-            <span className="text-slate-600"> · {event.data.reason}</span>
+            <span className="text-muted-foreground"> · {event.data.reason}</span>
           ) : null}
         </li>
       ))}
@@ -209,10 +209,7 @@ function Handover({
       </div>
     );
   return (
-    <div
-      className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3"
-      data-testid="handover"
-    >
+    <div className="space-y-2 rounded-md border border-border bg-muted p-3" data-testid="handover">
       {link.qr ? (
         <img
           src={link.qr}
@@ -225,11 +222,11 @@ function Handover({
         <input
           readOnly
           value={link.url}
-          className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs"
+          className="mt-1 block w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-xs"
           onFocus={(event) => event.target.select()}
         />
       </label>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Works until {formatTime(link.expiresAt, timeZone)}. Earlier links keep working.
       </p>
       <Button size="sm" variant="ghost" onClick={() => setLink(null)}>

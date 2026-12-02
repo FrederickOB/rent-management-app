@@ -76,6 +76,8 @@ export const isoNow = (clock: Clock, timeZone: string): string =>
 
 export const formatInvoiceNumber = (n: number) => `INV-${String(n).padStart(6, '0')}`;
 export const formatReceiptNumber = (n: number) => `RC-${String(n).padStart(6, '0')}`;
+/** The file name a receipt's PDF downloads as (M12, plan 4.10): `RC-000053.pdf`. */
+export const receiptFileName = (n: number) => `${formatReceiptNumber(n)}.pdf`;
 
 export const dimsOf = (lease: {
   readonly propertyId: string;

@@ -68,7 +68,7 @@ export function AgreementsCard({
                 {canChange ? <Th>Change</Th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {agreements.map((agreement) => {
                 const problem = destinationProblem(agreement, accounts);
                 const changes = agreementChanges(agreement);
@@ -82,12 +82,15 @@ export function AgreementsCard({
                         <Badge tone="amber">Not chosen</Badge>
                       )}
                       {changes.next ? (
-                        <p className="text-xs text-slate-700" data-testid="agreement-next">
+                        <p className="text-xs text-muted-foreground" data-testid="agreement-next">
                           {changes.next}
                         </p>
                       ) : null}
                       {changes.waiting ? (
-                        <p className="text-xs text-amber-900" data-testid="agreement-waiting">
+                        <p
+                          className="text-xs text-warning-soft-foreground"
+                          data-testid="agreement-waiting"
+                        >
                           {changes.waiting}{' '}
                           {seeApprovals ? (
                             <Link href="/approvals" className="underline underline-offset-2">
@@ -102,16 +105,20 @@ export function AgreementsCard({
                     </Td>
                     <Td>
                       {problem ? (
-                        <span className="text-amber-900">{destinationProblemText(problem)}</span>
+                        <span className="text-warning-soft-foreground">
+                          {destinationProblemText(problem)}
+                        </span>
                       ) : (
-                        <span className="text-slate-700">Can be sent</span>
+                        <span className="text-muted-foreground">Can be sent</span>
                       )}
                     </Td>
                     {canChange ? (
                       <Td>
                         {/* One request at a time: a second waits until the first is decided. */}
                         {agreement.openRequest ? (
-                          <span className="text-sm text-slate-600">Waiting for approval</span>
+                          <span className="text-sm text-muted-foreground">
+                            Waiting for approval
+                          </span>
                         ) : (
                           <Button
                             size="sm"
@@ -142,7 +149,7 @@ export function AgreementsCard({
             onCancel={() => setOpen(null)}
           />
         ) : null}
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           The hint under “Pay links” is worked out from the accounts above; when a link is sent, the
           API checks again and says why if it cannot go.
         </p>
@@ -207,10 +214,10 @@ function AgreementForm({
       onSubmit={submit}
       noValidate
       aria-label={`Where ${agreement.ownerName}’s rent goes`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-medium text-slate-900">Where {agreement.ownerName}’s rent goes</p>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm font-medium text-foreground">Where {agreement.ownerName}’s rent goes</p>
+      <p className="text-sm text-muted-foreground">
         This asks for a change; nothing changes yet. A second person must approve it, and the owner
         is told when it is asked and when it is approved. It takes effect on the day you choose, or
         on the first day 24 hours after approval if that is later.

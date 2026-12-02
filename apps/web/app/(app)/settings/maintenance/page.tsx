@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageRefusal } from '@/components/page-refusal';
 import { PageHeader } from '@/components/page-header';
+import { SettingsStack } from '@/components/templates';
 import { hasFeature } from '@/lib/plan';
 import { getCompany, getMe } from '@/lib/server/session';
 import { InspectionTemplates } from './inspection-templates';
@@ -28,8 +29,10 @@ export default async function MaintenanceSettingsPage() {
         title="Maintenance settings"
         description="How fast repairs should be answered and finished, when a finished job closes by itself, and the checklists inspections are done from."
       />
-      {hasFeature(company, 'maintenance') ? <MaintenanceSettingsForm company={company} /> : null}
-      <InspectionTemplates />
+      <SettingsStack>
+        {hasFeature(company, 'maintenance') ? <MaintenanceSettingsForm company={company} /> : null}
+        <InspectionTemplates />
+      </SettingsStack>
     </>
   );
 }
