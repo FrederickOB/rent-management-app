@@ -119,9 +119,9 @@ export function AccountRequestForm({
       onSubmit={submit}
       noValidate
       aria-label="Add a bank account"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         A second person must approve the account. It takes rent 24 hours after that, and the owner
         is told by SMS and email, so nobody can redirect rent quietly.
       </p>

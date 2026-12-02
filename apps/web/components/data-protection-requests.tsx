@@ -181,7 +181,7 @@ function NewRequest({
   return (
     <form
       aria-label="Record a data protection request"
-      className="space-y-3 rounded-md border border-slate-200 p-3"
+      className="space-y-3 rounded-md border border-border p-3"
       onSubmit={(event) => void submit(event)}
     >
       {tenant ? null : (
@@ -252,11 +252,11 @@ function RequestItem({
   const lines = request.kind === 'erasure' ? erasureLines(request) : [];
   return (
     <li
-      className="space-y-2 rounded-md border border-slate-200 p-3 text-sm"
+      className="space-y-2 rounded-md border border-border p-3 text-sm"
       data-testid="data-protection-request"
     >
       <p className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-slate-900">{REQUEST_KIND_LABELS[request.kind]}</span>
+        <span className="font-medium text-foreground">{REQUEST_KIND_LABELS[request.kind]}</span>
         <Badge tone={STATUS_TONES[request.status]}>{REQUEST_STATUS_LABELS[request.status]}</Badge>
         {showTenant ? (
           <Link href={`/tenants/${request.tenant.id}`} className="underline underline-offset-2">
@@ -264,18 +264,18 @@ function RequestItem({
           </Link>
         ) : null}
       </p>
-      <p className="text-slate-700">
+      <p className="text-muted-foreground">
         Received {formatBusinessDate(request.receivedOn)}.{' '}
         <span data-testid="data-protection-due">{dueText(request)}</span>
       </p>
-      {request.notes ? <p className="text-slate-700">{request.notes}</p> : null}
+      {request.notes ? <p className="text-muted-foreground">{request.notes}</p> : null}
       {request.outcome ? (
-        <p className="text-slate-800" data-testid="data-protection-outcome">
+        <p className="text-foreground" data-testid="data-protection-outcome">
           Outcome: {request.outcome}
         </p>
       ) : null}
       {lines.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-slate-800" data-testid="erasure-outcome">
+        <ul className="list-disc space-y-1 pl-5 text-foreground" data-testid="erasure-outcome">
           {lines.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -417,17 +417,17 @@ function ExportControl({ request }: { readonly request: DataProtectionRequestVie
       <Button size="sm" variant="secondary" pending={pending} onClick={() => void run()}>
         {request.export?.status === 'ready' ? 'Download the export' : 'Prepare the export'}
       </Button>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         An Excel workbook of the tenant’s data, with their leases, receipts, notices and messages.
         Only this tenant’s records are in it. {EXPORT_KEPT_TEXT}
       </p>
       {leftOut ? (
-        <p className="text-sm text-slate-800" data-testid="export-left-out">
+        <p className="text-sm text-foreground" data-testid="export-left-out">
           {leftOut}
         </p>
       ) : null}
       {problem ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {problem}
         </p>
       ) : null}

@@ -179,7 +179,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
           title={`${kindLabel(inspection.kind)}, ${inspection.unit.code}`}
           description={`${inspection.property.name}${inspection.tenant ? ` · ${inspection.tenant.name}` : ''}`}
         />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span data-testid="inspection-status">
             <Badge tone={inspection.status === 'submitted' ? 'green' : 'amber'}>
               {inspectionStatusText(inspection)}
@@ -190,7 +190,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
           </span>
           {moveOut && worse > 0 ? <Badge tone="amber">{worse} worse than at move-in</Badge> : null}
         </p>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Started {formatTime(inspection.startedAt, timeZone)}
           {inspection.performedByName ? ` by ${inspection.performedByName}` : ''}
           {inspection.submittedAt
@@ -236,7 +236,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
         </Alert>
       ) : null}
       {moveOut && inspection.moveInInspectionId ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           Each item shows its{' '}
           <Link
             href={`/inspections/${inspection.moveInInspectionId}`}
@@ -264,17 +264,17 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
         <details
           key={room.key}
           open={editable || room.worsened > 0}
-          className="rounded-lg border border-slate-200 bg-white shadow-sm"
+          className="rounded-lg border border-border bg-card shadow-sm"
           data-testid="inspection-room"
         >
-          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-base font-semibold text-slate-900">
+          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-base font-semibold text-foreground">
             {room.label}
-            <span className="text-sm font-normal text-slate-600">
+            <span className="text-sm font-normal text-muted-foreground">
               {room.done} of {room.items.length}
             </span>
             {room.worsened > 0 ? <Badge tone="amber">{room.worsened} worse</Badge> : null}
           </summary>
-          <ul className="divide-y divide-slate-100 border-t border-slate-200">
+          <ul className="divide-y divide-border border-t border-border">
             {room.items.map((item) => (
               <ItemRow
                 key={item.id}
@@ -297,7 +297,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
               <p
                 className={cn(
                   'text-sm',
-                  readiness.ready ? 'text-slate-800' : 'font-medium text-slate-900',
+                  readiness.ready ? 'text-foreground' : 'font-medium text-foreground',
                 )}
               >
                 {readiness.text}
@@ -309,7 +309,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
               ) : null}
               {confirming ? (
                 <div
-                  className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm"
+                  className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
                   role="group"
                   aria-label="Confirm the submission"
                 >
@@ -331,7 +331,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
               ) : null}
             </>
           ) : (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               Submitted inspections never change. A mistake is corrected by a new inspection that
               refers to this one.
             </p>
@@ -471,14 +471,14 @@ function ItemRow({
     <li
       className={cn(
         'space-y-3 px-4 py-4',
-        item.worsened && 'border-l-8 border-amber-500 bg-amber-50/50',
+        item.worsened && 'border-l-8 border-warning bg-warning-soft/50',
       )}
       data-testid="inspection-item"
       data-item-key={item.itemKey}
       data-worsened={item.worsened ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-slate-900">{item.itemLabel}</p>
+        <p className="text-sm font-semibold text-foreground">{item.itemLabel}</p>
         {item.worsened ? (
           <span data-testid="item-worsened">
             <Badge tone="amber">Worse than at move-in</Badge>
@@ -487,10 +487,10 @@ function ItemRow({
       </div>
       {moveIn ? (
         <div
-          className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm"
+          className="space-y-2 rounded-md border border-border bg-muted p-3 text-sm"
           data-testid="move-in-result"
         >
-          <p className="text-slate-800">{moveIn}</p>
+          <p className="text-foreground">{moveIn}</p>
           {item.moveIn && item.moveIn.photos.length > 0 && inspection.moveInInspectionId ? (
             <ul className="grid grid-cols-2 gap-2">
               {item.moveIn.photos.map((photo, index) => (
@@ -517,7 +517,7 @@ function ItemRow({
 
       {editable ? (
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-800">
+          <legend className="text-sm font-medium text-foreground">
             Condition{item.moveIn ? ' now' : ''}
           </legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -527,8 +527,8 @@ function ItemRow({
                 className={cn(
                   'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm',
                   shown === option.value
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-300 bg-white text-slate-900',
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-input bg-card text-foreground',
                 )}
               >
                 <input
@@ -546,7 +546,7 @@ function ItemRow({
         </fieldset>
       ) : (
         <p className="text-sm">
-          <span className="text-slate-600">Condition: </span>
+          <span className="text-muted-foreground">Condition: </span>
           <span className="font-medium" data-testid="item-condition">
             {conditionLabel(item.condition)}
           </span>
@@ -568,7 +568,7 @@ function ItemRow({
           className="[&_textarea]:font-sans"
         />
       ) : item.note ? (
-        <p className="whitespace-pre-wrap text-sm text-slate-800">{item.note}</p>
+        <p className="whitespace-pre-wrap text-sm text-foreground">{item.note}</p>
       ) : null}
 
       {item.photos.length > 0 ? (
@@ -607,7 +607,7 @@ function ItemRow({
             capture
           />
           {unsent > 0 ? (
-            <p className="text-sm font-medium text-slate-900" data-testid="photos-unsent">
+            <p className="text-sm font-medium text-foreground" data-testid="photos-unsent">
               Not added yet: tap below to add {unsent === 1 ? 'it' : 'them'} to the inspection.
             </p>
           ) : null}
@@ -622,7 +622,7 @@ function ItemRow({
         </div>
       ) : null}
       {uploading || savingCondition || savingNote ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted-foreground">
           {uploading ?? (savingNote ? 'Saving the note…' : 'Saving…')}
         </p>
       ) : null}

@@ -9,7 +9,7 @@ export default function SignedInNotFound() {
   return (
     <>
       <PageHeader title="Page not found" />
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         This page does not exist, or it is not part of what you can see in this company.
       </p>
       <Link href="/" className="text-sm font-medium underline underline-offset-2">

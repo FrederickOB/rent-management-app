@@ -103,7 +103,7 @@ export function PropertyDetail({ initial, can, options, owners, created }: Prope
           title={property.name}
           description={
             <>
-              <span className="font-mono font-semibold text-slate-800">{property.code}</span> ·{' '}
+              <span className="font-mono font-semibold text-foreground">{property.code}</span> ·{' '}
               {PROPERTY_TYPE_LABELS[property.propertyType]} · {PROPERTY_USE_LABELS[property.use]}
               {property.archived ? (
                 <>
@@ -172,7 +172,7 @@ export function PropertyDetail({ initial, can, options, owners, created }: Prope
             ))}
           </ul>
           <p className="text-sm">
-            <span className="text-slate-600">Owner: </span>
+            <span className="text-muted-foreground">Owner: </span>
             {current.length
               ? current.map((o) => `${o.displayName} (${o.reference})`).join(', ')
               : 'No owner recorded'}
@@ -215,7 +215,7 @@ export function PropertyDetail({ initial, can, options, owners, created }: Prope
               Open in maps<span className="sr-only"> (opens in a new tab)</span>
             </a>
           ) : (
-            <p className="text-sm text-slate-600">No map pin yet.</p>
+            <p className="text-sm text-muted-foreground">No map pin yet.</p>
           )}
         </CardBody>
       </Card>
@@ -270,9 +270,9 @@ function Detail({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className={mono && value ? 'font-mono break-words' : 'break-words'}>
-        {value ?? <span className="text-slate-500">Not recorded</span>}
+        {value ?? <span className="text-muted-foreground">Not recorded</span>}
       </dd>
     </div>
   );

@@ -30,7 +30,7 @@ export function RetentionView() {
       {state.status === 'ready' ? (
         <Card data-testid="retention-review">
           <CardBody className="space-y-3">
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               {state.data.checkedAt
                 ? `Reviewed ${formatTime(state.data.checkedAt, 'UTC')}.`
                 : 'Not reviewed yet: the review runs each night.'}
@@ -47,7 +47,7 @@ export function RetentionView() {
                     <Th className="text-right">Past retention</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {state.data.categories.map((row) => (
                     <tr key={row.category} data-testid="retention-category">
                       <Td className="font-medium">{RETENTION_CATEGORY_LABELS[row.category]}</Td>
@@ -56,7 +56,7 @@ export function RetentionView() {
                         <Badge tone={row.verified ? 'green' : 'amber'}>
                           {row.verified ? 'Verified' : 'Unverified'}
                         </Badge>
-                        <span className="block text-xs text-slate-600">
+                        <span className="block text-xs text-muted-foreground">
                           {retentionStatusText(row)}
                         </span>
                       </Td>

@@ -215,28 +215,28 @@ function MoneySummary({
       ) : null}
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
         <p data-testid="money-reference">
-          <span className="text-slate-600">Payment reference: </span>
+          <span className="text-muted-foreground">Payment reference: </span>
           {billing.paymentReference ? (
             <span className="font-mono text-base font-semibold tracking-wider">
               {billing.paymentReference}
             </span>
           ) : (
-            <span className="text-slate-600">issued when the lease is signed</span>
+            <span className="text-muted-foreground">issued when the lease is signed</span>
           )}
         </p>
         {billing.billingStartDate ? (
-          <p className="text-slate-700">
+          <p className="text-muted-foreground">
             Billed from {formatBusinessDate(billing.billingStartDate)}
           </p>
         ) : null}
         {advance ? (
-          <p className="text-slate-700" data-testid="money-months-ahead">
+          <p className="text-muted-foreground" data-testid="money-months-ahead">
             {advance.text}
           </p>
         ) : null}
       </div>
       {billing.paymentReference ? (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Tenants quote it, with the unit code <span className="font-mono">{unitCode}</span>, when
           they pay by transfer.
         </p>
@@ -244,14 +244,14 @@ function MoneySummary({
       <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {moneyFacts(billing).map((fact) => (
           <div key={fact.key} className="min-w-0" data-testid={`money-${fact.key}`}>
-            <dt className="text-slate-600">{fact.label}</dt>
-            <dd className="text-lg font-semibold tabular-nums text-slate-900">{fact.value}</dd>
+            <dt className="text-muted-foreground">{fact.label}</dt>
+            <dd className="text-lg font-semibold tabular-nums text-foreground">{fact.value}</dd>
             {fact.detail ? (
-              <dd className="text-sm font-medium text-slate-800" data-testid="money-partial">
+              <dd className="text-sm font-medium text-foreground" data-testid="money-partial">
                 {fact.detail}
               </dd>
             ) : null}
-            <dd className="text-xs text-slate-600">{fact.hint}</dd>
+            <dd className="text-xs text-muted-foreground">{fact.hint}</dd>
           </div>
         ))}
       </dl>
@@ -271,11 +271,11 @@ function MoneySummary({
 function PayLinkSection({ payLink }: { readonly payLink: NonNullable<LeaseBilling['payLink']> }) {
   const state = payLinkState(payLink);
   return (
-    <div className="space-y-2 border-t border-slate-200 pt-4" data-testid="money-pay-link">
-      <p className="text-sm font-medium text-slate-900">Pay link</p>
+    <div className="space-y-2 border-t border-border pt-4" data-testid="money-pay-link">
+      <p className="text-sm font-medium text-foreground">Pay link</p>
       {state.kind === 'send' ? (
         <>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Send the tenant a link to pay by mobile money or card, on the first channel they agreed
             to: app notification, WhatsApp, SMS or email. It is for the oldest invoice still to pay,
             and the page shows everything due on the lease.
@@ -313,7 +313,7 @@ function ChargedAfterEnd({ lines }: { readonly lines: LeaseBilling['chargedAfter
             <Th className="text-right">Can be credited</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border">
           {lines.map((line) => (
             <tr key={line.lineId} data-testid="charged-after-end">
               <Td>
@@ -326,7 +326,7 @@ function ChargedAfterEnd({ lines }: { readonly lines: LeaseBilling['chargedAfter
               </Td>
               <Td>
                 {line.label}
-                <p className="text-xs whitespace-nowrap text-slate-600">
+                <p className="text-xs whitespace-nowrap text-muted-foreground">
                   {periodLabel(line.periodStart, line.periodEnd)}
                 </p>
               </Td>
@@ -375,7 +375,7 @@ export function LeaseInvoices({ leaseId }: { readonly leaseId: string }) {
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.slice(0, ROWS).map((row) => (
                   <tr key={row.id} data-testid="lease-invoice">
                     <Td>
@@ -389,7 +389,7 @@ export function LeaseInvoices({ leaseId }: { readonly leaseId: string }) {
                     <Td>
                       {INVOICE_KIND_LABELS[row.kind]}
                       {periodLabel(row.periodFrom, row.periodTo) ? (
-                        <p className="text-xs whitespace-nowrap text-slate-600">
+                        <p className="text-xs whitespace-nowrap text-muted-foreground">
                           {periodLabel(row.periodFrom, row.periodTo)}
                         </p>
                       ) : null}
@@ -475,7 +475,7 @@ export function LeasePayments({ leaseId }: { readonly leaseId: string }) {
                   <Th>Paid ahead</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.slice(0, ROWS).map((row) => {
                   const tax = taxOf.get(row.id);
                   const ahead = aheadOf.get(row.id);

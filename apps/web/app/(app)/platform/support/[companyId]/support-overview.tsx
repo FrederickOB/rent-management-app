@@ -75,7 +75,7 @@ export function SupportOverview({ companyId }: { readonly companyId: string }) {
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
             {counts.map(([label, value]) => (
               <div key={label}>
-                <dt className="text-slate-600">{label}</dt>
+                <dt className="text-muted-foreground">{label}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{value}</dd>
               </div>
             ))}
@@ -96,7 +96,7 @@ export function SupportOverview({ companyId }: { readonly companyId: string }) {
                   <Th className="text-right">Amount</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {view.recentPayments.map((payment) => (
                   <tr key={payment.id}>
                     <Td>{formatBusinessDate(payment.receivedOn)}</Td>
@@ -115,11 +115,11 @@ export function SupportOverview({ companyId }: { readonly companyId: string }) {
           {view.recentAudit.length === 0 ? (
             <Empty>Nothing recorded yet.</Empty>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {view.recentAudit.map((event, index) => (
                 <li key={`${event.at}-${index}`} className="py-2">
-                  <span className="font-medium text-slate-900">{event.action}</span>
-                  <span className="text-slate-700">
+                  <span className="font-medium text-foreground">{event.action}</span>
+                  <span className="text-muted-foreground">
                     {' '}
                     by {event.actorName ?? 'the system'}, {time(event.at)}
                   </span>

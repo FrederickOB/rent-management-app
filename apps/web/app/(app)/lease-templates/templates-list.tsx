@@ -39,7 +39,7 @@ export function TemplatesList({
           }
         />
         <CardBody>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {live.map((t) => (
               <li
                 key={t.id}
@@ -53,7 +53,7 @@ export function TemplatesList({
                   >
                     {t.name}
                   </Link>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     {TEMPLATE_KIND_LABELS[t.kind]} · version {t.latest.version}
                     {t.starterKind ? ' · starter' : ''}
                   </p>

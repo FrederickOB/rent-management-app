@@ -68,7 +68,7 @@ export function LeaseTermsFields({
       </div>
       {draft.startDate ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-slate-600">Set the end for a term of</span>
+          <span className="text-muted-foreground">Set the end for a term of</span>
           {TERM_LENGTHS.map((length) => (
             <Button
               key={length.months}
@@ -156,12 +156,12 @@ export function LeaseTermsFields({
       </div>
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-slate-800">Rent changes (optional)</legend>
-        <p className="text-sm text-slate-600">
+        <legend className="text-sm font-medium text-foreground">Rent changes (optional)</legend>
+        <p className="text-sm text-muted-foreground">
           Each change starts on the first day of a rent period, after the start of the lease.
         </p>
         {errors.steps ? (
-          <p id={stepsErrorId} className="text-sm font-medium text-red-700">
+          <p id={stepsErrorId} className="text-sm font-medium text-destructive">
             {errors.steps}
           </p>
         ) : null}
@@ -229,7 +229,7 @@ export function LeaseTermsFields({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-slate-800">Break clause</legend>
+        <legend className="text-sm font-medium text-foreground">Break clause</legend>
         <CheckboxField
           label="The lease has a break clause"
           checked={draft.breakClause !== null}
@@ -243,7 +243,7 @@ export function LeaseTermsFields({
           }
         />
         {errors.breakClause ? (
-          <p id={breakErrorId} className="text-sm font-medium text-red-700">
+          <p id={breakErrorId} className="text-sm font-medium text-destructive">
             {errors.breakClause}
           </p>
         ) : null}

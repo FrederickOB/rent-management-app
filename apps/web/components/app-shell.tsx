@@ -155,7 +155,7 @@ export function AppShell({ me, company, children }: AppShellProps) {
                 <img
                   src={company.branding.logoUrl}
                   alt=""
-                  className="size-10 shrink-0 rounded-control bg-white object-contain p-1"
+                  className="size-10 shrink-0 rounded-control bg-card object-contain p-1"
                 />
               ) : (
                 <span

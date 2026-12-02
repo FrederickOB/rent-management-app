@@ -72,7 +72,7 @@ export function SignInForm() {
             Sign in
           </Button>
         </form>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           <Link href="/sign-in/phone" className="font-medium underline underline-offset-2">
             Caretaker? Sign in with your phone
           </Link>

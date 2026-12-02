@@ -85,9 +85,9 @@ export function ServiceCard({
           />
         ) : null}
         {notice.serviceRecords.length === 0 ? (
-          <p className="text-sm text-slate-600">No physical service is recorded yet.</p>
+          <p className="text-sm text-muted-foreground">No physical service is recorded yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm" aria-label="Service records">
+          <ul className="divide-y divide-border text-sm" aria-label="Service records">
             {notice.serviceRecords.map((record) => (
               <li key={record.id} className="space-y-1 py-3" data-testid="service-record">
                 <p className="flex flex-wrap items-center gap-2">
@@ -98,14 +98,14 @@ export function ServiceCard({
                   {record.correctedByRecordId ? <Badge tone="dark">Corrected</Badge> : null}
                   {record.correctsRecordId ? <Badge tone="blue">A correction</Badge> : null}
                 </p>
-                <p className="text-slate-700">
+                <p className="text-muted-foreground">
                   {recipientName(record.recipientId)} · served by {record.servedByName}
                   {record.witnessName ? ` · witnessed by ${record.witnessName}` : ''}
                 </p>
                 {record.notes ? (
-                  <p className="whitespace-pre-wrap text-slate-700">{record.notes}</p>
+                  <p className="whitespace-pre-wrap text-muted-foreground">{record.notes}</p>
                 ) : null}
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-muted-foreground">
                   Recorded {record.recordedByName ? `by ${record.recordedByName}, ` : ''}
                   {formatTime(record.recordedAt, timeZone)}
                 </p>
@@ -245,7 +245,7 @@ function ServiceForm({
       onSubmit={submit}
       noValidate
       aria-label="Record service"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField

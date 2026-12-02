@@ -99,25 +99,25 @@ export function IdentityCard({
         {error ? <Alert tone="error">{error}</Alert> : null}
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-slate-600">
+            <dt className="text-muted-foreground">
               {company ? 'TIN' : type ? `${ID_TYPE_LABELS[type]} number` : 'ID number'}
             </dt>
             <dd className="font-mono" data-testid="id-masked">
-              {masked ?? <span className="font-sans text-slate-500">Not recorded</span>}
+              {masked ?? <span className="font-sans text-muted-foreground">Not recorded</span>}
             </dd>
           </div>
           {!company ? (
             <div>
-              <dt className="text-slate-600">Check</dt>
+              <dt className="text-muted-foreground">Check</dt>
               <dd className="space-y-1">
                 <IdStatusBadge status={status} />
                 {tenant.identity.verifiedAt ? (
-                  <p className="text-slate-700">
+                  <p className="text-muted-foreground">
                     Verified {formatTime(tenant.identity.verifiedAt, timeZone)}
                   </p>
                 ) : null}
                 {type === 'passport' ? (
-                  <p className="text-slate-600">A passport is recorded, not verified.</p>
+                  <p className="text-muted-foreground">A passport is recorded, not verified.</p>
                 ) : null}
               </dd>
             </div>
@@ -127,7 +127,7 @@ export function IdentityCard({
         {shown ? (
           <div
             data-testid="revealed-number"
-            className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+            className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm text-warning-soft-foreground"
           >
             <p>
               {shown.label}: <strong className="font-mono text-base">{shown.value}</strong>
@@ -177,12 +177,12 @@ export function IdentityCard({
 
         {!company && tenant.idChecks.length ? (
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-900">Checks</h3>
-            <ul className="divide-y divide-slate-100 text-sm" aria-label="Identity checks">
+            <h3 className="text-sm font-semibold text-foreground">Checks</h3>
+            <ul className="divide-y divide-border text-sm" aria-label="Identity checks">
               {tenant.idChecks.map((c) => (
                 <li key={c.id} className="space-y-1 py-2">
                   <p className="font-medium">{CHECK_LABELS[c.status]}</p>
-                  <p className="text-slate-700">
+                  <p className="text-muted-foreground">
                     Started {formatTime(c.createdAt, timeZone)}
                     {c.lastPolledAt
                       ? ` · last asked ${formatTime(c.lastPolledAt, timeZone)} (${c.polls} ${c.polls === 1 ? 'time' : 'times'})`

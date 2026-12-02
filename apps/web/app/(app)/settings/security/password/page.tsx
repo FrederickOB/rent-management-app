@@ -31,7 +31,7 @@ export default async function ChangePasswordPage() {
       ) : (
         <Card>
           <CardBody>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               You sign in with a code sent to your phone, so there is no password to change.
             </p>
           </CardBody>

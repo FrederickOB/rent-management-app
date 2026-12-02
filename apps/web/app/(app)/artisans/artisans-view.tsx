@@ -115,7 +115,7 @@ export function ArtisansView() {
             <Empty>{archived ? 'No artisan is archived.' : 'No artisan has been added yet.'}</Empty>
           ) : null}
           {state.status === 'ready' && state.data.length > 0 ? (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-border">
               {state.data.map((artisan) => (
                 <ArtisanRow
                   key={artisan.id}
@@ -181,7 +181,7 @@ function ArtisanRow({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-semibold text-slate-900">{artisan.name}</span>
+            <span className="text-base font-semibold text-foreground">{artisan.name}</span>
             {!live ? <Badge tone="dark">Archived</Badge> : null}
             {artisan.openJobs > 0 ? (
               <Badge tone="blue">
@@ -189,10 +189,10 @@ function ArtisanRow({
               </Badge>
             ) : null}
           </p>
-          <p className="text-slate-700">
+          <p className="text-muted-foreground">
             <span className="font-mono">{artisan.phoneMasked}</span> · {tradesText(artisan.trades)}
           </p>
-          <p className="text-slate-600">
+          <p className="text-muted-foreground">
             Agreed to be contacted on: {consentText(artisan.consent)} · added{' '}
             {formatDate(artisan.createdAt, timeZone)}
           </p>
@@ -209,7 +209,7 @@ function ArtisanRow({
         ) : null}
       </div>
       {editing ? (
-        <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+        <div className="rounded-md border border-border bg-muted p-4">
           <ArtisanForm
             artisan={artisan}
             onDone={(next) => onDone(`Saved the changes for ${next.name}.`)}
@@ -221,7 +221,7 @@ function ArtisanRow({
         <div
           role="group"
           aria-label={`Confirm archiving ${artisan.name}`}
-          className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4"
+          className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4"
         >
           <p>
             Archive {artisan.name}? No new work can be sent to them. Their history stays, and open
@@ -311,9 +311,11 @@ function ArtisanForm({
         />
         {artisan ? (
           <div className="space-y-1 text-sm">
-            <p className="font-medium text-slate-800">Phone</p>
+            <p className="font-medium text-foreground">Phone</p>
             <p className="font-mono">{artisan.phoneMasked}</p>
-            <p className="text-slate-600">To change the number, archive them and add them again.</p>
+            <p className="text-muted-foreground">
+              To change the number, archive them and add them again.
+            </p>
           </div>
         ) : (
           <TextField
@@ -329,7 +331,7 @@ function ArtisanForm({
         )}
       </div>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-800">Trades</legend>
+        <legend className="text-sm font-medium text-foreground">Trades</legend>
         <div className="grid gap-1 sm:grid-cols-3">
           {MAINTENANCE_CATEGORIES.map((c) => (
             <CheckboxField
@@ -340,13 +342,15 @@ function ArtisanForm({
             />
           ))}
         </div>
-        {errors.trades ? <p className="text-sm font-medium text-red-700">{errors.trades}</p> : null}
+        {errors.trades ? (
+          <p className="text-sm font-medium text-destructive">{errors.trades}</p>
+        ) : null}
       </fieldset>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-800">
+        <legend className="text-sm font-medium text-foreground">
           Channels they agreed to be contacted on
         </legend>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Job sheets and reminders go only on these. Each change is kept as a consent record.
         </p>
         <CheckboxField
@@ -360,7 +364,7 @@ function ArtisanForm({
           onChange={(event) => setDraft((d) => ({ ...d, sms: event.target.checked }))}
         />
         {errors.consent ? (
-          <p className="text-sm font-medium text-red-700">{errors.consent}</p>
+          <p className="text-sm font-medium text-destructive">{errors.consent}</p>
         ) : null}
       </fieldset>
       <div className="flex flex-wrap gap-2">

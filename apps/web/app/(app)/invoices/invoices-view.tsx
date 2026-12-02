@@ -194,7 +194,7 @@ export function InvoicesView({
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr key={row.id} data-testid="invoice-row">
                     <Td>
@@ -207,7 +207,7 @@ export function InvoicesView({
                     </Td>
                     <Td>
                       {row.tenantName}
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-muted-foreground">
                         <span className="font-mono">{row.unitCode}</span> · {row.propertyName}
                       </p>
                     </Td>
@@ -216,7 +216,7 @@ export function InvoicesView({
                       {INVOICE_KIND_LABELS[row.kind]}
                       {row.hasVat ? ' with VAT' : ''}
                       {periodLabel(row.periodFrom, row.periodTo) ? (
-                        <p className="text-xs whitespace-nowrap text-slate-600">
+                        <p className="text-xs whitespace-nowrap text-muted-foreground">
                           {periodLabel(row.periodFrom, row.periodTo)}
                         </p>
                       ) : null}
@@ -227,7 +227,9 @@ export function InvoicesView({
                     <Td>
                       <InvoiceStatusBadge status={row.status} overdue={row.overdue} />
                       {row.unverifiedRules ? (
-                        <p className="mt-1 text-xs text-amber-900">Unverified VAT rates</p>
+                        <p className="mt-1 text-xs text-warning-soft-foreground">
+                          Unverified VAT rates
+                        </p>
                       ) : null}
                     </Td>
                   </tr>
@@ -235,7 +237,7 @@ export function InvoicesView({
               </tbody>
             </Table>
             {rows.length >= LIMIT ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Showing the first {LIMIT}. Narrow the filters to find others.
               </p>
             ) : null}

@@ -60,7 +60,7 @@ export function UnitPicker({
   const options = value && !rows.some((r) => r.id === value.id) ? [value, ...rows] : rows;
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-slate-800">Unit</legend>
+      <legend className="text-sm font-medium text-foreground">Unit</legend>
       <TextField
         label="Find a unit"
         hint="Type part of a unit code or a property name, such as ACC-LEG or Osu."
@@ -127,7 +127,7 @@ export function TenantPicker({
   const options = value && !rows.some((r) => r.id === value.id) ? [value, ...rows] : rows;
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-slate-800">Tenant</legend>
+      <legend className="text-sm font-medium text-foreground">Tenant</legend>
       <TextField
         label="Find a tenant"
         hint="Type part of a name, a phone number or a unit code."

@@ -57,9 +57,9 @@ export function UnitBatches({
         return (
           <fieldset
             key={batch.key}
-            className="space-y-3 rounded-md border border-slate-200 bg-white p-3"
+            className="space-y-3 rounded-md border border-border bg-card p-3"
           >
-            <legend className="px-1 text-sm font-medium text-slate-800">Group {index + 1}</legend>
+            <legend className="px-1 text-sm font-medium text-foreground">Group {index + 1}</legend>
             <div className="grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_8rem]">
               <TextField
                 label="How many"
@@ -100,7 +100,7 @@ export function UnitBatches({
               ) : null}
             </div>
             <details className="text-sm">
-              <summary className="cursor-pointer py-1 font-medium text-slate-700">
+              <summary className="cursor-pointer py-1 font-medium text-muted-foreground">
                 Amenities (optional)
                 {batch.amenities.length ? `: ${batch.amenities.length} chosen` : ''}
               </summary>
@@ -144,9 +144,9 @@ export function UnitBatches({
             {batches.length ? 'Add another group' : 'Add units'}
           </Button>
         ) : (
-          <p className="text-sm text-slate-600">At most {MAX_BATCHES} groups at a time.</p>
+          <p className="text-sm text-muted-foreground">At most {MAX_BATCHES} groups at a time.</p>
         )}
-        <p className="text-sm text-slate-700" aria-live="polite" data-testid="unit-total">
+        <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="unit-total">
           {total === 1 ? '1 unit' : `${total} units`}
         </p>
       </div>

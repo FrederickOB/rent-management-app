@@ -128,7 +128,7 @@ export function NoticeTracker({
           {notice.unitCode ? <span className="font-mono text-xs">{notice.unitCode}</span> : null}
         </div>
         {notice.corrects ? (
-          <p className="text-sm text-slate-700" data-testid="notice-corrects">
+          <p className="text-sm text-muted-foreground" data-testid="notice-corrects">
             This notice corrects{' '}
             <Link href={`/notices/${notice.corrects.id}`} className="underline underline-offset-2">
               {notice.corrects.number ?? 'an earlier notice'}
@@ -223,7 +223,7 @@ export function NoticeTracker({
               <ClosedTime at={notice.closedAt} />
             </p>
             {notice.closeNote ? (
-              <p className="text-sm whitespace-pre-wrap text-slate-800">{notice.closeNote}</p>
+              <p className="text-sm whitespace-pre-wrap text-foreground">{notice.closeNote}</p>
             ) : null}
           </CardBody>
         </Card>
@@ -306,7 +306,7 @@ function FactsCard({ notice }: { readonly notice: NoticeDetail }) {
         </dl>
         {notice.ruleVersions.length ? (
           <div className="space-y-1 text-sm">
-            <p className="font-medium text-slate-900">Rules used</p>
+            <p className="font-medium text-foreground">Rules used</p>
             <ul className="space-y-1">
               {notice.ruleVersions.map((rule) => (
                 <li key={rule.ruleId} className="flex flex-wrap items-center gap-2">
@@ -341,7 +341,7 @@ function renderField(field: string, shown: string | readonly string[], raw: unkn
 function Fact({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words whitespace-pre-wrap">{children}</dd>
     </div>
   );
@@ -377,7 +377,7 @@ function DocumentsCard({ notice }: { readonly notice: NoticeDetail }) {
               <Button size="sm" variant="secondary" onClick={() => void open('notice')}>
                 Open the notice (PDF)
               </Button>
-              <p className="font-mono text-xs break-all text-slate-600">
+              <p className="font-mono text-xs break-all text-muted-foreground">
                 SHA-256 {notice.document.sha256}
               </p>
             </li>
@@ -387,7 +387,7 @@ function DocumentsCard({ notice }: { readonly notice: NoticeDetail }) {
               <Button size="sm" variant="secondary" onClick={() => void open('signed')}>
                 Open the signed acknowledgement (PDF)
               </Button>
-              <p className="font-mono text-xs break-all text-slate-600">
+              <p className="font-mono text-xs break-all text-muted-foreground">
                 SHA-256 {notice.document.signedSha256}
               </p>
             </li>
@@ -397,7 +397,7 @@ function DocumentsCard({ notice }: { readonly notice: NoticeDetail }) {
               <Button size="sm" variant="secondary" onClick={() => void open('service_pack')}>
                 Open the physical service pack
               </Button>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-muted-foreground">
                 A cover sheet, the frozen notice and a service affidavit to complete. The
                 affidavit’s wording is still to come from your lawyer.
               </p>
@@ -423,7 +423,7 @@ function TasksCard({ notice }: { readonly notice: NoticeDetail }) {
         }
       />
       <CardBody>
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-border text-sm">
           {notice.tasks.map((task) => (
             <li key={task.id} className="space-y-1 py-2" data-testid="notice-task">
               <p className="flex flex-wrap items-center gap-2">
@@ -436,7 +436,7 @@ function TasksCard({ notice }: { readonly notice: NoticeDetail }) {
                   {task.status === 'open' ? 'Open' : task.status === 'done' ? 'Done' : 'Cancelled'}
                 </Badge>
               </p>
-              <p className="text-slate-600">
+              <p className="text-muted-foreground">
                 {task.kindLabel} · {task.assignee?.name ?? 'Nobody assigned'} · due{' '}
                 {formatTime(task.dueAt, timeZone)}
               </p>

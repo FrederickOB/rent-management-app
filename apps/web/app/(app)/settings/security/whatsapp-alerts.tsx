@@ -60,7 +60,7 @@ export function WhatsappAlertsCard() {
                 : 'You have not agreed: alerts come to you by SMS only.'}
             </p>
             {!state.data.phoneMasked ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 There is no phone number on your profile, so alerts cannot reach you by phone yet.
                 Ask your administrator to add it.
               </p>

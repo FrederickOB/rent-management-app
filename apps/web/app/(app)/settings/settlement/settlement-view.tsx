@@ -138,7 +138,7 @@ export function SettlementView({
             </Empty>
           ) : null}
           {state.status === 'ready' && state.data.accounts.length ? (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-border">
               {sortAccounts(state.data.accounts).map((account) => (
                 <AccountItem
                   key={account.id}
@@ -200,7 +200,7 @@ function AccountItem({
               {account.numberMasked}
             </span>
           </p>
-          <p className="text-slate-700">
+          <p className="text-muted-foreground">
             {holderLabel(account, companyKind)}
             {account.branch ? ` · ${account.branch} branch` : ''}
           </p>
@@ -209,7 +209,7 @@ function AccountItem({
           </p>
           {/* The provider's name check (ADR-008), shown to whoever approves. */}
           {check.kind === 'matches' ? (
-            <p className="text-slate-700" data-testid="settlement-name-check">
+            <p className="text-muted-foreground" data-testid="settlement-name-check">
               {check.text}
             </p>
           ) : open ? (
@@ -217,7 +217,7 @@ function AccountItem({
               <span data-testid="settlement-name-check">{check.text}</span>
             </Alert>
           ) : null}
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted-foreground">
             Asked for {formatTime(account.createdAt, timeZone)}
           </p>
         </div>
@@ -231,12 +231,12 @@ function AccountItem({
         </div>
       </div>
       {note ? (
-        <p className="text-sm text-slate-700" data-testid="settlement-note">
+        <p className="text-sm text-muted-foreground" data-testid="settlement-note">
           {note}
         </p>
       ) : null}
       {request ? (
-        <p className="text-sm text-slate-800" data-testid="settlement-open-request">
+        <p className="text-sm text-foreground" data-testid="settlement-open-request">
           {request.text}{' '}
           {can.seeApprovals ? (
             <Link href="/approvals" className="font-medium underline underline-offset-2">
@@ -248,7 +248,7 @@ function AccountItem({
       {shown ? (
         <div
           data-testid="settlement-revealed"
-          className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+          className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm text-warning-soft-foreground"
         >
           <p>
             Account number: <strong className="font-mono text-base">{shown}</strong>

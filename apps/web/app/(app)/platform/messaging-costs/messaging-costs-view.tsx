@@ -55,7 +55,7 @@ export function MessagingCostsView() {
       {state.status === 'ready' && state.data.length > 0 && totals ? (
         <Card>
           <CardBody className="space-y-3">
-            <p className="text-sm text-slate-800" data-testid="messaging-cost-totals">
+            <p className="text-sm text-foreground" data-testid="messaging-cost-totals">
               {monthLabel(month)}: SMS {formatMinor(totals.sms)}; WhatsApp{' '}
               {formatMinor(totals.whatsapp)} ({ESTIMATED.toLowerCase()}).
             </p>

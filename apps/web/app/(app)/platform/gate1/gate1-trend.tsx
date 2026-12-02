@@ -19,9 +19,10 @@ import { TARGET_TONES } from '../../dashboard-view';
 
 /** The two Gate 1 targets of a month, as badges; "No figures" when the month has none. */
 function TargetBadges({ gate1 }: { readonly gate1: Gate1 | null }) {
-  if (!gate1) return <span className="text-slate-600">No figures</span>;
+  if (!gate1) return <span className="text-muted-foreground">No figures</span>;
   const targets = gate1Targets(gate1);
-  if (targets.length === 0) return <span className="text-slate-600">Before targets were kept</span>;
+  if (targets.length === 0)
+    return <span className="text-muted-foreground">Before targets were kept</span>;
   return (
     <span className="flex flex-wrap gap-1">
       {targets.map((t) => (
@@ -128,7 +129,7 @@ export function Gate1Trend({ months }: { readonly months: readonly string[] }) {
                   <Th>Targets</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {state.data.months.map((m) => (
                   <tr key={m.month} data-testid="gate1-trend-month">
                     <Th scope="row" className="font-medium">
@@ -175,7 +176,7 @@ export function Gate1Trend({ months }: { readonly months: readonly string[] }) {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {companies.map((company) => (
                       <tr key={company.id} data-testid="gate1-trend-company">
                         <Th scope="row" className="font-medium">

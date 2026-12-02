@@ -198,7 +198,7 @@ export function SettingsForm({
             />
             {/* BC-09: the ladder as tenants will get it. */}
             {ladder ? (
-              <p className="-mt-2 text-sm text-slate-700" data-testid="reminder-ladder">
+              <p className="-mt-2 text-sm text-muted-foreground" data-testid="reminder-ladder">
                 Each invoice’s reminders go {ladder}, at 08:00 in the company’s time zone. The first
                 one carries the invoice, every one carries the pay link, each goes once and only on
                 channels the tenant agreed to, and they stop as soon as the invoice is paid.
@@ -253,8 +253,8 @@ export function SettingsForm({
                 onChange={(event) => set('approvalCoolingOffHours', event.target.value)}
               />
             </div>
-            <fieldset className="space-y-4 border-t border-slate-200 pt-4">
-              <legend className="pt-4 text-sm font-semibold text-slate-900">Payments</legend>
+            <fieldset className="space-y-4 border-t border-border pt-4">
+              <legend className="pt-4 text-sm font-semibold text-foreground">Payments</legend>
               <TextAreaField
                 label="Your own payment instructions (optional)"
                 hint="Shown to tenants on the pay page when paying online is not available, for example while the payment provider is down. Say how else to pay, such as your bank details or MoMo number and the reference to quote."
@@ -269,8 +269,8 @@ export function SettingsForm({
                 className="[&_textarea]:font-sans"
               />
             </fieldset>
-            <fieldset className="space-y-4 border-t border-slate-200 pt-4">
-              <legend className="pt-4 text-sm font-semibold text-slate-900">Leases</legend>
+            <fieldset className="space-y-4 border-t border-border pt-4">
+              <legend className="pt-4 text-sm font-semibold text-foreground">Leases</legend>
               <CheckboxField
                 label="A witness signs every lease"
                 hint={`New drafts start with this; each draft can change it. Default: ${onOff(TENANCY_DEFAULTS.witnessRequired)}.`}

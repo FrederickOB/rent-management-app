@@ -98,7 +98,7 @@ export function ReceiptsView() {
                   <Th>PDF</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr key={row.id} data-testid="receipt-row">
                     <Td>
@@ -108,13 +108,15 @@ export function ReceiptsView() {
                       >
                         {row.number}
                       </Link>
-                      <p className="text-xs text-slate-600">{RECEIPT_KIND_LABELS[row.kind]}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {RECEIPT_KIND_LABELS[row.kind]}
+                      </p>
                     </Td>
                     <Td className="whitespace-nowrap">{formatTime(row.issuedAt, timeZone)}</Td>
                     <Td>
                       {row.tenantName ?? '—'}
                       {row.unitCode ? (
-                        <p className="font-mono text-xs text-slate-600">{row.unitCode}</p>
+                        <p className="font-mono text-xs text-muted-foreground">{row.unitCode}</p>
                       ) : null}
                     </Td>
                     <Td className="text-right tabular-nums">{formatMinor(row.amountMinor)}</Td>
@@ -132,7 +134,7 @@ export function ReceiptsView() {
               </tbody>
             </Table>
             {rows.length >= LIMIT ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Showing the first {LIMIT}. Narrow the dates to find others.
               </p>
             ) : null}

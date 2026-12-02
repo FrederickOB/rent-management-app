@@ -172,7 +172,7 @@ export function ReportRepairForm({
             disabled={pending}
           />
           {status ? (
-            <p role="status" className="text-sm text-slate-700">
+            <p role="status" className="text-sm text-muted-foreground">
               {status}
             </p>
           ) : null}

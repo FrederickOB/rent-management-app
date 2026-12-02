@@ -156,7 +156,7 @@ export function UsersManager({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => {
                 const self = row.personId === selfPersonId;
                 const open = row.status !== 'revoked';
@@ -164,30 +164,35 @@ export function UsersManager({
                   <Fragment key={row.membershipId}>
                     <tr
                       data-testid="membership-row"
-                      className={open ? undefined : 'text-slate-500'}
+                      className={open ? undefined : 'text-muted-foreground'}
                     >
                       <Td>
                         <p className="font-medium">
                           {row.name}
-                          {self ? <span className="font-normal text-slate-600"> (you)</span> : null}
+                          {self ? (
+                            <span className="font-normal text-muted-foreground"> (you)</span>
+                          ) : null}
                         </p>
-                        <p className="text-slate-600">
+                        <p className="text-muted-foreground">
                           {row.email ?? row.phoneMasked ?? 'No contact details'}
                         </p>
                       </Td>
                       <Td>
                         <p>{roleLabel(row.role)}</p>
                         {row.nominatedApprover ? (
-                          <p className="text-slate-600">Nominated approver</p>
+                          <p className="text-muted-foreground">Nominated approver</p>
                         ) : null}
                         {row.whatsappConsent ? (
-                          <p className="text-slate-600">Emergency alerts on WhatsApp</p>
+                          <p className="text-muted-foreground">Emergency alerts on WhatsApp</p>
                         ) : null}
                       </Td>
                       <Td>
                         {STATUS_LABELS[row.status]}
                         {row.status === 'invited' && row.approvalRequestId ? (
-                          <p className="text-slate-600" data-testid="membership-awaiting-approval">
+                          <p
+                            className="text-muted-foreground"
+                            data-testid="membership-awaiting-approval"
+                          >
                             {AWAITING_APPROVAL_TEXT}.{' '}
                             <Link
                               href="/approvals"
@@ -256,9 +261,9 @@ export function UsersManager({
                           <div
                             role="group"
                             aria-label={`Confirm removing ${row.name}`}
-                            className="flex flex-wrap items-center gap-3 rounded-md border border-red-200 bg-red-50 p-4"
+                            className="flex flex-wrap items-center gap-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
                           >
-                            <p className="text-sm text-red-900">
+                            <p className="text-sm text-destructive-soft-foreground">
                               Remove {row.name} from this company? They lose access at once. Their
                               history stays in the audit log.
                             </p>

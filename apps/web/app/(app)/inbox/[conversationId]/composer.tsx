@@ -160,7 +160,7 @@ export function Composer({
             }}
           />
           {option.channel === 'whatsapp' && option.mode === 'free_text' && windowText ? (
-            <p className="text-sm text-slate-600">{windowText}</p>
+            <p className="text-sm text-muted-foreground">{windowText}</p>
           ) : null}
 
           {option.mode === 'free_text' ? (

@@ -77,7 +77,7 @@ export function BroadcastDetailView({
       {breadcrumb}
       <div className="space-y-2">
         <PageHeader title={broadcast.topic} description={`To ${broadcast.audienceLabel}`} />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span data-testid="broadcast-status">
             <Badge tone={broadcast.status === 'sending' ? 'blue' : 'green'}>
               {BROADCAST_STATUS_LABELS[broadcast.status]}
@@ -109,7 +109,9 @@ export function BroadcastDetailView({
       <Card>
         <CardHeader title="Message" />
         <CardBody>
-          <p className="break-words whitespace-pre-wrap text-sm text-slate-900">{broadcast.body}</p>
+          <p className="break-words whitespace-pre-wrap text-sm text-foreground">
+            {broadcast.body}
+          </p>
         </CardBody>
       </Card>
 
@@ -130,7 +132,7 @@ export function BroadcastDetailView({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {statRows(broadcast.stats).map((row) => (
                 <tr key={row.label} data-testid="stats-row">
                   <Td className={row.label === 'Total' ? 'font-semibold' : undefined}>
@@ -167,7 +169,7 @@ export function BroadcastDetailView({
                 <Th>Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {broadcast.recipients.map((recipient) => (
                 <tr key={recipient.tenantId} data-testid="recipient-row">
                   <Td>
@@ -183,7 +185,9 @@ export function BroadcastDetailView({
                   <Td>
                     <MessageStatusBadge status={recipient.status} />
                     {recipient.reason ? (
-                      <p className="text-xs text-slate-600">{statusReasonText(recipient.reason)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {statusReasonText(recipient.reason)}
+                      </p>
                     ) : null}
                   </Td>
                 </tr>

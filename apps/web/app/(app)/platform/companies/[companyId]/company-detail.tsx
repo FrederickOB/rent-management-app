@@ -114,7 +114,7 @@ export function CompanyDetail({
       {back}
       <div className="space-y-2">
         <PageHeader title={detail.company.name} />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>{companyKindLabel(detail.kind)}</span>
           <span aria-hidden="true">·</span>
           <span data-testid="platform-company-tier">{tierLabel(detail.tier)}</span>
@@ -208,8 +208,8 @@ function SubscriptionTab({
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {facts.map((fact) => (
               <div key={fact.label}>
-                <dt className="text-slate-600">{fact.label}</dt>
-                <dd className="text-slate-900">{fact.value}</dd>
+                <dt className="text-muted-foreground">{fact.label}</dt>
+                <dd className="text-foreground">{fact.value}</dd>
               </div>
             ))}
           </dl>
@@ -351,12 +351,12 @@ function SubscriptionTab({
           {detail.events.length === 0 ? (
             <Empty>Nothing yet.</Empty>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm" data-testid="platform-company-events">
+            <ul className="divide-y divide-border text-sm" data-testid="platform-company-events">
               {detail.events.map((event, index) => (
                 <li key={`${event.at}-${index}`} className="py-2">
-                  <p className="font-medium text-slate-900">{humanise(event.kind)}</p>
-                  <p className="text-slate-700">{event.detail}</p>
-                  <p className="text-xs text-slate-600">{time(event.at)}</p>
+                  <p className="font-medium text-foreground">{humanise(event.kind)}</p>
+                  <p className="text-muted-foreground">{event.detail}</p>
+                  <p className="text-xs text-muted-foreground">{time(event.at)}</p>
                 </li>
               ))}
             </ul>
@@ -441,7 +441,7 @@ function InvoicesTab({ detail }: { readonly detail: Detail }) {
                 <Th>PDF</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {detail.invoices.map((invoice) => (
                 <tr key={invoice.id} data-testid="platform-invoice-row">
                   <Td className="font-medium">
@@ -528,7 +528,7 @@ export function UsageTable({
           <Th className="text-right">WhatsApp cost ({ESTIMATED.toLowerCase()})</Th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-border">
         {rows.map((row) => (
           <tr key={`${row.company.id}-${row.month}`} data-testid="usage-row">
             <Td className="font-medium">{byMonth ? monthLabel(row.month) : row.company.name}</Td>
@@ -601,18 +601,18 @@ export function GrantList({ grants }: { readonly grants: readonly GrantRow[] }) 
         return (
           <li
             key={grant.id}
-            className="space-y-1 rounded-md border border-slate-200 p-3 text-sm"
+            className="space-y-1 rounded-md border border-border p-3 text-sm"
             data-testid="platform-support-grant"
           >
             <p className="flex flex-wrap items-center gap-2">
               <Badge tone={active ? 'amber' : 'neutral'}>{active ? 'Active' : 'Ended'}</Badge>
-              <span className="text-slate-900">{grant.reason}</span>
+              <span className="text-foreground">{grant.reason}</span>
             </p>
-            <p className="text-slate-700">
+            <p className="text-muted-foreground">
               Granted by {grant.grantedBy.name} {time(grant.from)}. {state.text}
             </p>
             {grant.sessions.length === 0 ? (
-              <p className="text-slate-600">Nothing opened under it.</p>
+              <p className="text-muted-foreground">Nothing opened under it.</p>
             ) : (
               <Table caption="Requests made under this access">
                 <thead>
@@ -622,7 +622,7 @@ export function GrantList({ grants }: { readonly grants: readonly GrantRow[] }) 
                     <Th>What</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {grant.sessions.map((session, index) => (
                     <tr key={`${session.at}-${index}`}>
                       <Td>{time(session.at)}</Td>

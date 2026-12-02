@@ -71,7 +71,7 @@ export function TenantLimited({ tenant }: { readonly tenant: LimitedTenant }) {
             <Item label="Phone" value={tenant.phone} />
             <Item label="Units" value={tenant.units.join(', ') || null} />
           </dl>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             You see a tenant&rsquo;s name, phone and units. Ask a manager for anything else.
           </p>
         </CardBody>
@@ -94,9 +94,9 @@ function Breadcrumb({ name }: { readonly name: string }) {
 function Item({ label, value }: { readonly label: string; readonly value: string | null }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words">
-        {value ?? <span className="text-slate-500">Not recorded</span>}
+        {value ?? <span className="text-muted-foreground">Not recorded</span>}
       </dd>
     </div>
   );
@@ -344,9 +344,9 @@ export function TenantProfile({
         <CardHeader title="Tenancies" description="Every lease with this tenant, newest first." />
         <CardBody>
           {tenant.leases.length === 0 ? (
-            <p className="text-sm text-slate-600">No lease yet.</p>
+            <p className="text-sm text-muted-foreground">No lease yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm" aria-label="Tenancies">
+            <ul className="divide-y divide-border text-sm" aria-label="Tenancies">
               {tenant.leases.map((lease) => (
                 <li
                   key={lease.id}

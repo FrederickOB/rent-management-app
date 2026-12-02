@@ -197,7 +197,7 @@ export function InboxView({ initial }: { readonly initial: InboxFilters }) {
                     'inline-flex min-h-11 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium',
                     current
                       ? 'bg-brand text-brand-contrast'
-                      : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100',
+                      : 'border border-input bg-card text-foreground hover:bg-accent',
                   )}
                 >
                   {INBOX_VIEW_LABELS[view]}
@@ -205,7 +205,7 @@ export function InboxView({ initial }: { readonly initial: InboxFilters }) {
                     <span
                       className={cn(
                         'rounded-full px-2 text-xs tabular-nums',
-                        current ? 'bg-white/20' : 'bg-slate-100',
+                        current ? 'bg-white/20' : 'bg-muted',
                       )}
                       data-testid="view-count"
                     >
@@ -254,7 +254,7 @@ export function InboxView({ initial }: { readonly initial: InboxFilters }) {
           {items === null && !problem ? <Loading what="conversations" /> : null}
           {items?.length === 0 ? <Empty>No conversation in this view.</Empty> : null}
           {items?.length ? (
-            <ul className="divide-y divide-slate-100" aria-label="Conversations">
+            <ul className="divide-y divide-border" aria-label="Conversations">
               {items.map((conversation) => (
                 <ConversationRow
                   key={conversation.id}
@@ -293,7 +293,7 @@ function ConversationRow({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/inbox/${conversation.id}`}
-          className="text-base font-semibold text-slate-900 underline underline-offset-2"
+          className="text-base font-semibold text-foreground underline underline-offset-2"
         >
           {title}
         </Link>
@@ -310,16 +310,16 @@ function ConversationRow({
         ))}
       </div>
       {conversation.units.length ? (
-        <p className="font-mono text-xs text-slate-600">
+        <p className="font-mono text-xs text-muted-foreground">
           {conversation.units.map((u) => u.unitCode).join(', ')}
         </p>
       ) : null}
       {conversation.lastMessagePreview ? (
-        <p className="break-words text-slate-700" data-testid="conversation-preview">
+        <p className="break-words text-muted-foreground" data-testid="conversation-preview">
           {conversation.lastMessagePreview}
         </p>
       ) : null}
-      <p className="text-slate-600">
+      <p className="text-muted-foreground">
         {conversation.lastMessageAt ? (
           <>
             <time dateTime={conversation.lastMessageAt}>
@@ -336,7 +336,13 @@ function ConversationRow({
         {conversation.assignee ? `Assigned to ${conversation.assignee.name}` : 'Unassigned'}
       </p>
       {due ? (
-        <p className={conversation.overdue ? 'font-medium text-red-800' : 'text-slate-600'}>
+        <p
+          className={
+            conversation.overdue
+              ? 'font-medium text-destructive-soft-foreground'
+              : 'text-muted-foreground'
+          }
+        >
           {due}
         </p>
       ) : null}

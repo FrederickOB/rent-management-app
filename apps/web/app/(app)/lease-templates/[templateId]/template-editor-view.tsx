@@ -143,7 +143,7 @@ export function TemplateEditor({
           description="A published version never changes. Record a review only when a lawyer has read that version."
         />
         <CardBody>
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {template.versions.map((v) => (
               <li
                 key={v.id}
@@ -197,13 +197,13 @@ export function TemplateEditor({
             ))}
           </ul>
           {review ? (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               Version {template.latest.version} was reviewed{' '}
               {formatTime(review.reviewedAt, timeZone)}: {review.note}
             </p>
           ) : null}
           {template.latest.changeNote ? (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               What changed in version {template.latest.version}: {template.latest.changeNote}
             </p>
           ) : null}
@@ -302,7 +302,9 @@ export function TemplateEditor({
               />
               {problem ? <Alert tone="error">{problem}</Alert> : null}
               {!changed ? (
-                <p className="text-sm text-slate-600">Change a clause to publish a new version.</p>
+                <p className="text-sm text-muted-foreground">
+                  Change a clause to publish a new version.
+                </p>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" pending={pending} disabled={!changed || problem !== null}>
@@ -330,7 +332,7 @@ export function TemplateEditor({
               {placeholders.map((p) => (
                 <div key={p.name} className="min-w-0">
                   <dt className="font-mono text-xs break-all">{placeholderToken(p.name)}</dt>
-                  <dd className="text-slate-700">{p.description}</dd>
+                  <dd className="text-muted-foreground">{p.description}</dd>
                 </div>
               ))}
             </dl>
@@ -362,9 +364,9 @@ function ClauseItem({
   const editable = canManage && clause.editable;
   const name = clause.title ?? clause.key;
   return (
-    <li data-testid="template-clause" className="space-y-2 rounded-md border border-slate-200 p-3">
+    <li data-testid="template-clause" className="space-y-2 rounded-md border border-border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{name}</h3>
         {clause.required ? <Badge>Required</Badge> : null}
         {!clause.editable ? <Badge tone="dark">Wording fixed</Badge> : null}
       </div>
@@ -392,7 +394,7 @@ function ClauseItem({
           />
         </>
       ) : (
-        <p className="text-sm whitespace-pre-wrap text-slate-800">{clause.body}</p>
+        <p className="text-sm whitespace-pre-wrap text-foreground">{clause.body}</p>
       )}
       {canManage ? (
         <div className="flex flex-wrap gap-2">

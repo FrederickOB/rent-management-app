@@ -128,13 +128,13 @@ export function TimelineCard({
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {startProblem ? <Alert tone="error">{startProblem}</Alert> : null}
         {events === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : events.length === 0 ? (
-          <p className="text-sm text-slate-600">Nothing recorded yet.</p>
+          <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>
         ) : (
-          <ol className="divide-y divide-slate-100" aria-label="Timeline">
+          <ol className="divide-y divide-border" aria-label="Timeline">
             {events.map((event, index) => {
               const key = `${event.at}-${event.action}-${event.recordId ?? index}`;
               const notice = noticeOfTimelineEvent(event, NOTICE_OUTCOME_LABELS);
@@ -167,7 +167,7 @@ function NoticeItem({
   const text = timelineNoticeText(notice);
   return (
     <li data-testid="timeline-notice" data-kind={notice.kind} className="space-y-1 py-3 text-sm">
-      <p className="font-medium text-slate-900">
+      <p className="font-medium text-foreground">
         {notice.noticeId ? (
           <Link href={`/notices/${notice.noticeId}`} className="underline underline-offset-2">
             {text}
@@ -176,7 +176,7 @@ function NoticeItem({
           text
         )}
       </p>
-      <p className="text-slate-700">
+      <p className="text-muted-foreground">
         <time dateTime={at}>{formatTime(at, timeZone)}</time>
       </p>
     </li>
@@ -193,12 +193,12 @@ function EventItem({
   const detail = timelineDetail(event.action, event.data);
   return (
     <li data-testid="timeline-event" className="space-y-1 py-3 text-sm">
-      <p className="font-medium text-slate-900">{timelineLabel(event.action)}</p>
-      <p className="text-slate-700">
+      <p className="font-medium text-foreground">{timelineLabel(event.action)}</p>
+      <p className="text-muted-foreground">
         <time dateTime={event.at}>{formatTime(event.at, timeZone)}</time> ·{' '}
         {event.actorName ?? 'The system'}
       </p>
-      {detail ? <p className="break-words text-slate-600">{detail}</p> : null}
+      {detail ? <p className="break-words text-muted-foreground">{detail}</p> : null}
     </li>
   );
 }
@@ -218,18 +218,18 @@ function MessageItem({
       data-direction={message.direction}
       className="space-y-1 py-3 text-sm"
     >
-      <p className="font-medium text-slate-900">{messageHeadline(message)}</p>
-      <p className="text-slate-700">
+      <p className="font-medium text-foreground">{messageHeadline(message)}</p>
+      <p className="text-muted-foreground">
         <time dateTime={at}>{formatTime(at, timeZone)}</time>
       </p>
-      {message.subject ? <p className="text-slate-800">Subject: {message.subject}</p> : null}
+      {message.subject ? <p className="text-foreground">Subject: {message.subject}</p> : null}
       {message.preview ? (
-        <p className="break-words whitespace-pre-wrap text-slate-800" data-testid="message-body">
+        <p className="break-words whitespace-pre-wrap text-foreground" data-testid="message-body">
           {messageExcerpt(message.preview)}
         </p>
       ) : null}
       {message.status ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <MessageStatusBadge status={message.status} />
         </p>
       ) : null}

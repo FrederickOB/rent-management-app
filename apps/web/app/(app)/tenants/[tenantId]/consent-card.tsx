@@ -76,7 +76,7 @@ export function ConsentRows({
                 <span className="min-w-28 font-medium">{name}</span>
                 {granted ? <Badge tone="green">Agreed</Badge> : <Badge>Not agreed</Badge>}
                 {!reachable ? (
-                  <span className="text-slate-600">{NO_ADDRESS_TEXT[channel]}</span>
+                  <span className="text-muted-foreground">{NO_ADDRESS_TEXT[channel]}</span>
                 ) : null}
                 {canManage && confirming?.channel !== channel ? (
                   granted ? (
@@ -101,7 +101,7 @@ export function ConsentRows({
                 ) : null}
               </div>
               {recordedAt && (source || reason) ? (
-                <p className="text-slate-600" data-testid="consent-source">
+                <p className="text-muted-foreground" data-testid="consent-source">
                   {consentHistoryText({ channel, granted, source, reason: reason ?? null })},{' '}
                   <time dateTime={recordedAt}>{formatTime(recordedAt, timeZone)}</time>
                 </p>
@@ -110,7 +110,7 @@ export function ConsentRows({
                 <div
                   role="group"
                   aria-label={`Confirm ${name} withdrawal`}
-                  className="space-y-2 rounded-md border border-red-200 bg-red-50 p-3 text-red-900"
+                  className="space-y-2 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-destructive-soft-foreground"
                 >
                   <p>
                     Record that {who} no longer agrees to messages {BY_CHANNEL[channel]}? The
@@ -136,11 +136,11 @@ export function ConsentRows({
                 <div
                   role="group"
                   aria-label={`Confirm ${name} consent`}
-                  className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+                  className="space-y-2 rounded-md border border-border bg-muted p-3"
                 >
                   <p>
                     &ldquo;{consentWording(channel)}&rdquo;{' '}
-                    <span className="text-slate-600">({CONSENT_VERSION})</span>
+                    <span className="text-muted-foreground">({CONSENT_VERSION})</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button

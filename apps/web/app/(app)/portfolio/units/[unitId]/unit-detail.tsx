@@ -206,9 +206,9 @@ export function UnitDetail({
         <CardHeader title="Meters" />
         <CardBody>
           {unit.meters.length === 0 ? (
-            <p className="text-sm text-slate-600">No meter serves this unit.</p>
+            <p className="text-sm text-muted-foreground">No meter serves this unit.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {unit.meters.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
                   <span>
@@ -245,9 +245,9 @@ function Item({
 }) {
   return (
     <div className={wide ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words">
-        {value ?? <span className="text-slate-500">Not recorded</span>}
+        {value ?? <span className="text-muted-foreground">Not recorded</span>}
       </dd>
     </div>
   );
@@ -362,7 +362,7 @@ function EditUnitForm({
             className="[&_textarea]:font-sans"
           />
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">Amenities</legend>
+            <legend className="text-sm font-medium text-foreground">Amenities</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {AMENITIES.map((amenity) => (
                 <CheckboxField
@@ -456,7 +456,7 @@ function AvailabilityCard({
       />
       <CardBody>
         <p className="text-sm">
-          <span className="text-slate-600">Now: </span>
+          <span className="text-muted-foreground">Now: </span>
           <strong data-testid="availability">{AVAILABILITY_LABELS[unit.availability]}</strong>
         </p>
         {open ? (
@@ -464,7 +464,7 @@ function AvailabilityCard({
             onSubmit={submit}
             noValidate
             aria-label="Change availability"
-            className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+            className="space-y-4 rounded-md border border-border bg-muted p-4"
           >
             {error ? <Alert tone="error">{error}</Alert> : null}
             <SelectField
@@ -587,7 +587,7 @@ function BandCard({
       <CardBody>
         <p className="text-sm">
           <strong data-testid="billing-band">{BILLING_BAND_LABELS[unit.billingBand]}</strong>{' '}
-          <span className="text-slate-600">
+          <span className="text-muted-foreground">
             {unit.bandOverridden
               ? `(changed by hand; the default for a ${UNIT_TYPE_LABELS[unit.unitType].toLowerCase()} is ${BILLING_BAND_LABELS[fallback].toLowerCase()})`
               : '(the default for this type)'}
@@ -595,7 +595,7 @@ function BandCard({
         </p>
         {unit.bandOverridden && unit.bandOverrideReason ? (
           <p className="text-sm break-words">
-            <span className="text-slate-600">Reason: </span>
+            <span className="text-muted-foreground">Reason: </span>
             {unit.bandOverrideReason}
           </p>
         ) : null}
@@ -605,7 +605,7 @@ function BandCard({
             onSubmit={submit}
             noValidate
             aria-label="Change band"
-            className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+            className="space-y-4 rounded-md border border-border bg-muted p-4"
           >
             {error ? <Alert tone="error">{error}</Alert> : null}
             <SelectField
@@ -658,24 +658,24 @@ function History({ unit }: { readonly unit: UnitDetailView }) {
       />
       <CardBody>
         {unit.history.length === 0 ? (
-          <p className="text-sm text-slate-600">No changes yet.</p>
+          <p className="text-sm text-muted-foreground">No changes yet.</p>
         ) : (
-          <ol className="divide-y divide-slate-100" aria-label="Status history">
+          <ol className="divide-y divide-border" aria-label="Status history">
             {unit.history.map((event) => (
               <li key={event.id} data-testid="history-event" className="space-y-1 py-3 text-sm">
-                <p className="font-medium text-slate-900">
+                <p className="font-medium text-foreground">
                   {event.fromValue === null
                     ? `${event.kind === 'occupancy' ? 'Occupancy' : 'Availability'} set to ${statusValueLabel(event.toValue)}`
                     : `${statusValueLabel(event.fromValue)} → ${statusValueLabel(event.toValue)}`}
                 </p>
-                <p className="text-slate-700">
+                <p className="text-muted-foreground">
                   <time dateTime={event.occurredAt}>{formatTime(event.occurredAt, timeZone)}</time>
                   {' · '}
                   {event.actorName ?? 'The system'} · {statusSourceLabel(event.source)}
                 </p>
                 {event.reason ? (
-                  <p className="break-words text-slate-700">
-                    <span className="text-slate-600">Reason: </span>
+                  <p className="break-words text-muted-foreground">
+                    <span className="text-muted-foreground">Reason: </span>
                     {event.reason}
                   </p>
                 ) : null}

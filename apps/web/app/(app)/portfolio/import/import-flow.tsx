@@ -150,7 +150,7 @@ export function ImportFlow({
             {step.kind === 'error' ? <Alert tone="error">{step.message}</Alert> : null}
             {working ? <Alert tone="info">{step.label}</Alert> : null}
             <div className="space-y-1">
-              <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+              <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
                 Filled-in template
               </label>
               <input
@@ -159,7 +159,7 @@ export function ImportFlow({
                 type="file"
                 accept={acceptFor(REGISTER_IMPORT_UPLOAD)}
                 disabled={working || waiting}
-                className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium"
+                className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
               />
             </div>
             <Button type="submit" pending={working || waiting}>
@@ -201,10 +201,10 @@ function Report({
       />
       <CardBody>
         <p className="text-sm" aria-live="polite">
-          <span className="text-slate-600">Status: </span>
+          <span className="text-muted-foreground">Status: </span>
           <strong data-testid="import-status">{IMPORT_STATUS_LABELS[row.status]}</strong>
           {row.validatedAt && row.status !== 'validating' ? (
-            <span className="text-slate-600">
+            <span className="text-muted-foreground">
               {' '}
               · checked {formatTime(row.validatedAt, timeZone)}
             </span>
@@ -250,7 +250,7 @@ function Report({
                   <Th className="text-right">Unchanged</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {[
                   // M11 onboarding step 1: the Owners sheet, for agencies, when the file has one.
                   ...(report.counts.owners ? [['Owners', report.counts.owners] as const] : []),
@@ -268,18 +268,18 @@ function Report({
                 ))}
               </tbody>
             </Table>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               New blocks: <strong>{report.counts.blocks}</strong> · New meters:{' '}
               <strong>{report.counts.meters}</strong>
             </p>
 
             {report.issueCount > 0 ? (
               <section aria-labelledby="issues-heading" className="space-y-2">
-                <h3 id="issues-heading" className="text-sm font-semibold text-slate-900">
+                <h3 id="issues-heading" className="text-sm font-semibold text-foreground">
                   {report.issueCount === 1 ? '1 problem' : `${report.issueCount} problems`}
                 </h3>
                 {report.issues.length < report.issueCount ? (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     Showing the first {report.issues.length}. Fix these and check the file again to
                     see the rest.
                   </p>
@@ -293,7 +293,7 @@ function Report({
                       <Th>Problem</Th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {report.issues.map((issue, i) => (
                       <tr key={i} data-testid="import-issue">
                         <Td>{issue.sheet}</Td>
@@ -306,7 +306,7 @@ function Report({
                 </Table>
               </section>
             ) : row.status === 'validated' ? (
-              <p className="text-sm text-slate-700">No problems found.</p>
+              <p className="text-sm text-muted-foreground">No problems found.</p>
             ) : null}
           </>
         ) : null}

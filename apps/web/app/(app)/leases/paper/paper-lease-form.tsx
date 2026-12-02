@@ -236,7 +236,7 @@ export function PaperLeaseForm({
             }}
           />
           {tried && parties.length === 0 ? (
-            <p className="text-sm font-medium text-red-700">Say who signed the lease.</p>
+            <p className="text-sm font-medium text-destructive">Say who signed the lease.</p>
           ) : null}
           <LeasePaperField
             ref={scan}
@@ -262,7 +262,7 @@ export function PaperLeaseForm({
         </Alert>
       ) : null}
       {tried && !working && !problem ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" pending={working}>

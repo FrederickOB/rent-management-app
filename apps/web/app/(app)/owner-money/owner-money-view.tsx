@@ -202,7 +202,7 @@ function MoneyList({
           <Empty>Nothing recorded yet.</Empty>
         ) : null}
         {state.status === 'ready' && state.data.length > 0 ? (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {state.data.map((row: OwnerMoneyRow) => (
               <li
                 key={row.id}
@@ -225,12 +225,12 @@ function MoneyList({
                     </Badge>
                     <span className="font-medium">{row.owner.name}</span>
                   </span>
-                  <span className="block text-slate-700">
+                  <span className="block text-muted-foreground">
                     {formatBusinessDate(row.on)}
                     {row.method ? ` · ${REMITTANCE_METHOD_LABELS[row.method]}` : ''}
                     {row.reference ? ` · ${row.reference}` : ''}
                   </span>
-                  <span className="block text-xs text-slate-600">
+                  <span className="block text-xs text-muted-foreground">
                     Recorded {formatTime(row.recordedAt, timeZone)}
                     {row.recordedByName ? ` by ${row.recordedByName}` : ''}
                   </span>
@@ -239,7 +239,7 @@ function MoneyList({
                   <span
                     className={
                       row.reversed
-                        ? 'font-semibold tabular-nums text-slate-500 line-through'
+                        ? 'font-semibold tabular-nums text-muted-foreground line-through'
                         : 'font-semibold tabular-nums'
                     }
                     data-testid="owner-money-amount"
@@ -247,7 +247,7 @@ function MoneyList({
                     {formatMinor(row.amountMinor)}
                   </span>
                   {row.feesRetainedMinor > 0 ? (
-                    <span className="text-xs text-slate-600">
+                    <span className="text-xs text-muted-foreground">
                       and {formatMinor(row.feesRetainedMinor)} fees retained
                     </span>
                   ) : null}
@@ -273,7 +273,7 @@ function MoneyList({
                 {/* M9 review: a record is never edited; a mistake is reversed (P21a) and stays. */}
                 {row.reversed ? (
                   <p
-                    className="basis-full text-sm text-slate-700"
+                    className="basis-full text-sm text-muted-foreground"
                     data-testid="owner-money-reversed"
                   >
                     <Badge tone="dark">Reversed</Badge> on {formatBusinessDate(row.reversed.on)}
@@ -352,10 +352,10 @@ function ReverseForm({
       onSubmit={submit}
       noValidate
       aria-label={`Reverse ${OWNER_MONEY_KIND_LABELS[row.kind].toLowerCase()} of ${formatMinor(row.amountMinor)}`}
-      className="basis-full space-y-3 rounded-md border border-red-200 bg-red-50 p-4"
+      className="basis-full space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <p className="text-sm text-red-900">
+      <p className="text-sm text-destructive-soft-foreground">
         A reversal posts the record again with each line’s sign flipped; the record stays, marked
         reversed. Record the right one afterwards if it was wrong.
       </p>
@@ -430,7 +430,7 @@ function RemittanceForm({
   if (proposal !== 'remit')
     return (
       <div
-        className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+        className="space-y-4 rounded-md border border-border bg-muted p-4"
         data-testid="remittance-proposal"
         data-proposal={proposal}
       >
@@ -467,15 +467,15 @@ function SuggestionFacts({ suggestion: s }: { readonly suggestion: RemittanceSug
     <>
       <dl className="grid gap-2 text-sm sm:grid-cols-2" data-testid="remittance-suggestion">
         <div className="flex justify-between gap-2">
-          <dt className="text-slate-600">Held for {s.owner.name}</dt>
+          <dt className="text-muted-foreground">Held for {s.owner.name}</dt>
           <dd className="tabular-nums">{formatMinor(s.agentCashMinor)}</dd>
         </div>
         <div className="flex justify-between gap-2">
-          <dt className="text-slate-600">Fees due to the agency</dt>
+          <dt className="text-muted-foreground">Fees due to the agency</dt>
           <dd className="tabular-nums">{formatMinor(s.feesDueMinor)}</dd>
         </div>
         <div className="flex justify-between gap-2">
-          <dt className="text-slate-600">
+          <dt className="text-muted-foreground">
             Rent tax held back{' '}
             {s.graPaidBy === 'agency' ? '(the agency pays GRA)' : '(the owner pays GRA)'}
           </dt>
@@ -485,7 +485,7 @@ function SuggestionFacts({ suggestion: s }: { readonly suggestion: RemittanceSug
         </div>
         {s.rentTaxWithheldMinor > 0 ? (
           <div className="flex justify-between gap-2" data-testid="suggestion-tax-withheld">
-            <dt className="text-slate-600">
+            <dt className="text-muted-foreground">
               Rent tax tenants withheld, awaiting certificates (not held back: the agency does not
               pay it)
             </dt>
@@ -499,7 +499,9 @@ function SuggestionFacts({ suggestion: s }: { readonly suggestion: RemittanceSug
           </dd>
         </div>
       </dl>
-      <p className="text-xs text-slate-600">As of {formatBusinessDate(s.asOf)}, from the ledger.</p>
+      <p className="text-xs text-muted-foreground">
+        As of {formatBusinessDate(s.asOf)}, from the ledger.
+      </p>
       {feesOverTakenText(s) ? (
         <Alert tone="warning" live={false}>
           <span data-testid="fees-over-taken">{feesOverTakenText(s)}</span>
@@ -579,7 +581,7 @@ function RemittanceFields({
       onSubmit={submit}
       noValidate
       aria-label="Record a remittance"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <SuggestionFacts suggestion={s} />
@@ -641,7 +643,7 @@ function RemittanceFields({
         note="The bank or MoMo confirmation, or a photo of the cheque."
       />
       {status ? (
-        <p role="status" className="text-sm text-slate-700">
+        <p role="status" className="text-sm text-muted-foreground">
           {status}
         </p>
       ) : null}
@@ -722,9 +724,9 @@ function FeesTakenForm({
       onSubmit={submit}
       noValidate
       aria-label="Record fees taken"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Fees the agency took from the owner’s money without a remittance (Dr 2300, Cr 1070).
       </p>
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -841,9 +843,9 @@ function FundingForm({
       onSubmit={submit}
       noValidate
       aria-label="Record money from the owner"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Money the owner sent the agency for their bills (P30: Dr 1070, Cr 1010).
       </p>
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -888,7 +890,7 @@ function FundingForm({
         error={fileError}
       />
       {status ? (
-        <p role="status" className="text-sm text-slate-700">
+        <p role="status" className="text-sm text-muted-foreground">
           {status}
         </p>
       ) : null}

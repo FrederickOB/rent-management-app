@@ -115,14 +115,14 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
     <section aria-labelledby="dashboard-title" className="space-y-4" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="dashboard-title" className="text-lg font-semibold text-slate-900">
+          <h2 id="dashboard-title" className="text-lg font-semibold text-foreground">
             Portfolio
           </h2>
           {/* M9 review: which figures are live and which come from the nightly snapshot. */}
-          <p className="text-sm text-slate-600" data-testid="dashboard-as-of">
+          <p className="text-sm text-muted-foreground" data-testid="dashboard-as-of">
             {dashboardTimesText(data, (iso) => formatTime(iso, timeZone)).snapshot}
           </p>
-          <p className="text-sm text-slate-600" data-testid="dashboard-live-at">
+          <p className="text-sm text-muted-foreground" data-testid="dashboard-live-at">
             {dashboardTimesText(data, (iso) => formatTime(iso, timeZone)).live}
           </p>
         </div>
@@ -228,7 +228,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
                 className="flex items-center justify-between gap-2"
                 data-testid={`arrears-${b.bucket}`}
               >
-                <dt className="flex items-center gap-2 text-slate-700">
+                <dt className="flex items-center gap-2 text-muted-foreground">
                   <span
                     aria-hidden="true"
                     className={`inline-block size-2.5 rounded-full ${BUCKET_COLOURS[i]}`}
@@ -285,7 +285,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Leases ending within 3, 6 and 12 months</caption>
             <thead>
-              <tr className="text-slate-600">
+              <tr className="text-muted-foreground">
                 <th scope="col" className="py-1 pr-3 font-medium">
                   Within
                 </th>
@@ -303,7 +303,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {expiryRows(data.expiries).map((row) => (
                 <tr key={row.withinMonths} data-testid={`expiry-${row.withinMonths}`}>
                   <td className="py-2 pr-3">{row.withinMonths} months</td>
@@ -319,7 +319,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
       </Card>
 
       {data.gate1 ? <Gate1Card gate1={data.gate1} /> : null}
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Dates are business days in the company’s time zone ({timeZone}); the figures are for{' '}
         {formatBusinessDate(data.date)}.
       </p>
@@ -343,15 +343,15 @@ function Figure({
   return (
     <Card data-testid={testId}>
       <CardBody className="space-y-2">
-        <p className="text-sm font-medium text-slate-700">{title}</p>
+        <p className="text-sm font-medium text-muted-foreground">{title}</p>
         <p
-          className="text-2xl font-semibold tabular-nums text-slate-900"
+          className="text-2xl font-semibold tabular-nums text-foreground"
           data-testid="figure-value"
         >
           {value}
         </p>
         {children}
-        <p className="text-sm text-slate-600">{detail}</p>
+        <p className="text-sm text-muted-foreground">{detail}</p>
       </CardBody>
     </Card>
   );
@@ -394,11 +394,11 @@ export function Gate1Card({ gate1, title }: { readonly gate1: Gate1; readonly ti
           {[...gate1Rows(gate1), ...gate1ExtraRows(gate1)].map((row) => (
             <li key={row.key} className="space-y-1" data-testid={`gate1-${row.key}`}>
               <p className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium text-slate-800">{row.label}</span>
+                <span className="font-medium text-foreground">{row.label}</span>
                 <span className="font-semibold tabular-nums">{row.value}</span>
               </p>
               <ShareBar bps={row.bps} label={row.label} />
-              <p className="text-xs text-slate-600">{row.detail}</p>
+              <p className="text-xs text-muted-foreground">{row.detail}</p>
             </li>
           ))}
         </ul>
@@ -475,7 +475,7 @@ function ExportButton({
         {format === 'xlsx' ? 'Export to Excel' : 'Export to PDF'}
       </Button>
       {problem ? (
-        <span role="alert" className="text-xs font-medium text-red-700">
+        <span role="alert" className="text-xs font-medium text-destructive">
           {problem}
         </span>
       ) : null}

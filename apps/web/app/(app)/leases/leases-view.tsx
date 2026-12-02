@@ -80,11 +80,11 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
         </div>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading leases…
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-600">No lease matches.</p>
+          <p className="text-sm text-muted-foreground">No lease matches.</p>
         ) : (
           <Table caption="Leases">
             <thead>
@@ -96,7 +96,7 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                 <Th>Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="lease-row">
                   <Td>
@@ -107,7 +107,7 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                       {row.unit.code}
                     </Link>
                     {row.access === 'full' ? (
-                      <p className="text-xs text-slate-600">{row.propertyName}</p>
+                      <p className="text-xs text-muted-foreground">{row.propertyName}</p>
                     ) : null}
                   </Td>
                   {row.access === 'full' ? <Td>{row.tenant.displayName}</Td> : null}

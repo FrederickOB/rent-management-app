@@ -30,9 +30,12 @@ export default async function CompanySettingsPage() {
             : 'You can view these settings. Ask an administrator to change them.'
         }
       />
-      <BrandingForm company={company} canEdit={canEdit} />
-      <LogoUpload company={company} canEdit={canEdit} />
-      <SettingsForm company={company} canEdit={canEdit} />
+      {/* The settings template (M13 plan 4.5): one card per subject, each saved on its own. */}
+      <div className="max-w-4xl space-y-6">
+        <BrandingForm company={company} canEdit={canEdit} />
+        <LogoUpload company={company} canEdit={canEdit} />
+        <SettingsForm company={company} canEdit={canEdit} />
+      </div>
     </>
   );
 }

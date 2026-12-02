@@ -260,7 +260,7 @@ function ApprovalsList({ names }: { readonly names: readonly [string, string][] 
               'min-h-11 rounded-md px-4 py-2 text-sm font-medium',
               which === tab
                 ? 'bg-brand text-brand-contrast'
-                : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100',
+                : 'border border-input bg-card text-foreground hover:bg-accent',
             )}
           >
             {tab === 'open' ? 'Waiting' : 'Closed'}
@@ -276,13 +276,13 @@ function ApprovalsList({ names }: { readonly names: readonly [string, string][] 
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : rows.length === 0 ? (
           <Card>
             <CardBody>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 {which === 'open'
                   ? 'Nothing is waiting for a decision.'
                   : 'No closed requests yet.'}
@@ -406,7 +406,7 @@ function ApprovalItem({
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {subject || href ? (
             <div className="min-w-0">
-              <dt className="text-slate-600">For</dt>
+              <dt className="text-muted-foreground">For</dt>
               <dd>
                 {href ? (
                   <Link href={href} className="font-medium underline underline-offset-2">
@@ -415,24 +415,24 @@ function ApprovalItem({
                 ) : (
                   subject?.title
                 )}
-                {subject?.detail ? <p className="text-slate-700">{subject.detail}</p> : null}
+                {subject?.detail ? <p className="text-muted-foreground">{subject.detail}</p> : null}
               </dd>
             </div>
           ) : null}
           {reason ? (
             <div className="min-w-0">
-              <dt className="text-slate-600">Reason given</dt>
+              <dt className="text-muted-foreground">Reason given</dt>
               <dd className="break-words">{reason}</dd>
             </div>
           ) : null}
           {facts.map((fact) => (
             <div key={fact.label} className="min-w-0" data-testid="approval-fact">
-              <dt className="text-slate-600">{fact.label}</dt>
+              <dt className="text-muted-foreground">{fact.label}</dt>
               <dd className="wrap-break-word">{fact.value}</dd>
             </div>
           ))}
           <div>
-            <dt className="text-slate-600">
+            <dt className="text-muted-foreground">
               {row.status === 'pending' || row.status === 'cooling_off'
                 ? 'Closes unanswered'
                 : 'Was open until'}
@@ -441,7 +441,7 @@ function ApprovalItem({
           </div>
           {closed ? (
             <div>
-              <dt className="text-slate-600">Outcome</dt>
+              <dt className="text-muted-foreground">Outcome</dt>
               <dd>{closed}</dd>
             </div>
           ) : null}
@@ -459,7 +459,7 @@ function ApprovalItem({
               The notice could not be loaded: {noticeProblem} Open it before deciding.
             </Alert>
           ) : (
-            <p role="status" className="text-sm text-slate-600">
+            <p role="status" className="text-sm text-muted-foreground">
               Loading the notice…
             </p>
           )
@@ -605,7 +605,7 @@ function Decide({
     <div
       role="group"
       aria-label={`Decide: ${label}`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextAreaField
@@ -629,7 +629,7 @@ function Decide({
         </ConfirmBox>
       ) : null}
       {blocked ? (
-        <p className="text-sm font-medium text-slate-800" data-testid="approve-blocked">
+        <p className="text-sm font-medium text-foreground" data-testid="approve-blocked">
           {blocked}
         </p>
       ) : null}
@@ -705,7 +705,7 @@ function SelfConfirm({
       onSubmit={submit}
       noValidate
       aria-label="Confirm it yourself"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextField
@@ -729,7 +729,7 @@ function SelfConfirm({
         </ConfirmBox>
       ) : null}
       {blocked ? (
-        <p className="text-sm font-medium text-slate-800" data-testid="approve-blocked">
+        <p className="text-sm font-medium text-foreground" data-testid="approve-blocked">
           {blocked}
         </p>
       ) : null}

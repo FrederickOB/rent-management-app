@@ -114,7 +114,7 @@ export function RepairDetail({
       {breadcrumb}
       <div className="space-y-2">
         <PageHeader title={`Repair ${job.ticket}`} />
-        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <PriorityBadge job={job} />
           <span data-testid="repair-status">
             <JobStatusBadge status={job.status} />
@@ -142,7 +142,7 @@ export function RepairDetail({
         <CardHeader title="What was reported" />
         <CardBody>
           <p
-            className="break-words whitespace-pre-wrap text-sm text-slate-900"
+            className="break-words whitespace-pre-wrap text-sm text-foreground"
             data-testid="repair-description"
           >
             {job.description}
@@ -163,7 +163,7 @@ export function RepairDetail({
               ) : (
                 'A common area'
               )}{' '}
-              <span className="text-slate-600">({job.property.name})</span>
+              <span className="text-muted-foreground">({job.property.name})</span>
             </Fact>
             <Fact label="Tenant">
               {job.tenant ? (
@@ -196,7 +196,7 @@ export function RepairDetail({
               <span data-testid="job-cost" className="tabular-nums">
                 {costText(job)}
               </span>
-              <span className="text-slate-600"> (the sum of its expenses)</span>
+              <span className="text-muted-foreground"> (the sum of its expenses)</span>
             </Fact>
             {job.closedAt ? <Fact label="Closed">{formatTime(job.closedAt, timeZone)}</Fact> : null}
             {job.beforePhotoReason ? (
@@ -240,7 +240,7 @@ export function RepairDetail({
           }}
         />
       ) : (
-        <p className="text-sm text-slate-600" data-testid="job-read-only">
+        <p className="text-sm text-muted-foreground" data-testid="job-read-only">
           {job.status === 'closed' || job.status === 'cancelled'
             ? 'This job is finished.'
             : 'You can follow this job; you cannot change it.'}
@@ -258,7 +258,7 @@ export function RepairDetail({
 function Fact({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words">{children}</dd>
     </div>
   );
@@ -278,10 +278,10 @@ function JobFiles({ job }: { readonly job: MaintenanceJobDetail }) {
         }
       />
       <CardBody>
-        {groups.length === 0 ? <p className="text-sm text-slate-600">None yet.</p> : null}
+        {groups.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : null}
         {groups.map((group) => (
           <section key={group.stage} className="space-y-2" aria-label={group.label}>
-            <h3 className="text-sm font-semibold text-slate-900">{group.label}</h3>
+            <h3 className="text-sm font-semibold text-foreground">{group.label}</h3>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.items.map((attachment) => {
                 index += 1;
@@ -327,20 +327,20 @@ function JobTimeline({ job }: { readonly job: MaintenanceJobDetail }) {
       />
       <CardBody>
         {job.events.length === 0 ? (
-          <p className="text-sm text-slate-600">Nothing recorded yet.</p>
+          <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>
         ) : (
-          <ol className="space-y-3 border-l-2 border-slate-200 pl-4 text-sm">
+          <ol className="space-y-3 border-l-2 border-border pl-4 text-sm">
             {job.events.map((event) => {
               const detail = eventDetail(event, timeZone);
               return (
                 <li key={event.id} data-testid="timeline-event" data-kind={event.kind}>
-                  <p className="font-medium text-slate-900">{EVENT_LABELS[event.kind]}</p>
-                  <p className="text-slate-600">
+                  <p className="font-medium text-foreground">{EVENT_LABELS[event.kind]}</p>
+                  <p className="text-muted-foreground">
                     <time dateTime={event.at}>{formatTime(event.at, timeZone)}</time> ·{' '}
                     {eventActor(event)}
                   </p>
                   {detail ? (
-                    <p className="break-words whitespace-pre-wrap text-slate-800">{detail}</p>
+                    <p className="break-words whitespace-pre-wrap text-foreground">{detail}</p>
                   ) : null}
                 </li>
               );
@@ -363,7 +363,7 @@ function JobExpenses({ job }: { readonly job: MaintenanceJobDetail }) {
           job.actions.recordExpense ? (
             <Link
               href={`/expenses/new?jobId=${job.id}&propertyId=${job.property.id}${job.unit ? `&unitId=${job.unit.id}` : ''}`}
-              className="inline-flex min-h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100"
+              className="inline-flex min-h-9 items-center rounded-md border border-input bg-card px-3 text-sm font-medium hover:bg-accent"
             >
               Record an expense
             </Link>
@@ -372,9 +372,9 @@ function JobExpenses({ job }: { readonly job: MaintenanceJobDetail }) {
       />
       <CardBody>
         {job.expenses.length === 0 ? (
-          <p className="text-sm text-slate-600">No expense is linked to this job yet.</p>
+          <p className="text-sm text-muted-foreground">No expense is linked to this job yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {job.expenses.map((expense) => (
               <li
                 key={expense.id}
@@ -382,7 +382,9 @@ function JobExpenses({ job }: { readonly job: MaintenanceJobDetail }) {
                 data-testid="job-expense"
               >
                 <span
-                  className={expense.status === 'reversed' ? 'text-slate-500 line-through' : ''}
+                  className={
+                    expense.status === 'reversed' ? 'text-muted-foreground line-through' : ''
+                  }
                 >
                   {expense.supplierName} · {expense.categoryLabel} ·{' '}
                   {formatBusinessDate(expense.expenseDate)}
@@ -436,7 +438,7 @@ function JobTasks({ job }: { readonly job: MaintenanceJobDetail }) {
     <Card>
       <CardHeader title="Tasks" description="In-house work on this job, on the Tasks page." />
       <CardBody>
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-border text-sm">
           {job.tasks.map((task) => (
             <li key={task.id} className="py-2">
               {TASK_KIND_LABELS[task.kind]} · {TASK_STATUS_LABELS[task.status]} ·{' '}

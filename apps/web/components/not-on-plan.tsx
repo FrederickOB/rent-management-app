@@ -24,11 +24,11 @@ export function NotOnPlan({
   return (
     <Card data-testid="not-on-plan">
       <CardBody className="space-y-2">
-        <p className="text-sm font-medium text-slate-900">
+        <p className="text-sm font-medium text-foreground">
           {notOnPlanText(feature, plan)} {unlockSentence(feature)}
         </p>
         {MESSAGING.includes(feature) ? (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Without it, the WhatsApp assistant still answers balance, receipt and pay requests and
             sends reminders. Anything else a tenant writes is recorded on their timeline and
             forwarded to you by SMS or email.
@@ -45,7 +45,7 @@ export function NotOnPlan({
             </Link>
           </p>
         ) : (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Ask your agency admin or the landlord to change the plan in Settings, Subscription.
           </p>
         )}

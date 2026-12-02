@@ -206,7 +206,7 @@ function WithholdingItem({
     <div
       data-testid="withholding-record"
       data-withholding-id={record.id}
-      className="space-y-3 rounded-md border border-slate-200 p-4"
+      className="space-y-3 rounded-md border border-border p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm">
@@ -215,7 +215,7 @@ function WithholdingItem({
         </p>
         <WithholdingStatusBadge status={record.status} />
       </div>
-      <ul className="space-y-0.5 text-sm text-slate-700" aria-label="Withheld on">
+      <ul className="space-y-0.5 text-sm text-muted-foreground" aria-label="Withheld on">
         {record.lines.map((line) => (
           <li key={line.lineId} className="flex flex-wrap justify-between gap-2">
             <span>
@@ -223,9 +223,11 @@ function WithholdingItem({
               {periodLabel(line.periodStart, line.periodEnd)
                 ? `, ${periodLabel(line.periodStart, line.periodEnd)}`
                 : ''}{' '}
-              <span className="text-slate-600">(line of {formatMinor(line.lineAmountMinor)})</span>
+              <span className="text-muted-foreground">
+                (line of {formatMinor(line.lineAmountMinor)})
+              </span>
               {line.heldAsAdvance ? (
-                <span className="text-slate-700" data-testid="withholding-held">
+                <span className="text-muted-foreground" data-testid="withholding-held">
                   {' '}
                   · {HELD_AS_ADVANCE}
                 </span>
@@ -248,7 +250,7 @@ function WithholdingItem({
         </Alert>
       ))}
       {treatment ? (
-        <p className="text-sm text-slate-700" data-testid="withholding-treatment">
+        <p className="text-sm text-muted-foreground" data-testid="withholding-treatment">
           {treatment}
         </p>
       ) : null}
@@ -257,19 +259,19 @@ function WithholdingItem({
         rules={[record.rule]}
         label={`The rate it is compared with: ${rateLabel(record.rateBps)}`}
       />
-      {record.note ? <p className="text-sm text-slate-700">Note: {record.note}</p> : null}
+      {record.note ? <p className="text-sm text-muted-foreground">Note: {record.note}</p> : null}
 
       {certificate ? (
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2" data-testid="certificate">
           <div>
-            <dt className="text-slate-600">Certificate</dt>
+            <dt className="text-muted-foreground">Certificate</dt>
             <dd>
               {certificate.certificateNumber ?? 'No number given'}
               {certificate.issuedOn ? `, issued ${formatBusinessDate(certificate.issuedOn)}` : ''}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-600">Uploaded by</dt>
+            <dt className="text-muted-foreground">Uploaded by</dt>
             <dd data-testid="certificate-uploaded-by">
               {certificate.uploadedBy === personId
                 ? 'You'
@@ -278,7 +280,7 @@ function WithholdingItem({
           </div>
           {certificate.status === 'confirmed' && certificate.decidedAt ? (
             <div>
-              <dt className="text-slate-600">Confirmed by</dt>
+              <dt className="text-muted-foreground">Confirmed by</dt>
               <dd data-testid="certificate-confirmed-by">
                 {certificate.decidedBy === personId
                   ? 'You'
@@ -292,15 +294,15 @@ function WithholdingItem({
           </div>
         </dl>
       ) : null}
-      {effect ? <p className="text-sm text-slate-700">{effect}</p> : null}
+      {effect ? <p className="text-sm text-muted-foreground">{effect}</p> : null}
       {record.rejectedCertificates > 0 ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           {record.rejectedCertificates} certificate
           {record.rejectedCertificates === 1 ? ' was' : 's were'} rejected before.
         </p>
       ) : null}
       {record.writeOff ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           Written off {formatBusinessDate(record.writeOff.valueDate)}: {record.writeOff.reason}
         </p>
       ) : null}
@@ -467,9 +469,9 @@ function SelfConfirm({
           ? 'Confirm the certificate yourself'
           : 'Withdraw the certificate yourself'
       }
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Nobody else in your company can decide this certificate, and the cooling-off has passed.{' '}
         {decision === 'confirm' ? 'Confirm' : 'Withdraw'} it yourself with a code from your
         authenticator app.
@@ -583,7 +585,7 @@ function ConfirmButton({
         Reject it
       </Button>
       {error ? (
-        <p role="alert" className="w-full text-sm font-medium text-red-700">
+        <p role="alert" className="w-full text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}
@@ -640,7 +642,7 @@ function ReasonForm({
       onSubmit={go}
       noValidate
       aria-label={label}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextAreaField
@@ -730,7 +732,7 @@ function CertificateUpload({
       onSubmit={submit}
       noValidate
       aria-label="Upload the withholding tax certificate"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -854,7 +856,7 @@ function RecordForm({
           ) : null}
         </div>
         {differs.has(line.id) && rateBps !== null ? (
-          <p className="text-sm text-amber-900">{rateNote(line, rateBps)}</p>
+          <p className="text-sm text-warning-soft-foreground">{rateNote(line, rateBps)}</p>
         ) : null}
       </li>
     );
@@ -902,9 +904,9 @@ function RecordForm({
       onSubmit={submit}
       noValidate
       aria-label="Record withholding"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Enter what the tenant withheld on each month. The rule’s rate is offered; the tenant’s
         advice or certificate decides. When the tenant pays net, record the withholding before the
         payment, so the payment pays everything else.
@@ -915,7 +917,7 @@ function RecordForm({
         <LoadFailed message={state.problem.message} onRetry={reload} />
       ) : null}
       {options ? (
-        <p className="text-sm text-slate-700" data-testid="withholding-rate">
+        <p className="text-sm text-muted-foreground" data-testid="withholding-rate">
           Rate for this lease: {rateLabel(options.rate.bps)} ({options.rate.key},{' '}
           {verificationLabel(options.rate).toLowerCase()})
         </p>
@@ -933,8 +935,8 @@ function RecordForm({
       ) : null}
       {ahead.length ? (
         <div className="space-y-2" data-testid="withholding-ahead">
-          <p className="text-sm font-medium text-slate-900">Months not started yet</p>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm font-medium text-foreground">Months not started yet</p>
+          <p className="text-sm text-muted-foreground">
             Withholding on these is {HELD_AS_ADVANCE}, as an advance on its rent, and settles it
             then.
           </p>
@@ -944,7 +946,7 @@ function RecordForm({
         </div>
       ) : null}
       {errors.lines ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {errors.lines}
         </p>
       ) : null}

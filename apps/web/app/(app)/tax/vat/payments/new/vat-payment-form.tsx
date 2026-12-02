@@ -212,7 +212,7 @@ export function VatPaymentForm({
               }
             />
           ) : (
-            <p className="text-sm text-slate-700">Paid from your own account.</p>
+            <p className="text-sm text-muted-foreground">Paid from your own account.</p>
           )}
           <TextAreaField
             label="Note (optional)"
@@ -242,7 +242,7 @@ export function VatPaymentForm({
         </Button>
       ) : null}
       {tried && !working && !problem && (!parsed.input || fileError) ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" pending={working}>

@@ -213,7 +213,7 @@ export function GraPaymentForm({
               }
             />
           ) : (
-            <p className="text-sm text-slate-700">Paid from your own account.</p>
+            <p className="text-sm text-muted-foreground">Paid from your own account.</p>
           )}
           <TextField
             label="Amount paid (GH₵)"
@@ -292,7 +292,7 @@ export function GraPaymentForm({
             <Empty>Nothing is owed to GRA for this owner.</Empty>
           ) : null}
           {items.length ? (
-            <ul className="divide-y divide-slate-100" aria-label="Rent tax owed, oldest first">
+            <ul className="divide-y divide-border" aria-label="Rent tax owed, oldest first">
               {items.map((item) => (
                 <li key={item.id} data-testid="gra-item" className="space-y-1 py-3">
                   <CheckboxField
@@ -319,7 +319,7 @@ export function GraPaymentForm({
             </ul>
           ) : null}
           {errors.items ? (
-            <p className="text-sm font-medium text-red-700" role="alert">
+            <p className="text-sm font-medium text-destructive" role="alert">
               {errors.items}
             </p>
           ) : null}
@@ -333,7 +333,7 @@ export function GraPaymentForm({
         </Button>
       ) : null}
       {tried && !working && !problem && (!parsed.input || fileError) ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" pending={working}>

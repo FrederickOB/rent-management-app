@@ -245,13 +245,13 @@ function StepForm({
       onSubmit={onSubmit}
       noValidate
       aria-label={label}
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-semibold text-slate-900">{label}</p>
+      <p className="text-sm font-semibold text-foreground">{label}</p>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {children}
       {status ? (
-        <p role="status" className="text-sm text-slate-700">
+        <p role="status" className="text-sm text-muted-foreground">
           {status}
         </p>
       ) : null}
@@ -447,7 +447,7 @@ function AssignForm(
       onCancel={props.onCancel}
       onSubmit={submit}
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Staff get a task. An artisan gets a job sheet by WhatsApp or SMS, showing the unit, the
         description, the photos and the property contact’s phone, never the tenant’s.
       </p>
@@ -517,7 +517,7 @@ function ReasonStep(
       onCancel={props.onCancel}
       onSubmit={submit}
     >
-      <p className="text-sm text-slate-700">{props.intro}</p>
+      <p className="text-sm text-muted-foreground">{props.intro}</p>
       <TextAreaField
         label="Reason"
         hint="Kept in the record."
@@ -765,12 +765,12 @@ function ResponseForm(props: StepProps) {
       onCancel={props.onCancel}
       onSubmit={submit}
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         For a tenant who answered in person or by phone. Answers in the app, on WhatsApp or by SMS
         are recorded by themselves.
       </p>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate-800">What the tenant said</legend>
+        <legend className="text-sm font-medium text-foreground">What the tenant said</legend>
         {(
           [
             ['confirmed', 'The work is done (the job closes)'],
@@ -790,7 +790,7 @@ function ResponseForm(props: StepProps) {
           </label>
         ))}
         {tried && problems.response ? (
-          <p className="text-sm font-medium text-red-700">{problems.response}</p>
+          <p className="text-sm font-medium text-destructive">{problems.response}</p>
         ) : null}
       </fieldset>
       {response === 'disputed' ? (
@@ -838,7 +838,7 @@ function CloseForm(props: StepProps) {
       onCancel={props.onCancel}
       onSubmit={submit}
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         There is no tenant to confirm the work, so close it once you have checked it.
       </p>
       <TextAreaField

@@ -259,7 +259,7 @@ export function ConsentFields({
   const channels: readonly MessageChannel[] = ['sms', 'email'];
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-slate-800">
+      <legend className="text-sm font-medium text-foreground">
         Messages {who} agreed to receive
       </legend>
       {channels.map((channel) => (
@@ -271,7 +271,7 @@ export function ConsentFields({
           onChange={(event) => onChange({ ...consent, [channel]: event.target.checked })}
         />
       ))}
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted-foreground">
         Without consent on any channel, signing links are handed over in person instead.
       </p>
     </fieldset>

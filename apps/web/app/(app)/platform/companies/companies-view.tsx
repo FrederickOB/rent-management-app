@@ -55,7 +55,7 @@ export function CompaniesView({ canCreate }: { readonly canCreate: boolean }) {
                   <Th>Support</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {state.data.map((row) => (
                   <tr key={row.company.id} data-testid="platform-company-row">
                     <Td className="font-medium">
@@ -71,12 +71,12 @@ export function CompaniesView({ canCreate }: { readonly canCreate: boolean }) {
                     <Td>
                       <SubscriptionStatusBadge status={row.status} />
                       {row.status === 'trialing' && row.trialEndsOn ? (
-                        <span className="block text-xs text-slate-600">
+                        <span className="block text-xs text-muted-foreground">
                           until {formatBusinessDate(row.trialEndsOn)}
                         </span>
                       ) : null}
                       {row.access === 'read_only' ? (
-                        <span className="block text-xs font-medium text-red-800">
+                        <span className="block text-xs font-medium text-destructive-soft-foreground">
                           Read-only for staff
                         </span>
                       ) : null}

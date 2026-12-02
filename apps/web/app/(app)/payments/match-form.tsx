@@ -85,7 +85,7 @@ export function MatchForm({
       onSubmit={submit}
       noValidate
       aria-label="Match to a lease"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <LeasePicker
@@ -97,12 +97,12 @@ export function MatchForm({
         ownerId={owner?.ownerId ?? null}
       />
       {owner ? (
-        <p className="text-sm text-slate-700" data-testid="match-owner-only">
+        <p className="text-sm text-muted-foreground" data-testid="match-owner-only">
           The money is in {owner.ownerName ?? 'the owner'}’s own account, so only their leases are
           offered.
         </p>
       ) : null}
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         It pays the lease’s oldest debt first; anything left over is held as the tenant’s credit.
       </p>
       <div className="flex flex-wrap gap-2">

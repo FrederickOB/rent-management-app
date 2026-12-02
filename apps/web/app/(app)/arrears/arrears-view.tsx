@@ -122,13 +122,13 @@ export function ArrearsView({
                 <Th>Oldest due</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {data.rows.map((row) => (
                 <tr key={row.key} data-testid="arrears-row">
                   {/* The row's name heads it, so each amount is read with whose it is. */}
                   <th
                     scope="row"
-                    className="px-3 py-3 text-left align-top font-normal text-slate-800"
+                    className="px-3 py-3 text-left align-top font-normal text-foreground"
                   >
                     {linkRecord(data.by) ? (
                       <Link
@@ -169,7 +169,7 @@ export function ArrearsView({
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-slate-300" data-testid="arrears-totals">
+              <tr className="border-t-2 border-input" data-testid="arrears-totals">
                 <Th scope="row">Total</Th>
                 {BUCKET_COLUMNS.map((bucket) => (
                   <Td

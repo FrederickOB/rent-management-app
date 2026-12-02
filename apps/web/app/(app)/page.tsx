@@ -47,7 +47,7 @@ export default async function HomePage() {
     <>
       <PageHeader title={`Welcome, ${me.name}`} />
       {membership ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           You are working in <strong>{company?.displayName ?? membership.companyName}</strong> (
           {companyKindLabel(membership.companyKind)}) as{' '}
           <strong>{roleLabel(membership.role)}</strong>.
@@ -70,13 +70,13 @@ export default async function HomePage() {
           <CardBody>
             <dl className="grid grid-cols-2 gap-4 sm:max-w-sm">
               <div>
-                <dt className="text-sm text-slate-600">Properties</dt>
+                <dt className="text-sm text-muted-foreground">Properties</dt>
                 <dd className="text-2xl font-semibold tabular-nums" data-testid="property-count">
                   {register.properties}
                 </dd>
               </div>
               <div>
-                <dt className="text-sm text-slate-600">Units</dt>
+                <dt className="text-sm text-muted-foreground">Units</dt>
                 <dd className="text-2xl font-semibold tabular-nums" data-testid="unit-count">
                   {totalOf(register.counts)}
                 </dd>
@@ -110,7 +110,7 @@ export default async function HomePage() {
           />
           {ending.length ? (
             <CardBody>
-              <ul className="divide-y divide-slate-100 text-sm" aria-label="Leases ending soon">
+              <ul className="divide-y divide-border text-sm" aria-label="Leases ending soon">
                 {ending.slice(0, 5).map((lease) => (
                   <li
                     key={lease.id}
@@ -123,7 +123,7 @@ export default async function HomePage() {
                     >
                       <span className="font-mono">{lease.unitCode}</span> {lease.tenantName}
                     </Link>
-                    <span className="text-slate-700">
+                    <span className="text-muted-foreground">
                       Ends {formatBusinessDate(lease.endDate)} ({daysLeftLabel(lease.daysLeft)})
                       {lease.renewal
                         ? ` · renewal ${leaseStatusLabel(lease.renewal.status).toLowerCase()}`
@@ -153,7 +153,7 @@ export default async function HomePage() {
                 >
                   {item.label}
                 </Link>
-                <p className="text-sm text-slate-600">{item.description}</p>
+                <p className="text-sm text-muted-foreground">{item.description}</p>
               </CardBody>
             </Card>
           </li>

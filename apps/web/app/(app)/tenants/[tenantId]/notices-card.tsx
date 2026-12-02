@@ -98,7 +98,7 @@ export function NoticesCard({
         {rows === null && !problem ? <Loading what="notices" /> : null}
         {rows?.length === 0 ? <Empty>No notice yet.</Empty> : null}
         {rows?.length ? (
-          <ul className="divide-y divide-slate-100 text-sm" aria-label="Notices">
+          <ul className="divide-y divide-border text-sm" aria-label="Notices">
             {rows.map((row) => (
               <li
                 key={row.id}
@@ -114,7 +114,7 @@ export function NoticesCard({
                 <NoticeStatusBadge status={row.status} />
                 {row.outcome ? <NoticeOutcomeBadge outcome={row.outcome} /> : null}
                 {row.effectiveDate ? (
-                  <span className="text-slate-600">
+                  <span className="text-muted-foreground">
                     effective {formatBusinessDate(row.effectiveDate)}
                   </span>
                 ) : null}
@@ -211,7 +211,7 @@ function RecordReceived({
       onSubmit={submit}
       noValidate
       aria-label="Record a notice from the tenant"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField

@@ -200,7 +200,7 @@ export function NoticesView() {
                   <Th className="text-right">Acknowledged</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr key={row.id} data-testid="notice-row">
                     <Td>
@@ -211,20 +211,22 @@ export function NoticesView() {
                         {noticeTitle(row)}
                       </Link>
                       {row.subtypeLabel ? (
-                        <p className="text-xs text-slate-600">{row.subtypeLabel}</p>
+                        <p className="text-xs text-muted-foreground">{row.subtypeLabel}</p>
                       ) : null}
                       {row.correctsNumber ? (
-                        <p className="text-xs text-slate-600">Corrects {row.correctsNumber}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Corrects {row.correctsNumber}
+                        </p>
                       ) : null}
                       {row.correctedByNumber ? (
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           Corrected by {row.correctedByNumber}
                         </p>
                       ) : null}
                     </Td>
                     <Td>
                       {row.tenant?.name ?? 'Every tenant'}
-                      <p className="font-mono text-xs text-slate-600">
+                      <p className="font-mono text-xs text-muted-foreground">
                         {row.unitCode ?? row.property.name}
                       </p>
                     </Td>
@@ -239,7 +241,7 @@ export function NoticesView() {
                         {row.servedTooLate ? <Badge tone="red">Served too late</Badge> : null}
                       </div>
                       {row.issuedAt ? (
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           Issued {formatTime(row.issuedAt, timeZone)}
                         </p>
                       ) : null}
@@ -276,7 +278,7 @@ function SummaryCards({
         <CardHeader title="Open, by status" level={2} />
         <CardBody>
           {open.length === 0 ? (
-            <p className="text-sm text-slate-600">No open notice.</p>
+            <p className="text-sm text-muted-foreground">No open notice.</p>
           ) : (
             <ul className="space-y-1 text-sm">
               {open.map((s) => (
@@ -287,7 +289,7 @@ function SummaryCards({
               ))}
             </ul>
           )}
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             {summary.drafts} {summary.drafts === 1 ? 'draft' : 'drafts'} ·{' '}
             {summary.awaitingApproval} waiting for approval
           </p>

@@ -20,10 +20,10 @@ export function TerminationSteps({
         <li
           key={step.key}
           data-testid={`termination-step-${step.key}`}
-          className="space-y-1 border-l-2 border-slate-200 pl-3 text-sm"
+          className="space-y-1 border-l-2 border-border pl-3 text-sm"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-medium text-slate-900">{step.title}</span>
+            <span className="font-medium text-foreground">{step.title}</span>
             {step.total ? (
               <span className="font-semibold tabular-nums" data-testid="termination-step-total">
                 {step.total}
@@ -31,7 +31,7 @@ export function TerminationSteps({
             ) : null}
           </div>
           {step.lines.length ? (
-            <ul className="space-y-0.5 text-slate-700">
+            <ul className="space-y-0.5 text-muted-foreground">
               {step.lines.map((line, index) => (
                 <li key={`${line.label}-${index}`} className="flex flex-wrap justify-between gap-2">
                   <span>{line.label}</span>
@@ -40,7 +40,7 @@ export function TerminationSteps({
               ))}
             </ul>
           ) : null}
-          {step.note ? <p className="text-slate-600">{step.note}</p> : null}
+          {step.note ? <p className="text-muted-foreground">{step.note}</p> : null}
         </li>
       ))}
     </ol>

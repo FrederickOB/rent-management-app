@@ -73,9 +73,9 @@ export function SuggestionsPanel({
       role="group"
       aria-label={`Find the lease for ${amount}`}
       data-testid="match-suggestions"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-medium text-slate-900">Suggested leases, most likely first</p>
+      <p className="text-sm font-medium text-foreground">Suggested leases, most likely first</p>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {state.status === 'loading' ? <Loading what="suggestions" /> : null}
       {state.status === 'error' ? (
@@ -93,16 +93,16 @@ export function SuggestionsPanel({
             <li
               key={suggestion.leaseId}
               data-testid="match-suggestion"
-              className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-sm"
+              className="space-y-2 rounded-md border border-border bg-card p-3 text-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium">
-                    <span className="text-slate-600">{index + 1}. </span>
+                    <span className="text-muted-foreground">{index + 1}. </span>
                     <span className="font-mono">{suggestion.unitCode}</span> ·{' '}
                     {suggestion.tenantName}
                   </p>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-700">
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
                     {reasonsOf(suggestion).map((reason) => (
                       <li key={reason}>{reason}</li>
                     ))}
@@ -126,9 +126,11 @@ export function SuggestionsPanel({
                 <div
                   role="group"
                   aria-label={`Confirm the match to ${suggestion.unitCode}`}
-                  className="space-y-2 rounded-md border border-sky-200 bg-sky-50 p-3"
+                  className="space-y-2 rounded-md border border-info/40 bg-info-soft p-3"
                 >
-                  <p className="text-sky-900">{confirmMatchText(amount, suggestion)}</p>
+                  <p className="text-info-soft-foreground">
+                    {confirmMatchText(amount, suggestion)}
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" pending={pending} onClick={() => void confirm(suggestion)}>
                       Confirm the match

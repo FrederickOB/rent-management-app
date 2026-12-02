@@ -54,7 +54,7 @@ export function GroupsView() {
           {groups === null && !problem ? <Loading what="groups" /> : null}
           {groups?.length === 0 ? <Empty>No group yet.</Empty> : null}
           {groups?.length ? (
-            <ul className="divide-y divide-slate-100" aria-label="Tenant groups">
+            <ul className="divide-y divide-border" aria-label="Tenant groups">
               {groups.map((group) => (
                 <li key={group.id} data-testid="group-row" className="space-y-1 py-3 text-sm">
                   <p className="flex flex-wrap items-center gap-2">
@@ -69,7 +69,9 @@ export function GroupsView() {
                     </Badge>
                     {group.archivedAt ? <Badge tone="dark">Archived</Badge> : null}
                   </p>
-                  {group.description ? <p className="text-slate-700">{group.description}</p> : null}
+                  {group.description ? (
+                    <p className="text-muted-foreground">{group.description}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

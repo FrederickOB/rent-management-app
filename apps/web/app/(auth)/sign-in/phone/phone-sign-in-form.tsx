@@ -107,7 +107,7 @@ export function PhoneSignInForm() {
               Send code
             </Button>
           </form>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Sign in with an email address and password?{' '}
             <Link href="/sign-in" className={linkClass}>
               Sign in with email

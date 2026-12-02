@@ -163,13 +163,13 @@ export function DraftActions({
           </Alert>
         ) : null}
         {check?.earliest ? (
-          <p className="text-sm text-slate-700" data-testid="earliest-date">
+          <p className="text-sm text-muted-foreground" data-testid="earliest-date">
             Earliest lawful date: {earliestText(check.earliest)}
           </p>
         ) : null}
         {check ? (
           <div className="space-y-2">
-            <p className="text-sm font-medium text-slate-900">Who it goes to, and how</p>
+            <p className="text-sm font-medium text-foreground">Who it goes to, and how</p>
             <NoticeChannelPlan recipients={check.recipients} />
           </div>
         ) : null}
@@ -301,7 +301,7 @@ function Preview({ noticeId }: { readonly noticeId: string }) {
             title="Preview of the notice"
             sandbox=""
             srcDoc={preview.html}
-            className="h-[32rem] w-full rounded-md border border-slate-300 bg-white"
+            className="h-[32rem] w-full rounded-md border border-input bg-card"
             data-testid="notice-preview"
           />
           <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>

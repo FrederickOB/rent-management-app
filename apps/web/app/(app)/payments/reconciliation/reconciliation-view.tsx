@@ -69,7 +69,7 @@ export function ReconciliationView({ canResolve }: { readonly canResolve: boolea
           </Empty>
         ) : null}
         {rows?.length ? (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {rows.map((row) => (
               <ExceptionItem
                 key={row.id}
@@ -106,9 +106,9 @@ function ExceptionItem({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1 text-sm">
           <p className="text-base font-semibold">{words.title}</p>
-          <p className="text-slate-800">{row.detail}</p>
-          <p className="text-slate-700">{words.check}</p>
-          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-slate-700">
+          <p className="text-foreground">{row.detail}</p>
+          <p className="text-muted-foreground">{words.check}</p>
+          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-muted-foreground">
             {row.amountMinor !== null ? (
               <div>
                 <dt className="inline">Amount: </dt>
@@ -132,7 +132,9 @@ function ExceptionItem({
               </div>
             ) : null}
           </dl>
-          <p className="text-xs text-slate-600">Found {formatTime(row.createdAt, timeZone)}</p>
+          <p className="text-xs text-muted-foreground">
+            Found {formatTime(row.createdAt, timeZone)}
+          </p>
           {row.kind === 'missing_here' ? (
             <p>
               <Link href="/payments/unmatched" className="font-medium underline underline-offset-2">
@@ -144,7 +146,7 @@ function ExceptionItem({
         <Badge tone={open ? 'amber' : 'green'}>{open ? 'To look into' : 'Resolved'}</Badge>
       </div>
       {!open ? (
-        <p className="text-sm text-slate-700" data-testid="exception-resolution">
+        <p className="text-sm text-muted-foreground" data-testid="exception-resolution">
           Resolved {formatTime(row.resolvedAt as string, timeZone)}
           {row.resolutionNote ? `: ${row.resolutionNote}` : ''}
         </p>

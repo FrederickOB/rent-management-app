@@ -59,7 +59,10 @@ export function StreamStatusLine({ status }: { readonly status: StreamStatus }) 
     <p
       data-testid="stream-status"
       data-status={status}
-      className={cn('text-xs', status === 'live' ? 'text-emerald-800' : 'text-slate-600')}
+      className={cn(
+        'text-xs',
+        status === 'live' ? 'text-success-soft-foreground' : 'text-muted-foreground',
+      )}
     >
       {STREAM_STATUS_TEXT[status]}
     </p>

@@ -85,7 +85,7 @@ export function NewTenantForm() {
         <CardHeader title="Who rents" />
         <CardBody>
           <fieldset className="flex flex-wrap gap-4">
-            <legend className="mb-2 text-sm font-medium text-slate-800">The tenant is</legend>
+            <legend className="mb-2 text-sm font-medium text-foreground">The tenant is</legend>
             {(['individual', 'company'] as const).map((kind) => (
               <label key={kind} className="flex min-h-11 items-center gap-2 text-sm">
                 <input
@@ -129,13 +129,13 @@ export function NewTenantForm() {
         />
         <CardBody>
           {draft.contacts.length === 0 ? (
-            <p className="text-sm text-slate-600">No contacts yet.</p>
+            <p className="text-sm text-muted-foreground">No contacts yet.</p>
           ) : null}
           <ol className="space-y-4">
             {draft.contacts.map((contact, index) => (
               <li
                 key={contact.key}
-                className="space-y-3 rounded-md border border-slate-200 p-3"
+                className="space-y-3 rounded-md border border-border p-3"
                 aria-label={`Contact ${index + 1}`}
               >
                 <ContactFields

@@ -101,11 +101,11 @@ export function TenantsView({
         </div>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading tenants…
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-600">No tenant matches.</p>
+          <p className="text-sm text-muted-foreground">No tenant matches.</p>
         ) : (
           <Table caption="Tenants">
             <thead>
@@ -121,7 +121,7 @@ export function TenantsView({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="tenant-row">
                   <Td>

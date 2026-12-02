@@ -23,7 +23,7 @@ export default async function PhoneNoAccessPage() {
         description="A code sent to a phone signs caretakers in. This number has no caretaker access in any company."
       />
       <CardBody>
-        <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
+        <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
           <li>
             If you sign in with an email address and password, sign out, then choose{' '}
             <strong>Sign in with email</strong>.

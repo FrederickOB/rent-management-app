@@ -278,7 +278,7 @@ function Members({
       />
       <CardBody>
         {canChange ? (
-          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-4">
+          <div className="space-y-2 rounded-md border border-border bg-muted p-4">
             <TenantPicker value={tenant} onChange={setTenant} label="Tenant to add" />
             <Button size="sm" pending={pending === 'add'} onClick={() => void add()}>
               Add to the group
@@ -290,7 +290,7 @@ function Members({
         {members?.length === 0 ? <Empty>No members yet.</Empty> : null}
         {members?.length ? (
           <>
-            <ul className="divide-y divide-slate-100" aria-label="Members">
+            <ul className="divide-y divide-border" aria-label="Members">
               {members.map((member) => (
                 <li
                   key={member.tenantId}
@@ -312,7 +312,7 @@ function Members({
                   ) : (
                     <span className="font-medium">{member.name}</span>
                   )}
-                  <span className="font-mono text-xs text-slate-600">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {member.units.map((u) => u.unitCode).join(', ') || 'No current unit'}
                   </span>
                   <Link

@@ -234,7 +234,7 @@ function BankingFields({
               }
             />
           ) : (
-            <p className="text-sm text-slate-700">{DESTINATIONS.owner_account}.</p>
+            <p className="text-sm text-muted-foreground">{DESTINATIONS.owner_account}.</p>
           )}
           <TextField
             label="Amount (GH₵)"
@@ -287,7 +287,7 @@ function BankingFields({
         </Button>
       ) : null}
       {tried && !working && !problem && (!parsed.input || slipError) ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" pending={working}>

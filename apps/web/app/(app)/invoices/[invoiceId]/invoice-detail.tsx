@@ -78,7 +78,7 @@ const KIND_WORDS: Record<
 function Fact({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="wrap-break-word">{children}</dd>
     </div>
   );
@@ -189,13 +189,13 @@ export function InvoiceDetailView({
             <Fact label="Billed to">
               {invoice.billedTo.name}
               {invoice.billedTo.tin ? (
-                <p className="text-slate-700">TIN {invoice.billedTo.tin}</p>
+                <p className="text-muted-foreground">TIN {invoice.billedTo.tin}</p>
               ) : null}
             </Fact>
             <Fact label="From">
               {invoice.billedFrom.name}
               {invoice.billedFrom.tin ? (
-                <p className="text-slate-700">TIN {invoice.billedFrom.tin}</p>
+                <p className="text-muted-foreground">TIN {invoice.billedFrom.tin}</p>
               ) : null}
             </Fact>
             <Fact label="Unit">
@@ -226,8 +226,8 @@ export function InvoiceDetailView({
             </Link>
           ) : null}
           {can.sendPayLink && payLinkOffered(invoice) ? (
-            <div className="space-y-1 border-t border-slate-200 pt-4">
-              <p className="text-sm text-slate-700">
+            <div className="space-y-1 border-t border-border pt-4">
+              <p className="text-sm text-muted-foreground">
                 The tenant gets a link to pay by mobile money or card, on the first channel they
                 have agreed to: app notification, WhatsApp, SMS or email. The page shows everything
                 due on the lease, oldest first.
@@ -261,7 +261,7 @@ export function InvoiceDetailView({
                 {can.correct ? <Th>Corrections</Th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {groups.map(({ line, taxes }) => (
                 <Fragment key={line.id}>
                   <LineRow
@@ -323,13 +323,13 @@ export function InvoiceDetailView({
                   <Th className="text-right">Amount</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {invoice.allocations.map((a) => (
                   <tr key={a.id} data-testid="allocation">
                     <Td className="whitespace-nowrap">
                       {formatBusinessDate(a.valueDate)}
                       {a.accountingDate !== a.valueDate ? (
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           Reported on {formatBusinessDate(a.accountingDate)}
                         </p>
                       ) : null}
@@ -401,7 +401,7 @@ function InvoiceReminders({
         {rows.length === 0 ? (
           <Empty>No reminders are set for this company.</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {rows.map((row) => (
               <li
                 key={row.offsetDays}
@@ -411,7 +411,7 @@ function InvoiceReminders({
                 <span>
                   {reminderWhen(row)}
                   {row.recordedAt ? (
-                    <span className="block text-xs text-slate-600">
+                    <span className="block text-xs text-muted-foreground">
                       Recorded {formatTime(row.recordedAt, timeZone)}
                     </span>
                   ) : null}
@@ -447,7 +447,7 @@ function LineRow({
   return (
     <tr
       data-testid={tax ? 'invoice-tax-line' : 'invoice-line'}
-      className={tax ? 'bg-slate-50' : undefined}
+      className={tax ? 'bg-muted' : undefined}
     >
       <Td className={tax ? 'pl-8' : undefined}>
         {tax ? (
@@ -463,9 +463,11 @@ function LineRow({
         ) : (
           <>
             <span className="font-medium">{line.label || lineKindLabel(line.kind)}</span>
-            {period ? <p className="text-xs whitespace-nowrap text-slate-600">{period}</p> : null}
+            {period ? (
+              <p className="text-xs whitespace-nowrap text-muted-foreground">{period}</p>
+            ) : null}
             {line.kind === 'rent' || line.kind === 'service_charge' ? (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-muted-foreground">
                 {line.accrued ? 'Income: its period has started' : 'Not started yet'}
               </p>
             ) : null}
@@ -581,12 +583,12 @@ function CorrectionForm({
       onSubmit={submit}
       noValidate
       aria-label={words.title}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-medium text-slate-900">
+      <p className="text-sm font-medium text-foreground">
         {words.title}: {name}
       </p>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         {kind === 'credit_note'
           ? `It can take off up to ${formatMinor(max)}. Money already paid on the line goes back to the tenant’s credit. A second person must approve it.`
           : `Up to ${formatMinor(max)} is still owed. A write-off records that it will not be paid, as an expense. A second person must approve it.`}

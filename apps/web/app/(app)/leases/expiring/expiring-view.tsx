@@ -80,11 +80,11 @@ export function ExpiringView({
         />
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-600">No lease ends within {days} days.</p>
+          <p className="text-sm text-muted-foreground">No lease ends within {days} days.</p>
         ) : (
           <Table caption="Leases ending soon">
             <thead>
@@ -95,7 +95,7 @@ export function ExpiringView({
                 <Th>Renewal</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="expiring-row">
                   <Td>
@@ -105,12 +105,12 @@ export function ExpiringView({
                     >
                       {row.unitCode}
                     </Link>
-                    <p className="text-xs text-slate-600">{row.propertyName}</p>
+                    <p className="text-xs text-muted-foreground">{row.propertyName}</p>
                   </Td>
                   <Td>{row.tenantName || '—'}</Td>
                   <Td className="whitespace-nowrap">
                     {formatBusinessDate(row.endDate)}{' '}
-                    <span className="text-slate-600" data-testid="days-left">
+                    <span className="text-muted-foreground" data-testid="days-left">
                       ({daysLeftLabel(row.daysLeft)})
                     </span>
                     {row.status === 'ending' ? (
@@ -138,7 +138,7 @@ export function ExpiringView({
                         Offer a renewal
                       </Button>
                     ) : (
-                      <span className="text-slate-600">None</span>
+                      <span className="text-muted-foreground">None</span>
                     )}
                   </Td>
                 </tr>

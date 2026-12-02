@@ -177,12 +177,12 @@ export function TerminationPanel({
           />
         ) : null}
         {state.status === 'ready' && !manage && !current ? (
-          <p className="text-sm text-slate-700" data-testid="termination-not-asked">
+          <p className="text-sm text-muted-foreground" data-testid="termination-not-asked">
             No settlement has been asked for yet. Someone who manages billing works it out and asks
             for it; a second person approves it.
           </p>
         ) : null}
-        <p className="text-xs text-slate-600">{TERMINATION_TAX_NOTE}</p>
+        <p className="text-xs text-muted-foreground">{TERMINATION_TAX_NOTE}</p>
       </CardBody>
     </Card>
   );
@@ -213,7 +213,9 @@ function CurrentRequest({
           deductions={termination.deductions}
         />
       </div>
-      {termination.note ? <p className="text-sm text-slate-700">Note: {termination.note}</p> : null}
+      {termination.note ? (
+        <p className="text-sm text-muted-foreground">Note: {termination.note}</p>
+      ) : null}
       {next ? (
         <Alert tone={termination.status === 'rejected' ? 'warning' : 'info'} live={false}>
           {next}
@@ -260,7 +262,7 @@ function AmountRows({
   const noun = kind === 'charges' ? 'charge' : 'deduction';
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-slate-900">{legend}</legend>
+      <legend className="text-sm font-medium text-foreground">{legend}</legend>
       {rows.map((row, index) => (
         <div
           key={index}
@@ -407,7 +409,7 @@ function RequestForm({
         onChange={(rows) => setDraft((d) => ({ ...d, deductions: rows }))}
       />
       {errors.deductions ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {errors.deductions}
         </p>
       ) : null}
@@ -416,7 +418,7 @@ function RequestForm({
           <Button variant="secondary" pending={previewing} onClick={() => void preview()}>
             Work it out with these
           </Button>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             The figures below do not include the charges and deductions as now typed.
           </p>
         </div>
@@ -431,7 +433,7 @@ function RequestForm({
         onChange={(event) => setDraft((d) => ({ ...d, note: event.target.value }))}
         className="[&_textarea]:font-sans"
       />
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         A second person approves it. On approval the charges and deductions are raised, the
         prepayment pays the open charges, and the refund is owed to the tenant until it is paid.
       </p>
@@ -521,9 +523,9 @@ function RefundPaidForm({
       onSubmit={submit}
       noValidate
       aria-label="Record the refund as paid"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm font-medium text-slate-900">
+      <p className="text-sm font-medium text-foreground">
         Record the refund of {formatMinor(termination.refundMinor)} as paid
       </p>
       {error ? <Alert tone="error">{error}</Alert> : null}

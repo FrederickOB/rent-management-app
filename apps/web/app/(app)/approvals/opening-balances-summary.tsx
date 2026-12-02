@@ -22,7 +22,7 @@ export function OpeningBalancesSummary({ batch }: { readonly batch: OpeningBalan
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border">
           {batch.owners.map((row) => (
             <tr key={row.owner.id} data-testid="approval-opening-owner">
               <Th scope="row" className="font-medium">

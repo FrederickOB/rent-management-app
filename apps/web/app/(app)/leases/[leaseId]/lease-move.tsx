@@ -130,7 +130,7 @@ export function MoveInReportCard({
         ) : null}
         {state.status === 'ready' && !state.data.report && !inProgress && !submitted ? (
           <>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               No move-in inspection has been done for this lease.
             </p>
             {canInspect && MOVE_IN_STATUSES.includes(lease.status) ? (
@@ -214,7 +214,7 @@ export function MoveOutCard({
         {error ? <Alert tone="error">{error}</Alert> : null}
         {current ? (
           <>
-            <p className="text-sm text-slate-800">
+            <p className="text-sm text-foreground">
               {MOVE_OUT_KIND_LABELS[current.kind]}: {moveOutReasonText(current.reason)},{' '}
               {current.kind === 'deposit_settlement' ? 'lease ended ' : 'last day '}
               {formatBusinessDate(current.plannedDate)}.
@@ -231,7 +231,7 @@ export function MoveOutCard({
         ) : null}
         {offerSettlement && state.status === 'ready' ? (
           <div className="space-y-2">
-            <p className="text-sm text-slate-800">
+            <p className="text-sm text-foreground">
               The lease has ended and {formatMinor(state.data.depositHeldMinor)} of deposit is still
               held. Settle it: deductions if any, the final statement, one approval and the refund.
             </p>

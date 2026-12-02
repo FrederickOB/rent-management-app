@@ -76,13 +76,13 @@ export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
                   <Th>Added</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr
                     key={row.id}
                     data-testid="rule-row"
                     data-status={row.verificationStatus}
-                    className={cn(row.verificationStatus === 'unverified' && 'bg-amber-50')}
+                    className={cn(row.verificationStatus === 'unverified' && 'bg-warning-soft')}
                   >
                     <Td className="font-mono text-xs break-all">
                       {row.country} {row.key}
@@ -100,12 +100,16 @@ export function RulesView({ canAdd }: { readonly canAdd: boolean }) {
                         {VERIFICATION_LABELS[row.verificationStatus]}
                       </Badge>
                       {row.verifiedBy ? (
-                        <span className="block text-xs text-slate-600">by {row.verifiedBy}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          by {row.verifiedBy}
+                        </span>
                       ) : null}
                     </Td>
                     <Td className="text-xs">
                       {row.source}
-                      {row.notes ? <span className="block text-slate-600">{row.notes}</span> : null}
+                      {row.notes ? (
+                        <span className="block text-muted-foreground">{row.notes}</span>
+                      ) : null}
                     </Td>
                     <Td className="text-xs">
                       {row.createdBy}, {formatTime(row.createdAt, 'UTC')}

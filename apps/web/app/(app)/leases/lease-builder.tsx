@@ -283,7 +283,9 @@ export function LeaseBuilder({
                 className="[&_textarea]:font-sans"
               />
               {tried && service.problem ? (
-                <p className="text-sm font-medium text-red-700 sm:col-span-2">{service.problem}</p>
+                <p className="text-sm font-medium text-destructive sm:col-span-2">
+                  {service.problem}
+                </p>
               ) : null}
             </CardBody>
           </Card>

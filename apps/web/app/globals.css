@@ -121,6 +121,18 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /*
+   * Breadcrumbs (M13 plan 4.4): every detail page writes them the same way, a nav named
+   * "Breadcrumb" with links and a separator, so one rule styles them all.
+   */
+  nav[aria-label='Breadcrumb'] {
+    @apply text-sm text-muted-foreground;
+  }
+
+  nav[aria-label='Breadcrumb'] a {
+    @apply text-muted-foreground no-underline hover:text-foreground hover:underline;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }

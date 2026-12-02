@@ -17,13 +17,13 @@ export function RuleList({
   const list = [...seen.values()].sort((a, b) => a.key.localeCompare(b.key));
   if (list.length === 0) return null;
   return (
-    <div className="space-y-1 text-xs text-slate-700" data-testid="rule-list">
-      <p className="font-medium text-slate-800">{label}</p>
+    <div className="space-y-1 text-xs text-muted-foreground" data-testid="rule-list">
+      <p className="font-medium text-foreground">{label}</p>
       <ul className="space-y-0.5">
         {list.map((rule) => (
           <li key={rule.key} data-testid="rule-used" data-rule-key={rule.key}>
             {ruleName(rule.key) === rule.key ? rule.key : `${ruleName(rule.key)} (${rule.key})`}:{' '}
-            <span className={warns(rule) ? 'font-medium text-amber-900' : undefined}>
+            <span className={warns(rule) ? 'font-medium text-warning-soft-foreground' : undefined}>
               {verificationLabel(rule)}
             </span>
           </li>

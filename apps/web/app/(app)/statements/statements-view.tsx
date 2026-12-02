@@ -99,7 +99,7 @@ export function StatementsView({
             <Empty>No statement yet. Last month’s are drafted on the 1st.</Empty>
           ) : null}
           {state.status === 'ready' && state.data.length > 0 ? (
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {state.data.map((row) => (
                 <StatementRow key={row.id} row={row} />
               ))}
@@ -121,7 +121,7 @@ function StatementRow({ row }: { readonly row: OwnerStatementView }) {
         <Link href={`/statements/${row.id}`} className="font-medium underline underline-offset-2">
           {row.owner.name}, {monthLabel(row.month)}
         </Link>
-        <span className="block text-slate-600">
+        <span className="block text-muted-foreground">
           {row.issuedAt
             ? `Issued ${formatTime(row.issuedAt, row.ownerTimeZone)}${row.issuedBy ? ` by ${row.issuedBy.name}` : ''}`
             : `Worked out ${formatTime(row.generatedAt, row.ownerTimeZone)}`}
@@ -171,7 +171,7 @@ function DraftForm({ owners }: { readonly owners: readonly { id: string; name: s
       <CardBody>
         <form onSubmit={submit} noValidate aria-label="Draft a statement" className="space-y-3">
           {error ? <Alert tone="error">{error}</Alert> : null}
-          <p className="text-sm text-slate-700" data-testid="issue-locks-note">
+          <p className="text-sm text-muted-foreground" data-testid="issue-locks-note">
             {ISSUE_LOCKS_NOTE}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">

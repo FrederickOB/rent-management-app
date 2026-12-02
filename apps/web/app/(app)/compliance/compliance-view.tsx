@@ -88,7 +88,7 @@ export function ComplianceView() {
           <Empty>Nothing needs doing.</Empty>
         ) : null}
         {state.status === 'ready' && state.data.length > 0 ? (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {sorted.map((item, index) => {
               const href = complianceHref(item);
               const due = dueText(item);
@@ -103,15 +103,15 @@ export function ComplianceView() {
                     <Badge tone={item.kind === 'rent_tax_overdue' ? 'red' : 'amber'}>
                       {COMPLIANCE_KIND_LABELS[item.kind]}
                     </Badge>
-                    {due ? <span className="text-slate-700">{due}</span> : null}
+                    {due ? <span className="text-muted-foreground">{due}</span> : null}
                     {item.amountMinor !== null ? (
                       <span className="font-semibold tabular-nums">
                         {formatMinor(item.amountMinor)}
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-slate-900">{item.description}</p>
-                  <p className="text-slate-600">
+                  <p className="text-foreground">{item.description}</p>
+                  <p className="text-muted-foreground">
                     {[item.owner?.name, item.property?.name, item.lease?.unitCode]
                       .filter(Boolean)
                       .join(' · ')}

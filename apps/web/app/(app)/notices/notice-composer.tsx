@@ -281,7 +281,7 @@ export function NoticeComposer({ start }: { readonly start: ComposerStart }) {
           <CardHeader title="What and to whom" />
           <CardBody>
             {editing ? (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-muted-foreground">
                 {info?.label ?? editing.typeLabel}
                 {editing.tenant ? ` to ${editing.tenant.name}` : ''}
                 {editing.unitCode ? ` (${editing.unitCode})` : ''}. The type and the lease stay as
@@ -333,7 +333,7 @@ export function NoticeComposer({ start }: { readonly start: ComposerStart }) {
                     />
                     {blocks.length > 1 ? (
                       <fieldset className="space-y-2">
-                        <legend className="text-sm font-medium text-slate-800">
+                        <legend className="text-sm font-medium text-foreground">
                           Blocks (none ticked: the whole property)
                         </legend>
                         {blocks.map((block) => (
@@ -406,7 +406,7 @@ export function NoticeComposer({ start }: { readonly start: ComposerStart }) {
             <Button type="submit" pending={saving}>
               {editing ? 'Save the draft' : 'Save as a draft'}
             </Button>
-            <p className="self-center text-sm text-slate-600">
+            <p className="self-center text-sm text-muted-foreground">
               Nothing is sent yet. The draft’s page has the preview, then submitting or issuing.
             </p>
           </div>
@@ -415,14 +415,14 @@ export function NoticeComposer({ start }: { readonly start: ComposerStart }) {
 
       <aside className="space-y-4" aria-label="Checks">
         {checking ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Checking…
           </p>
         ) : null}
         {checkProblem ? <Alert tone="error">{checkProblem}</Alert> : null}
         {check ? <ComposeChecks check={check} /> : null}
         {!ready && info ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             {info.needsLease ? 'Choose the lease to see the checks.' : 'Choose the property.'}
           </p>
         ) : null}
@@ -455,9 +455,11 @@ function FieldInput({
     const picked = Array.isArray(value) ? value : [];
     return (
       <fieldset className="space-y-2" data-testid={`field-${field}`}>
-        <legend className="text-sm font-medium text-slate-800">{shown}</legend>
+        <legend className="text-sm font-medium text-foreground">{shown}</legend>
         {invoices.length === 0 ? (
-          <p className="text-sm text-slate-600">No overdue invoice on the ledger for this lease.</p>
+          <p className="text-sm text-muted-foreground">
+            No overdue invoice on the ledger for this lease.
+          </p>
         ) : (
           invoices.map((invoice) => (
             <CheckboxField
@@ -474,7 +476,7 @@ function FieldInput({
             />
           ))
         )}
-        {error ? <p className="text-sm font-medium text-red-700">{error}</p> : null}
+        {error ? <p className="text-sm font-medium text-destructive">{error}</p> : null}
       </fieldset>
     );
   }
@@ -529,8 +531,8 @@ function ComposeChecks({ check }: { readonly check: NoticeCompose }) {
       {check.earliest ? (
         <Card>
           <CardBody>
-            <p className="text-sm font-medium text-slate-900">Earliest lawful date</p>
-            <p className="text-sm text-slate-700" data-testid="earliest-date">
+            <p className="text-sm font-medium text-foreground">Earliest lawful date</p>
+            <p className="text-sm text-muted-foreground" data-testid="earliest-date">
               {earliestText(check.earliest)}
             </p>
           </CardBody>
@@ -559,7 +561,7 @@ function ComposeChecks({ check }: { readonly check: NoticeCompose }) {
         </CardBody>
       </Card>
       {check.prefill.arrears ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           Arrears on the ledger: {formatMinor(check.prefill.arrears.amountMinor)} as of{' '}
           {formatBusinessDate(check.prefill.arrears.asOf)}.
         </p>

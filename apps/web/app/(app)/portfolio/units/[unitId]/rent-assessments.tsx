@@ -114,7 +114,7 @@ export function RentAssessments({
         {data === null && !problem ? <Loading what="assessments" /> : null}
         {data?.assessments.length === 0 ? <Empty>No assessment is recorded.</Empty> : null}
         {data?.assessments.length ? (
-          <ul className="divide-y divide-slate-100 text-sm" aria-label="Assessments">
+          <ul className="divide-y divide-border text-sm" aria-label="Assessments">
             {data.assessments.map((a) => (
               <AssessmentItem
                 key={a.id}
@@ -158,7 +158,7 @@ function AssessmentItem({
         <Badge tone={a.status === 'active' ? 'green' : 'dark'}>
           {ASSESSMENT_STATUS_LABELS[a.status]}
         </Badge>
-        <span className="text-slate-600">
+        <span className="text-muted-foreground">
           Recorded {a.recordedByName ? `by ${a.recordedByName}, ` : ''}
           {formatTime(a.recordedAt, timeZone)}
         </span>
@@ -169,12 +169,12 @@ function AssessmentItem({
         ) : null}
       </div>
       {a.replacesId ? (
-        <p className="text-slate-700">
+        <p className="text-muted-foreground">
           Corrects an earlier record{a.reason ? `: ${a.reason}` : '.'}
         </p>
       ) : null}
       {a.voided ? (
-        <p className="text-slate-700">
+        <p className="text-muted-foreground">
           Voided {a.voided.byName ? `by ${a.voided.byName}, ` : ''}
           {formatTime(a.voided.at, timeZone)}: {a.voided.reason}
         </p>
@@ -297,10 +297,10 @@ function AssessmentForm({
       onSubmit={submit}
       noValidate
       aria-label={label}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {replacing ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           The correction is a new record that replaces this one. The old record stays listed.
         </p>
       ) : null}
@@ -406,9 +406,9 @@ function VoidForm({
       onSubmit={submit}
       noValidate
       aria-label="Void the assessment"
-      className="space-y-3 rounded-md border border-red-200 bg-red-50 p-3"
+      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-3"
     >
-      <p className="text-sm text-red-900">
+      <p className="text-sm text-destructive-soft-foreground">
         Void this assessment, recorded in error? It stays listed as voided and no longer bars a
         notice to quit.
       </p>

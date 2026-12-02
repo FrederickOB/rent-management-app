@@ -172,7 +172,7 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
                 <Th>Why</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {state.data.map((row) => (
                 <tr key={row.eventKey} data-testid="not-assessed-row">
                   <Td className="whitespace-nowrap">
@@ -197,7 +197,7 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
                         {row.unitCode}
                       </Link>
                     ) : null}
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       {ownerNames.get(row.ownerId) ?? 'An owner'}
                     </p>
                   </Td>
@@ -205,7 +205,7 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
                   <Td className="min-w-64 space-y-1">
                     <p className="font-medium">{NOT_ASSESSED_REASON_LABELS[row.reason]}</p>
                     {row.ruleKey ? <p className="font-mono text-xs">{row.ruleKey}</p> : null}
-                    <p className="text-xs text-slate-700">{row.message}</p>
+                    <p className="text-xs text-muted-foreground">{row.message}</p>
                   </Td>
                 </tr>
               ))}
@@ -406,7 +406,7 @@ function ReportBody({
       <RulesWarning rules={report.items.flatMap((i) => i.rules)} apiWarnings={report.warnings} />
       <RuleList rules={report.items.flatMap((i) => i.rules)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-900">
+        <p className="text-sm font-medium text-foreground">
           {report.ownerName}, {periodWords({ from: report.from, to: report.to })}
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Download the report">
@@ -430,14 +430,14 @@ function ReportBody({
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         {facts.map((fact) => (
           <div key={fact.key} className="min-w-0" data-testid={`rent-tax-total-${fact.key}`}>
-            <dt className="text-slate-600">{fact.label}</dt>
-            <dd className="text-lg font-semibold tabular-nums text-slate-900">
+            <dt className="text-muted-foreground">{fact.label}</dt>
+            <dd className="text-lg font-semibold tabular-nums text-foreground">
               {formatMinor(fact.value)}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Receipts are reported by the period they were accounted in, so a report for a locked month
         never changes. A reversed payment shows its tax reversed.
       </p>
@@ -452,11 +452,11 @@ function ReportBody({
         />
       )}
       <div className="space-y-2" data-testid="gra-payments">
-        <h3 className="text-sm font-semibold text-slate-900">GRA payments in this period</h3>
+        <h3 className="text-sm font-semibold text-foreground">GRA payments in this period</h3>
         {report.graPayments.length === 0 ? (
           <Empty>None recorded.</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {report.graPayments.map((payment) => (
               <li
                 key={payment.id}

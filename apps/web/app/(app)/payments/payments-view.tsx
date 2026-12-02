@@ -59,8 +59,13 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
   }, [gate, load]);
 
   return (
-    <Card>
-      <CardBody>
+    <Card className="overflow-hidden">
+      {/* The index template (M13 plan 4.5): filters above the table, in a bar of their own. */}
+      <div
+        role="search"
+        aria-label="Filter payments"
+        className="border-b border-border bg-muted/60 px-4 py-4 sm:px-6"
+      >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField
             label="Status"
@@ -93,6 +98,8 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
             onChange={(event) => setTo(event.target.value)}
           />
         </div>
+      </div>
+      <CardBody>
         {leaseId ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge tone="blue">Showing one lease</Badge>
@@ -118,7 +125,7 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr key={row.id} data-testid="payment-row">
                     <Td className="whitespace-nowrap">
@@ -129,17 +136,23 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                         {formatBusinessDate(row.receivedOn)}
                       </Link>
                     </Td>
-                    <Td className="text-right tabular-nums">{formatMinor(row.amountMinor)}</Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {formatMinor(row.amountMinor)}
+                    </Td>
                     <Td>
                       {PAYMENT_METHOD_LABELS[row.method]}
                       {row.collectorName ? (
-                        <p className="text-xs text-slate-600">Collected by {row.collectorName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Collected by {row.collectorName}
+                        </p>
                       ) : null}
                     </Td>
                     <Td>
-                      {row.tenantName ?? <span className="text-slate-600">No lease yet</span>}
+                      {row.tenantName ?? (
+                        <span className="text-muted-foreground">No lease yet</span>
+                      )}
                       {row.unitCode ? (
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           <span className="font-mono">{row.unitCode}</span>
                           {row.propertyName ? ` · ${row.propertyName}` : ''}
                         </p>
@@ -155,7 +168,7 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
               </tbody>
             </Table>
             {rows.length >= LIMIT ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Showing the first {LIMIT}. Narrow the dates to find others.
               </p>
             ) : null}

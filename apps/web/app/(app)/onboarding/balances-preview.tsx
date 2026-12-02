@@ -40,11 +40,11 @@ export function BalancesPreview({
 
   return (
     <section className="space-y-4" data-testid="balances-preview">
-      <h3 className="text-sm font-semibold text-slate-900">
+      <h3 className="text-sm font-semibold text-foreground">
         {adjustment ? 'Each lease before and after the adjustment' : 'Each lease after commit'}, on
         the cut-over of {formatBusinessDate(preview.cutOverDate)}
       </h3>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Check these against the landlord’s own records before asking for approval.
       </p>
       <Table caption="Leases after commit">
@@ -61,7 +61,7 @@ export function BalancesPreview({
             <Th className="text-right">Withholding to certify</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border">
           {preview.leases.map((lease) => {
             const changed = new Set(changedFigures(lease.before, lease.after));
             const money = (key: keyof Figures & `${string}Minor`) => (
@@ -79,14 +79,14 @@ export function BalancesPreview({
                 <Td>{lease.owner.name}</Td>
                 <Td className="text-right tabular-nums" data-testid="preview-balance">
                   {money('balanceMinor')}
-                  <span className="block text-xs text-slate-600">
+                  <span className="block text-xs text-muted-foreground">
                     {balanceWord(lease.after.balanceMinor)}
                   </span>
                 </Td>
                 <Td className="text-right tabular-nums">
                   {money('arrearsMinor')}
                   {lease.after.arrearsMinor > 0 ? (
-                    <span className="block text-xs text-slate-600">
+                    <span className="block text-xs text-muted-foreground">
                       {bucketsOf(lease.after.arrearsByAge)
                         .filter((b) => b.amountMinor > 0)
                         .map((b) => `${b.label}: ${formatMinor(b.amountMinor)}`)
@@ -130,7 +130,7 @@ export function BalancesPreview({
             <Th className="text-right">Rent tax outstanding</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border">
           {preview.owners.map((row) => (
             <tr key={row.owner.id} data-testid="preview-owner">
               <Td className="font-medium">{row.owner.name}</Td>
@@ -145,7 +145,7 @@ export function BalancesPreview({
               <Td className="text-right tabular-nums">
                 {formatMinor(row.rentTaxOutstandingMinor)}
                 {row.rentTaxDueOn ? (
-                  <span className="block text-xs text-slate-600">
+                  <span className="block text-xs text-muted-foreground">
                     due {formatBusinessDate(row.rentTaxDueOn)}
                   </span>
                 ) : null}
@@ -163,7 +163,7 @@ function Figure({ after, before }: { readonly after: string; readonly before: st
   if (before === null) return <>{after}</>;
   return (
     <>
-      <span className="block text-xs text-slate-500 line-through">{before}</span>
+      <span className="block text-xs text-muted-foreground line-through">{before}</span>
       <span className="font-medium">{after}</span>
     </>
   );

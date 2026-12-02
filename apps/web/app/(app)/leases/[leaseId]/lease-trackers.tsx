@@ -36,7 +36,7 @@ function RuleWarning({ rule }: { readonly rule: Trackers['stamping']['rule'] }) 
       {note.text}
     </Alert>
   ) : (
-    <p className="text-sm text-slate-600">{note.text}</p>
+    <p className="text-sm text-muted-foreground">{note.text}</p>
   );
 }
 
@@ -44,12 +44,12 @@ function Deadline({ deadline, today }: { readonly deadline: string; readonly tod
   const days = daysTo(today, deadline);
   return (
     <p className="text-sm">
-      <span className="text-slate-600">Deadline: </span>
+      <span className="text-muted-foreground">Deadline: </span>
       <strong>{formatBusinessDate(deadline)}</strong>
       {days !== null && days < 0 ? (
-        <strong className="text-red-700"> (overdue by {-days} days)</strong>
+        <strong className="text-destructive"> (overdue by {-days} days)</strong>
       ) : days !== null ? (
-        <span className="text-slate-700"> ({daysLeftLabel(days)})</span>
+        <span className="text-muted-foreground"> ({daysLeftLabel(days)})</span>
       ) : null}
     </p>
   );
@@ -67,8 +67,8 @@ function Tracker({
   readonly testId: string;
 }) {
   return (
-    <section data-testid={testId} className="space-y-3 rounded-md border border-slate-200 p-4">
-      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
+    <section data-testid={testId} className="space-y-3 rounded-md border border-border p-4">
+      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
         {title}
         {state === 'done' ? (
           <Badge tone="green">Done</Badge>
@@ -120,7 +120,7 @@ export function LeaseTrackers({
           testId="tracker-rent-control"
         >
           {!rentControl.applies ? (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Not tracked for this lease. Commercial leases are tracked only when your company
               chooses.
             </p>
@@ -165,27 +165,27 @@ export function LeaseTrackers({
         >
           {!formalLease.required ? (
             <>
-              <p className="text-sm text-slate-600">Not needed for a term of this length.</p>
+              <p className="text-sm text-muted-foreground">Not needed for a term of this length.</p>
               <RuleWarning rule={formalLease.rule} />
             </>
           ) : (
             <>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-muted-foreground">
                 For a term this long, the lease is also drawn up by a legal practitioner, signed in
                 ink and registered with the Lands Commission. The e-signed lease records the agreed
                 terms.
               </p>
               <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                 <div>
-                  <dt className="text-slate-600">Legal practitioner</dt>
+                  <dt className="text-muted-foreground">Legal practitioner</dt>
                   <dd>{formalLease.practitioner ?? 'Not recorded'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Wet-signed copy</dt>
+                  <dt className="text-muted-foreground">Wet-signed copy</dt>
                   <dd>{formalLease.wetSignedCopy ? 'Uploaded' : 'Not uploaded'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Lands Commission</dt>
+                  <dt className="text-muted-foreground">Lands Commission</dt>
                   <dd>
                     {formalLease.registeredOn
                       ? `${formalLease.registrationNumber ?? 'Registered'}, ${formatBusinessDate(formalLease.registeredOn)}`

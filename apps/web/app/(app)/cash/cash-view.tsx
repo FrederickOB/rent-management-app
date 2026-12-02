@@ -87,7 +87,7 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
                 {can.bank ? <Th>Banking</Th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => {
                 const mine = row.collectorPersonId === me.personId;
                 // What a new banking may ask for comes from the API (held less banking waiting).
@@ -126,7 +126,7 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
             </tbody>
             {rows.length > 1 ? (
               <tfoot>
-                <tr className="border-t border-slate-300">
+                <tr className="border-t border-input">
                   <Th scope="row" colSpan={2}>
                     Total
                   </Th>
@@ -192,12 +192,12 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
                 <Th>Photo</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="cash-record">
                   <Td className="whitespace-nowrap">
                     {formatBusinessDate(row.receivedOn)}
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       Recorded {formatTime(row.createdAt, timeZone)}
                     </p>
                   </Td>
@@ -205,7 +205,7 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
                   <Td>
                     {PAYMENT_METHOD_LABELS[row.method]}
                     {row.chequeNumber ? (
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-muted-foreground">
                         No. {row.chequeNumber}
                         {row.chequeBank ? `, ${row.chequeBank}` : ''}
                       </p>

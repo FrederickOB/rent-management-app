@@ -74,7 +74,7 @@ export function BillingHistory({ version }: { readonly version: number }) {
                     <Th>PDF</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {state.data[0].map((invoice) => (
                     <tr key={invoice.id} data-testid="subscription-invoice-row">
                       <Td className="font-medium">
@@ -89,7 +89,9 @@ export function BillingHistory({ version }: { readonly version: number }) {
                       <Td>{formatBusinessDate(invoice.dueOn)}</Td>
                       <Td className="text-right tabular-nums">{formatMinor(invoice.totalMinor)}</Td>
                       <Td
-                        className={invoice.pastDue ? 'font-medium text-amber-900' : undefined}
+                        className={
+                          invoice.pastDue ? 'font-medium text-warning-soft-foreground' : undefined
+                        }
                         data-testid="subscription-invoice-state"
                       >
                         {invoiceStateText(invoice)}
@@ -126,7 +128,7 @@ export function BillingHistory({ version }: { readonly version: number }) {
                     <Th>PDF</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {state.data[1].map((receipt) => (
                     <tr key={receipt.id} data-testid="subscription-receipt-row">
                       <Td className="font-medium">{receipt.number}</Td>
@@ -150,7 +152,7 @@ export function BillingHistory({ version }: { readonly version: number }) {
                             }
                           />
                         ) : stillPolling ? (
-                          <span className="text-slate-600">The PDF is being made…</span>
+                          <span className="text-muted-foreground">The PDF is being made…</span>
                         ) : (
                           '—'
                         )}

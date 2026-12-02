@@ -177,7 +177,7 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
       {breadcrumb}
       <div className="space-y-2">
         <PageHeader title={`${detail.owner.name}, ${monthLabel(detail.month)}`} />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span data-testid="statement-status">
             <Badge tone={detail.status === 'issued' ? 'green' : 'amber'}>
               {detail.status === 'issued' ? 'Issued' : 'Draft'}
@@ -189,7 +189,7 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
             zone ({detail.companyTimeZone})
           </span>
         </p>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Times are in the owner’s time zone. Worked out {formatTime(detail.generatedAt, zone)}
           {detail.issuedAt
             ? `; issued ${formatTime(detail.issuedAt, zone)}${detail.issuedBy ? ` by ${detail.issuedBy.name}` : ''}`
@@ -197,7 +197,7 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
           .
         </p>
         {detail.status === 'issued' ? (
-          <p className="text-sm text-slate-700" data-testid="statement-email">
+          <p className="text-sm text-muted-foreground" data-testid="statement-email">
             {statementEmailText(detail, zone)}
           </p>
         ) : null}
@@ -287,7 +287,7 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
             </ConfirmBox>
           ) : null}
           {detail.sha256 ? (
-            <p className="break-all text-xs text-slate-600">
+            <p className="break-all text-xs text-muted-foreground">
               Fingerprint (SHA-256) of the issued PDF:{' '}
               <span className="font-mono">{detail.sha256}</span>
             </p>
@@ -304,11 +304,13 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
               <Rows title="At the month’s end" rows={accrualRows(page)} />
             </div>
             <section aria-label="Occupancy" className="space-y-1">
-              <h3 className="text-sm font-semibold text-slate-900">Occupancy at the month’s end</h3>
+              <h3 className="text-sm font-semibold text-foreground">
+                Occupancy at the month’s end
+              </h3>
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                 {occupancyRows(page).map((row) => (
                   <div key={row.label} className="flex justify-between gap-2">
-                    <dt className="text-slate-700">{row.label}</dt>
+                    <dt className="text-muted-foreground">{row.label}</dt>
                     <dd className="tabular-nums">{row.value}</dd>
                   </div>
                 ))}
@@ -339,7 +341,7 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
           />
           <CardBody>
             <Rows title="Money held for the owner" rows={agentRows(detail.figures.agent)} />
-            <p className="text-sm text-slate-700" data-testid="rent-tax-held-back">
+            <p className="text-sm text-muted-foreground" data-testid="rent-tax-held-back">
               {detail.figures.agent.graPaidBy === 'agency'
                 ? `The agency pays this owner’s rent tax to GRA, so ${formatMinor(detail.figures.agent.rentTaxHeldBackMinor)} of rent tax payable is held back before anything is paid to the owner.`
                 : 'The owner pays their own rent tax to GRA, so none is held back.'}
@@ -390,7 +392,7 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
               />
             ) : null}
             {detail.figures.processingFeesMinor !== 0 ? (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-muted-foreground">
                 Payment processing fees in the month:{' '}
                 {formatMinor(detail.figures.processingFeesMinor)}.
               </p>
@@ -405,14 +407,14 @@ export function StatementDetailView({ statementId }: { readonly statementId: str
 function Rows({ title, rows }: { readonly title: string; readonly rows: readonly StatementRow[] }) {
   return (
     <section aria-label={title} className="space-y-1">
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-      <dl className="divide-y divide-slate-100 rounded-md border border-slate-200 text-sm">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <dl className="divide-y divide-border rounded-md border border-border text-sm">
         {rows.map((row) => (
           <div
             key={row.key}
             className={cn(
               'flex flex-wrap justify-between gap-2 px-3 py-1.5',
-              row.part && 'pl-6 text-slate-700',
+              row.part && 'pl-6 text-muted-foreground',
             )}
             data-testid={`row-${row.key}`}
           >
@@ -438,8 +440,8 @@ function Expenses({
   if (expenses.length === 0) return null;
   return (
     <section aria-label="Expenses" className="space-y-1">
-      <h3 className="text-sm font-semibold text-slate-900">Expenses recorded in the month</h3>
-      <ul className="divide-y divide-slate-100 text-sm">
+      <h3 className="text-sm font-semibold text-foreground">Expenses recorded in the month</h3>
+      <ul className="divide-y divide-border text-sm">
         {expenses.map((e) => (
           <li
             key={e.id}

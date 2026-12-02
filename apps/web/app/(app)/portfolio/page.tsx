@@ -42,7 +42,7 @@ export default async function PortfolioPage({
             {canImport ? (
               <Link
                 href="/portfolio/import"
-                className={`${buttonLink} border border-slate-300 bg-white text-slate-900 hover:bg-slate-100`}
+                className={`${buttonLink} border border-input bg-card text-foreground hover:bg-accent`}
               >
                 Import from a spreadsheet
               </Link>

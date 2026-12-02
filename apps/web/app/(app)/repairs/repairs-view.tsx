@@ -248,8 +248,9 @@ export function RepairsView({ can }: { readonly can: BoardPermissions }) {
           data-testid="board-group"
           data-status={group.status}
         >
-          <h2 id={`group-${group.status}`} className="text-base font-semibold text-slate-900">
-            {group.label} <span className="font-normal text-slate-600">({group.jobs.length})</span>
+          <h2 id={`group-${group.status}`} className="text-base font-semibold text-foreground">
+            {group.label}{' '}
+            <span className="font-normal text-muted-foreground">({group.jobs.length})</span>
           </h2>
           <ul className="grid gap-3 md:grid-cols-2">
             {group.jobs.map((job) => (
@@ -275,8 +276,8 @@ function JobCard({ job }: { readonly job: MaintenanceJob }) {
       data-testid="repair-row"
       data-ticket={job.ticket}
       className={cn(
-        'space-y-2 rounded-lg border bg-white p-4 text-sm shadow-sm',
-        emergency ? 'border-l-8 border-red-600' : 'border-slate-200',
+        'space-y-2 rounded-lg border bg-card p-4 text-sm shadow-sm',
+        emergency ? 'border-l-8 border-destructive' : 'border-border',
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -291,12 +292,12 @@ function JobCard({ job }: { readonly job: MaintenanceJob }) {
         <CategoryBadge job={job} />
         <OverdueBadge job={job} />
       </div>
-      <p className="break-words text-slate-900">{messageExcerpt(job.description, 160)}</p>
-      <p className="text-slate-700">
+      <p className="break-words text-foreground">{messageExcerpt(job.description, 160)}</p>
+      <p className="text-muted-foreground">
         <span className="font-mono">{job.unit?.code ?? 'Common area'}</span> · {job.property.name}
         {job.tenant ? ` · ${job.tenant.name}` : ''}
       </p>
-      <dl className="grid gap-x-4 gap-y-1 text-slate-700 sm:grid-cols-2">
+      <dl className="grid gap-x-4 gap-y-1 text-muted-foreground sm:grid-cols-2">
         <div>
           <dt className="sr-only">Reported</dt>
           <dd>
@@ -327,13 +328,13 @@ function JobCard({ job }: { readonly job: MaintenanceJob }) {
           </div>
         ) : null}
         <div>
-          <dt className="inline text-slate-600">Cost </dt>
+          <dt className="inline text-muted-foreground">Cost </dt>
           <dd className="inline tabular-nums" data-testid="job-cost">
             {costText(job)}
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-600">Files </dt>
+          <dt className="inline text-muted-foreground">Files </dt>
           <dd className="inline tabular-nums">{job.attachmentCount}</dd>
         </div>
       </dl>

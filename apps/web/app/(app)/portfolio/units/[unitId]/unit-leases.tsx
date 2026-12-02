@@ -71,13 +71,15 @@ export function UnitLeases({
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null && !problem ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading…
           </p>
         ) : null}
-        {rows?.length === 0 ? <p className="text-sm text-slate-600">No leases yet.</p> : null}
+        {rows?.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No leases yet.</p>
+        ) : null}
         {rows?.length ? (
-          <ul className="divide-y divide-slate-100 text-sm" aria-label="Leases on this unit">
+          <ul className="divide-y divide-border text-sm" aria-label="Leases on this unit">
             {rows.map((row) => (
               <li
                 key={row.id}

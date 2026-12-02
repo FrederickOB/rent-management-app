@@ -109,11 +109,14 @@ export function TotpChallenge() {
           <button
             type="button"
             onClick={switchMode}
-            className="font-medium text-slate-700 underline underline-offset-2"
+            className="font-medium text-muted-foreground underline underline-offset-2"
           >
             {mode === 'totp' ? 'Use a backup code instead' : 'Use my authenticator app instead'}
           </button>
-          <Link href="/sign-in" className="font-medium text-slate-700 underline underline-offset-2">
+          <Link
+            href="/sign-in"
+            className="font-medium text-muted-foreground underline underline-offset-2"
+          >
             Start again
           </Link>
         </div>

@@ -245,7 +245,7 @@ export function ExpenseForm({
             className="[&_textarea]:font-sans"
           />
           {status ? (
-            <p role="status" className="text-sm text-slate-700">
+            <p role="status" className="text-sm text-muted-foreground">
               {status}
             </p>
           ) : null}

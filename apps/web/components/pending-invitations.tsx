@@ -55,7 +55,7 @@ export function PendingInvitations() {
       <CardBody className="space-y-3">
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-border text-sm">
           {state.data.map((invitation) => (
             <li
               key={invitation.membershipId}
@@ -63,7 +63,7 @@ export function PendingInvitations() {
               data-testid="pending-invitation"
             >
               <span>
-                <span className="font-medium text-slate-900">{invitation.companyName}</span>, as{' '}
+                <span className="font-medium text-foreground">{invitation.companyName}</span>, as{' '}
                 {roleLabel(invitation.role)}
               </span>
               <span className="flex gap-2">

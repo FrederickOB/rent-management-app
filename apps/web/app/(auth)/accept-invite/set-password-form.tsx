@@ -27,7 +27,7 @@ export function SetPasswordForm({ token }: { readonly token: string | null }) {
         <CardHeader title={<span className="text-xl">This link has expired</span>} />
         <CardBody>
           <Alert tone="error">This link is not valid, has expired or has already been used.</Alert>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             {LINK_LIFETIMES_TEXT} Ask the person who invited you to send a new invitation.
           </p>
         </CardBody>

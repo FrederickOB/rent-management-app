@@ -126,7 +126,7 @@ export function BroadcastsView() {
                 <Th className="text-right">Failed or not sent</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="broadcast-row">
                   <Td>
@@ -136,7 +136,7 @@ export function BroadcastsView() {
                     >
                       {row.topic}
                     </Link>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       <Badge tone={row.status === 'sending' ? 'blue' : 'green'}>
                         {BROADCAST_STATUS_LABELS[row.status]}
                       </Badge>
@@ -145,7 +145,7 @@ export function BroadcastsView() {
                   <Td>{row.audienceLabel}</Td>
                   <Td>
                     <time dateTime={row.confirmedAt}>{formatTime(row.confirmedAt, timeZone)}</time>
-                    <p className="text-xs text-slate-600">by {row.createdBy.name}</p>
+                    <p className="text-xs text-muted-foreground">by {row.createdBy.name}</p>
                   </Td>
                   <Td className="text-right tabular-nums">{row.audienceCount}</Td>
                   <Td className="text-right tabular-nums">

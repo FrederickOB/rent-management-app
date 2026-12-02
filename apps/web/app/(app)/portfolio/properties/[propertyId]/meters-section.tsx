@@ -84,9 +84,9 @@ export function MetersSection({
           />
         ) : null}
         {property.meters.length === 0 ? (
-          <p className="text-sm text-slate-600">No meters yet.</p>
+          <p className="text-sm text-muted-foreground">No meters yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {property.meters.map((meter) => (
               <MeterItem
                 key={meter.id}
@@ -160,15 +160,15 @@ function MeterItem({
     <li className="space-y-2 py-3" data-testid="meter">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1 text-sm">
-          <p className="font-medium text-slate-900">
+          <p className="font-medium text-foreground">
             {UTILITY_LABELS[meter.utility]} · {meter.supplier} ·{' '}
             <span className="font-mono">{meter.meterNumber}</span>{' '}
             <Badge>{METER_TYPE_LABELS[meter.meterType]}</Badge>
           </p>
-          <p className="break-words text-slate-700">
+          <p className="break-words text-muted-foreground">
             {served.length ? `Serves ${served.join(', ')}` : 'Not linked to a unit yet'}
           </p>
-          {meter.notes ? <p className="break-words text-slate-600">{meter.notes}</p> : null}
+          {meter.notes ? <p className="break-words text-muted-foreground">{meter.notes}</p> : null}
         </div>
         {canManage && mode === 'view' ? (
           <div className="flex flex-wrap gap-2">
@@ -229,7 +229,7 @@ function MeterItem({
         <form
           onSubmit={saveUnits}
           aria-label={`Units served by ${meterName(meter)}`}
-          className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3"
+          className="space-y-3 rounded-md border border-border bg-muted p-3"
         >
           <MultiSelect
             legend="Units served"
@@ -379,7 +379,7 @@ function AddMeterForm({
       onSubmit={submit}
       noValidate
       aria-label="Add a meter"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-3"
+      className="space-y-4 rounded-md border border-border bg-muted p-3"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -520,7 +520,7 @@ function EditMeterForm({
       onSubmit={submit}
       noValidate
       aria-label={`Edit ${meterName(meter)}`}
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-3"
+      className="space-y-4 rounded-md border border-border bg-muted p-3"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <SupplierField

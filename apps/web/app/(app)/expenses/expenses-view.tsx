@@ -168,7 +168,7 @@ export function ExpensesView({
             <Empty>No expense matches.</Empty>
           ) : null}
           {state.status === 'ready' && state.data.length > 0 ? (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-border">
               {state.data.map((row) => (
                 <ExpenseItem
                   key={row.id}
@@ -213,16 +213,20 @@ function ExpenseItem({
     <li className="space-y-2 py-3 text-sm" data-testid="expense-row">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <p className={reversed ? 'text-slate-500 line-through' : 'font-medium text-slate-900'}>
+          <p
+            className={
+              reversed ? 'text-muted-foreground line-through' : 'font-medium text-foreground'
+            }
+          >
             {row.supplierName} · {row.categoryLabel}
           </p>
-          <p className="text-slate-700">
+          <p className="text-muted-foreground">
             {formatBusinessDate(row.expenseDate)} · {row.property.name}
             {row.unit ? (
               <span className="ml-1 font-mono text-xs">{row.unit.code}</span>
             ) : null} · {row.owner.name}
           </p>
-          <p className="text-slate-600">
+          <p className="text-muted-foreground">
             {PAID_BY_LABELS[row.paidBy]}
             {row.paidOn ? `; paid ${formatBusinessDate(row.paidOn)}` : ''}
             {row.job ? (
@@ -241,9 +245,9 @@ function ExpenseItem({
               </>
             ) : null}
           </p>
-          {row.note ? <p className="whitespace-pre-wrap text-slate-800">{row.note}</p> : null}
+          {row.note ? <p className="whitespace-pre-wrap text-foreground">{row.note}</p> : null}
           {row.reversal ? (
-            <p className="text-slate-700">
+            <p className="text-muted-foreground">
               Reversed {formatTime(row.reversal.at, timeZone)}
               {row.reversal.byName ? ` by ${row.reversal.byName}` : ''}: {row.reversal.reason}
             </p>
@@ -253,7 +257,7 @@ function ExpenseItem({
           <span
             className={
               reversed
-                ? 'tabular-nums text-slate-500 line-through'
+                ? 'tabular-nums text-muted-foreground line-through'
                 : 'text-base font-semibold tabular-nums'
             }
           >
@@ -374,7 +378,7 @@ function PayForm({
       onSubmit={submit}
       noValidate
       aria-label={`Record ${row.supplierName} as paid`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -468,10 +472,10 @@ function ReverseForm({
       onSubmit={submit}
       noValidate
       aria-label={`Reverse the expense to ${row.supplierName}`}
-      className="space-y-3 rounded-md border border-red-200 bg-red-50 p-4"
+      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <p className="text-sm text-red-900">
+      <p className="text-sm text-destructive-soft-foreground">
         A reversal cancels the expense in the books with a new entry; the original is kept. Record
         the right amount as a new expense.
       </p>

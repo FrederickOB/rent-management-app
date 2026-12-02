@@ -95,7 +95,7 @@ export function LeaseLimited({
         <CardBody>
           <LeaseStatusBadge status={lease.status} />
           <p className="text-sm">{termLabel(lease.startDate, lease.endDate)}</p>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             You see a lease&rsquo;s unit and dates. Ask a manager for its terms.
           </p>
           {canRecordCash && isPayable(lease.status) ? (
@@ -112,8 +112,10 @@ export function LeaseLimited({
 function Fact({ label, value }: { readonly label: string; readonly value: string | null }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
-      <dd className="break-words">{value ?? <span className="text-slate-500">None</span>}</dd>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="break-words">
+        {value ?? <span className="text-muted-foreground">None</span>}
+      </dd>
     </div>
   );
 }
@@ -295,9 +297,9 @@ export function LeaseDetail({
         />
         <CardBody>
           {lease.parties.length === 0 ? (
-            <p className="text-sm text-slate-600">Nobody yet.</p>
+            <p className="text-sm text-muted-foreground">Nobody yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {lease.parties.map((p) => (
                 <li key={p.id} data-testid="party" className="space-y-1 py-2">
                   <p className="flex flex-wrap items-center gap-2">
@@ -305,7 +307,7 @@ export function LeaseDetail({
                     <Badge>{signerRoleLabel(p.role)}</Badge>
                     {!p.required ? <Badge>Optional</Badge> : null}
                   </p>
-                  <p className="text-slate-700">
+                  <p className="text-muted-foreground">
                     {[p.phone, p.email].filter(Boolean).join(' · ') || 'No phone or email'}
                     {p.paperSignedOn
                       ? ` · signed on paper ${formatBusinessDate(p.paperSignedOn)}`

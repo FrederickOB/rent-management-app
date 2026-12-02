@@ -71,7 +71,7 @@ export function SubscriptionInvoiceCards({
                 <Th className="text-right">Amount</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {invoice.lines.map((line, index) => (
                 <tr key={`${line.kind}-${index}`} data-testid="subscription-invoice-line">
                   <Td>{invoiceLineText(line)}</Td>
@@ -88,21 +88,21 @@ export function SubscriptionInvoiceCards({
           </Table>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-slate-600">Credited</dt>
+              <dt className="text-muted-foreground">Credited</dt>
               <dd className="tabular-nums" data-testid="invoice-credited">
                 {formatMinor(invoice.creditedMinor)}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-600">From prepaid credit</dt>
+              <dt className="text-muted-foreground">From prepaid credit</dt>
               <dd className="tabular-nums">{formatMinor(invoice.prepaidMinor)}</dd>
             </div>
             <div>
-              <dt className="text-slate-600">Paid</dt>
+              <dt className="text-muted-foreground">Paid</dt>
               <dd className="tabular-nums">{formatMinor(invoice.paidMinor)}</dd>
             </div>
             <div>
-              <dt className="text-slate-600">Left to pay</dt>
+              <dt className="text-muted-foreground">Left to pay</dt>
               <dd className="font-semibold tabular-nums" data-testid="invoice-outstanding">
                 {formatMinor(invoice.outstandingMinor)}
               </dd>
@@ -128,7 +128,7 @@ export function SubscriptionInvoiceCards({
                     <Th>PDF</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {invoice.creditNotes.map((note) => (
                     <tr key={note.id} data-testid="credit-note-row">
                       <Td className="font-medium">{note.number}</Td>
@@ -151,7 +151,7 @@ export function SubscriptionInvoiceCards({
                 </tbody>
               </Table>
             ) : (
-              <p className="text-sm text-slate-600">No credit note on this invoice.</p>
+              <p className="text-sm text-muted-foreground">No credit note on this invoice.</p>
             )}
             {children}
           </CardBody>
@@ -182,7 +182,7 @@ export function SubscriptionInvoiceCards({
                 <Th className="text-right">Days with a lease</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {snapshot.units.map((unit) => (
                 <tr key={`${unit.unitId}-${unit.leaseId}`} data-testid="snapshot-unit">
                   <Td className="font-medium">{unit.unitCode}</Td>
