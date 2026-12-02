@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { anyRefused, MediaPicker, usableFiles, type PickedFile } from '@/components/media';
 import { PropertyUnitFields } from '@/components/property-unit-fields';
+import { FormActions, FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -123,64 +124,68 @@ export function ReportRepairForm({
   }
 
   return (
-    <Card>
-      <CardBody>
-        <form onSubmit={submit} noValidate aria-label="Log a repair" className="space-y-4">
-          {error ? <Alert tone="error">{error}</Alert> : null}
-          {initial.conversationId ? (
-            <Alert tone="info" live={false}>
-              The repair is linked to the conversation it came from, so the tenant’s messages stay
-              with it.
-            </Alert>
-          ) : null}
-          <PropertyUnitFields
-            propertyId={place.propertyId}
-            unitId={place.unitId}
-            onChange={setPlace}
-            disabled={pending}
-            errors={tried ? { propertyId: errors.propertyId } : undefined}
-          />
-          <TextAreaField
-            label="What is wrong"
-            rows={4}
-            maxLength={2000}
-            value={description}
-            error={tried ? errors.description : undefined}
-            onChange={(event) => setDescription(event.target.value)}
-            className="[&_textarea]:font-sans"
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Category (optional)"
-              value={category}
-              options={[{ value: '', label: 'Decide when triaging' }, ...CATEGORY_OPTIONS]}
-              onChange={(event) => setCategory(event.target.value)}
+    <FormColumn>
+      <form onSubmit={submit} noValidate aria-label="Log a repair" className="space-y-6">
+        {error ? <Alert tone="error">{error}</Alert> : null}
+        <Card>
+          <CardBody>
+            {initial.conversationId ? (
+              <Alert tone="info" live={false}>
+                The repair is linked to the conversation it came from, so the tenant’s messages stay
+                with it.
+              </Alert>
+            ) : null}
+            <PropertyUnitFields
+              propertyId={place.propertyId}
+              unitId={place.unitId}
+              onChange={setPlace}
+              disabled={pending}
+              errors={tried ? { propertyId: errors.propertyId } : undefined}
             />
-            <SelectField
-              label="Priority (optional)"
-              value={priority}
-              hint="An emergency alerts the property’s managers and caretakers on WhatsApp and by SMS at once."
-              options={[{ value: '', label: 'Decide when triaging' }, ...PRIORITY_OPTIONS]}
-              onChange={(event) => setPriority(event.target.value)}
+            <TextAreaField
+              label="What is wrong"
+              rows={4}
+              maxLength={2000}
+              value={description}
+              error={tried ? errors.description : undefined}
+              onChange={(event) => setDescription(event.target.value)}
+              className="[&_textarea]:font-sans"
             />
-          </div>
-          <MediaPicker
-            label="Photos, videos and voice notes (optional)"
-            kinds={KINDS}
-            files={files}
-            onChange={setFiles}
-            disabled={pending}
-          />
-          {status ? (
-            <p role="status" className="text-sm text-slate-700">
-              {status}
-            </p>
-          ) : null}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Category (optional)"
+                value={category}
+                options={[{ value: '', label: 'Decide when triaging' }, ...CATEGORY_OPTIONS]}
+                onChange={(event) => setCategory(event.target.value)}
+              />
+              <SelectField
+                label="Priority (optional)"
+                value={priority}
+                hint="An emergency alerts the property’s managers and caretakers on WhatsApp and by SMS at once."
+                options={[{ value: '', label: 'Decide when triaging' }, ...PRIORITY_OPTIONS]}
+                onChange={(event) => setPriority(event.target.value)}
+              />
+            </div>
+            <MediaPicker
+              label="Photos, videos and voice notes (optional)"
+              kinds={KINDS}
+              files={files}
+              onChange={setFiles}
+              disabled={pending}
+            />
+          </CardBody>
+        </Card>
+        {status ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {status}
+          </p>
+        ) : null}
+        <FormActions>
           <Button type="submit" pending={pending}>
             Log the repair
           </Button>
-        </form>
-      </CardBody>
-    </Card>
+        </FormActions>
+      </form>
+    </FormColumn>
   );
 }

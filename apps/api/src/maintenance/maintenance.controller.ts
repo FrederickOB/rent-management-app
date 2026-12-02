@@ -258,6 +258,9 @@ export class ExpensesController {
       list: implement(contract.expenses.list).handler(async ({ input }) =>
         serialize(await e.list(a, input)),
       ),
+      total: implement(contract.expenses.total).handler(async ({ input }) =>
+        serialize(await e.total(a, input)),
+      ),
       get: implement(contract.expenses.get).handler(async ({ input }) =>
         serialize(await e.get(a, input.expenseId)),
       ),

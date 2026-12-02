@@ -73,7 +73,7 @@ export function QueuesPanel() {
                 <Th>State</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {queues.map((queue) => (
                 <tr key={queue.name} data-testid="ops-queue">
                   <Td className="font-mono text-xs">{queue.name}</Td>
@@ -81,7 +81,7 @@ export function QueuesPanel() {
                   <Td className="text-right tabular-nums">{queue.active}</Td>
                   <Td className="text-right tabular-nums">
                     {ageText(queue.oldestAgeSeconds)}
-                    <span className="block text-xs text-slate-600">
+                    <span className="block text-xs text-muted-foreground">
                       {thresholdsText(queue.warnAfterSeconds, queue.criticalAfterSeconds)}
                     </span>
                   </Td>
@@ -141,7 +141,7 @@ export function WebhooksPanel({ canReplay }: { readonly canReplay: boolean }) {
             {state.data.map((hook) => (
               <li
                 key={hook.id}
-                className="space-y-1 rounded-md border border-slate-200 p-3 text-sm"
+                className="space-y-1 rounded-md border border-border p-3 text-sm"
                 data-testid="ops-webhook"
                 data-webhook-id={hook.id}
               >
@@ -151,14 +151,14 @@ export function WebhooksPanel({ canReplay }: { readonly canReplay: boolean }) {
                   </Badge>
                   <span className="font-medium">{hook.provider}</span>
                   <span className="font-mono text-xs">{hook.eventType ?? 'unknown event'}</span>
-                  <span className="font-mono text-xs text-slate-600">{hook.eventId}</span>
+                  <span className="font-mono text-xs text-muted-foreground">{hook.eventId}</span>
                 </p>
-                <p className="text-slate-700">
+                <p className="text-muted-foreground">
                   Received {time(hook.receivedAt)}.
                   {hook.lastError ? ` Last error: ${hook.lastError}` : ''}
                 </p>
                 {hook.replayCount > 0 ? (
-                  <p className="text-slate-600">
+                  <p className="text-muted-foreground">
                     Replayed {hook.replayCount} {hook.replayCount === 1 ? 'time' : 'times'}
                     {hook.lastReplayedAt ? `, last ${time(hook.lastReplayedAt)}` : ''}
                     {hook.lastReplayedByName ? ` by ${hook.lastReplayedByName}` : ''}.
@@ -217,17 +217,17 @@ export function JobsPanel({ canRetry }: { readonly canRetry: boolean }) {
             {state.data.map((job) => (
               <li
                 key={job.id}
-                className="space-y-1 rounded-md border border-slate-200 p-3 text-sm"
+                className="space-y-1 rounded-md border border-border p-3 text-sm"
                 data-testid="ops-job"
                 data-job-id={job.id}
               >
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-medium">{job.name}</span>
-                  <span className="text-slate-600">
+                  <span className="text-muted-foreground">
                     {job.attempts} {job.attempts === 1 ? 'attempt' : 'attempts'}
                   </span>
                 </p>
-                <p className="text-slate-700">
+                <p className="text-muted-foreground">
                   {job.failedAt ? `Failed ${time(job.failedAt)}.` : 'Failed.'}
                   {job.lastError ? ` Last error: ${job.lastError}` : ''}
                   {job.retriedAt ? ` Run again ${time(job.retriedAt)}.` : ''}

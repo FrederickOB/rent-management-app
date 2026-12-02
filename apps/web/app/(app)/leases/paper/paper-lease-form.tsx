@@ -8,6 +8,7 @@ import { LeasePaperField } from '@/components/lease-paper-field';
 import { LeasePartiesEditor } from '@/components/lease-parties-editor';
 import { LeaseTermsFields } from '@/components/lease-terms-fields';
 import { TenantPicker, UnitPicker } from '@/components/record-pickers';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -149,7 +150,12 @@ export function PaperLeaseForm({
 
   const working = status !== null;
   return (
-    <form onSubmit={submit} noValidate aria-label="Record a paper lease" className="space-y-6">
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label="Record a paper lease"
+      className="max-w-3xl space-y-6"
+    >
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       <Card>
         <CardHeader
@@ -236,7 +242,7 @@ export function PaperLeaseForm({
             }}
           />
           {tried && parties.length === 0 ? (
-            <p className="text-sm font-medium text-red-700">Say who signed the lease.</p>
+            <p className="text-sm font-medium text-destructive">Say who signed the lease.</p>
           ) : null}
           <LeasePaperField
             ref={scan}
@@ -262,9 +268,9 @@ export function PaperLeaseForm({
         </Alert>
       ) : null}
       {tried && !working && !problem ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <FormActions>
         <Button type="submit" pending={working}>
           Record the lease
         </Button>
@@ -274,7 +280,7 @@ export function PaperLeaseForm({
         >
           Cancel
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

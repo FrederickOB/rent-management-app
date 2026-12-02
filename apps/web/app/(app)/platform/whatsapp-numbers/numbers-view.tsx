@@ -93,12 +93,12 @@ export function NumbersView() {
                   </Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {numbers.map((number) => (
                   <tr key={number.id} data-testid="number-row">
                     <Td>
                       <p className="font-medium">{number.displayPhone}</p>
-                      <p className="text-xs text-slate-600">{number.displayName}</p>
+                      <p className="text-xs text-muted-foreground">{number.displayName}</p>
                     </Td>
                     <Td>
                       {number.kind === 'shared'
@@ -113,7 +113,7 @@ export function NumbersView() {
                       <Badge tone={number.status === 'active' ? 'green' : 'dark'}>
                         {number.status === 'active' ? 'Active' : 'Retired'}
                       </Badge>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-muted-foreground">
                         Added {formatTime(number.createdAt, timeZone)}
                       </p>
                     </Td>

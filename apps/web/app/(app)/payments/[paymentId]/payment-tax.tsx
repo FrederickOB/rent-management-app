@@ -71,12 +71,12 @@ export function PaymentTax({ paymentId }: { readonly paymentId: string }) {
                     <Th>Due</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {state.data.items.map((item) => (
                     <tr key={item.id} data-testid="payment-tax-item">
                       <Td>
                         {taxItemLabel(item)}
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           {formatBusinessDate(item.valueDate)}
                         </p>
                       </Td>
@@ -109,8 +109,8 @@ export function PaymentTax({ paymentId }: { readonly paymentId: string }) {
           </>
         ) : null}
         {advance ? (
-          <div className="space-y-2 border-t border-slate-200 pt-4" data-testid="payment-advance">
-            <p className="text-sm text-slate-800">{advance.text}</p>
+          <div className="space-y-2 border-t border-border pt-4" data-testid="payment-advance">
+            <p className="text-sm text-foreground">{advance.text}</p>
             {advance.flag ? (
               <Alert tone="warning" live={false}>
                 {advance.flag}

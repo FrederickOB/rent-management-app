@@ -20,3 +20,4 @@ One page per decision: context, decision, consequences, alternatives, and when t
 | [ADR-014](ADR-014-api-contracts.md) | API contracts with oRPC | Accepted |
 | [ADR-015](ADR-015-infrastructure.md) | AWS CDK in TypeScript; ECS on Fargate behind CloudFront; separate staging and production accounts | Accepted |
 | [ADR-016](ADR-016-system-role-without-bypassrls.md) | The system role reaches company rows through explicit policies, not BYPASSRLS (RDS) | Accepted |
+| [ADR-017](ADR-017-design-system.md) | Shared design tokens in `packages/tokens`; shadcn in the web app only | Accepted |

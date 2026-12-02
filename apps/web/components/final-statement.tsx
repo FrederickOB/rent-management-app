@@ -14,21 +14,23 @@ export function FinalStatement({ statement }: { readonly statement: FinalStateme
   const check = checkStatement(statement);
   return (
     <div className="space-y-4 text-sm" data-testid="final-statement">
-      <p className="text-slate-700">
+      <p className="text-muted-foreground">
         Last day {formatBusinessDate(statement.lastDay)}
         {statement.early ? ': an early end, so agreed charges and the break clause apply.' : '.'}
       </p>
       {statementSections(statement).map((section) => (
         <section key={section.key} aria-label={section.title} className="space-y-1">
-          <h3 className="font-semibold text-slate-900">{section.title}</h3>
-          <dl className="divide-y divide-slate-100 rounded-md border border-slate-200">
+          <h3 className="font-semibold text-foreground">{section.title}</h3>
+          <dl className="divide-y divide-border rounded-md border border-border">
             {section.rows.map((row) => (
               <div
                 key={row.key}
                 className="flex flex-wrap justify-between gap-2 px-3 py-2"
                 data-testid={`statement-${row.key}`}
               >
-                <dt className={cn(row.strong ? 'font-semibold' : 'text-slate-700')}>{row.label}</dt>
+                <dt className={cn(row.strong ? 'font-semibold' : 'text-muted-foreground')}>
+                  {row.label}
+                </dt>
                 <dd className={cn('tabular-nums', row.strong && 'font-semibold')}>
                   {formatMinor(row.amountMinor)}
                 </dd>
@@ -38,7 +40,7 @@ export function FinalStatement({ statement }: { readonly statement: FinalStateme
         </section>
       ))}
       {statement.creditToArrears.length > 0 || statement.depositToArrears.length > 0 ? (
-        <details className="rounded-md border border-slate-200 px-3 py-2">
+        <details className="rounded-md border border-border px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">
             The lines it pays, oldest first
           </summary>
@@ -66,7 +68,9 @@ export function FinalStatement({ statement }: { readonly statement: FinalStateme
       <div
         className={cn(
           'space-y-1 rounded-md border px-3 py-2',
-          check.balances ? 'border-emerald-300 bg-emerald-50' : 'border-red-300 bg-red-50',
+          check.balances
+            ? 'border-success/40 bg-success-soft'
+            : 'border-destructive/40 bg-destructive-soft',
         )}
         data-testid="statement-balance"
         data-balances={check.balances ? 'true' : 'false'}

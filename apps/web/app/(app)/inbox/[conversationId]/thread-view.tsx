@@ -192,13 +192,19 @@ export function ThreadView({
     <>
       <Breadcrumb title={title} />
       <div className="space-y-2">
-        <PageHeader title={title} />
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <ConversationStateBadge state={detail.state} />
-          {detail.overdue ? <Badge tone="red">Overdue</Badge> : null}
-          {detail.handoverReason ? (
-            <Badge tone="blue">{HANDOVER_REASON_LABELS[detail.handoverReason]}</Badge>
-          ) : null}
+        <PageHeader
+          title={title}
+          badges={
+            <>
+              <ConversationStateBadge state={detail.state} />
+              {detail.overdue ? <Badge tone="red">Overdue</Badge> : null}
+              {detail.handoverReason ? (
+                <Badge tone="blue">{HANDOVER_REASON_LABELS[detail.handoverReason]}</Badge>
+              ) : null}
+            </>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {detail.tenant ? (
             <Link href={`/tenants/${detail.tenant.id}`} className="underline underline-offset-2">
               Tenant profile
@@ -219,7 +225,12 @@ export function ThreadView({
 
       {refreshProblem ? <Alert tone="warning">{refreshProblem}</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      {/*
+       * A conversation reads top to bottom, so the thread and the composer come first and the
+       * conversation's facts and actions sit beside them (not the detail template's aside-first
+       * order, which would put the actions above the messages on a phone).
+       */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader
@@ -247,7 +258,7 @@ export function ThreadView({
               ) : null}
               {olderProblem ? <Alert tone="error">{olderProblem}</Alert> : null}
               {messages.length === 0 ? (
-                <p className="text-sm text-slate-600">No messages yet.</p>
+                <p className="text-sm text-muted-foreground">No messages yet.</p>
               ) : (
                 <ol className="space-y-3" aria-label="Messages">
                   {messages.map((message) => (
@@ -294,11 +305,16 @@ export function ThreadView({
           {waWindow ? (
             <Card data-testid="whatsapp-window">
               <CardBody>
-                <p className={cn('text-sm', waWindow.open ? 'text-emerald-900' : 'text-slate-700')}>
+                <p
+                  className={cn(
+                    'text-sm',
+                    waWindow.open ? 'text-success-soft-foreground' : 'text-muted-foreground',
+                  )}
+                >
                   {waWindow.text}
                 </p>
                 {!waWindow.open ? (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-muted-foreground">
                     Outside the window, WhatsApp takes only an approved template.
                   </p>
                 ) : null}
@@ -310,7 +326,10 @@ export function ThreadView({
               <CardBody>
                 <p
                   data-testid="response-due"
-                  className={cn('text-sm', detail.overdue ? 'font-medium text-red-800' : '')}
+                  className={cn(
+                    'text-sm',
+                    detail.overdue ? 'font-medium text-destructive-soft-foreground' : '',
+                  )}
                 >
                   {due}
                 </p>
@@ -321,7 +340,7 @@ export function ThreadView({
           {canLogRepair && detail.state !== 'triage' && detail.units.length > 0 ? (
             <Card>
               <CardBody>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-muted-foreground">
                   A repair reported by SMS or email does not open a job by itself. Log it here.
                 </p>
                 <Link
@@ -370,22 +389,22 @@ function MessageItem({
       data-message-id={message.id}
       className={cn(
         'space-y-2 rounded-lg border p-3 text-sm',
-        inbound ? 'mr-6 border-slate-200 bg-slate-50' : 'ml-6 border-sky-200 bg-sky-50',
+        inbound ? 'mr-6 border-border bg-muted' : 'ml-6 border-info/40 bg-info-soft',
       )}
     >
-      <p className="flex flex-wrap items-center gap-2 text-slate-700">
-        <span className="font-medium text-slate-900">{authorLabel(message)}</span>
+      <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
+        <span className="font-medium text-foreground">{authorLabel(message)}</span>
         <ChannelBadge channel={message.channel} />
         <time dateTime={message.createdAt}>{formatTime(message.createdAt, timeZone)}</time>
       </p>
       {message.subject ? (
-        <p className="font-medium text-slate-900">Subject: {message.subject}</p>
+        <p className="font-medium text-foreground">Subject: {message.subject}</p>
       ) : null}
-      <p className="break-words whitespace-pre-wrap text-slate-900" data-testid="message-body">
+      <p className="break-words whitespace-pre-wrap text-foreground" data-testid="message-body">
         {message.body}
       </p>
       {message.templateKey ? (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted-foreground">
           Sent as the WhatsApp template “{message.templateKey}”, because the 24-hour window was
           closed.
         </p>
@@ -397,7 +416,7 @@ function MessageItem({
           arriving={Math.max(0, arriving)}
         />
       ) : null}
-      <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <MessageStatusBadge status={message.status} />
         {reason ? <span data-testid="message-status-reason">{reason}</span> : null}
         <span>
@@ -462,20 +481,20 @@ function Attachments({
                   {size ? ` (${size})` : ''}
                 </Button>
               ) : (
-                <span className="text-xs text-amber-900">
+                <span className="text-xs text-warning-soft-foreground">
                   A {KIND_WORDS[attachment.kind]} was not kept
                   {attachment.rejectReason ? `: ${attachment.rejectReason}` : ''}.
                 </span>
               )}
               {attachment.caption ? (
-                <p className="text-xs text-slate-700">{attachment.caption}</p>
+                <p className="text-xs text-muted-foreground">{attachment.caption}</p>
               ) : null}
             </li>
           );
         })}
       </ul>
       {arriving > 0 ? (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted-foreground">
           {arriving === 1 ? 'One more attachment is' : `${arriving} more attachments are`} being
           copied.
         </p>

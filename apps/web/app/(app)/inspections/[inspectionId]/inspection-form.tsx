@@ -15,6 +15,7 @@ import {
 } from '@/components/media';
 import { MoveInReportStatus } from '@/components/move-in-report';
 import { PageHeader } from '@/components/page-header';
+import { FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -178,19 +179,25 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
         <PageHeader
           title={`${kindLabel(inspection.kind)}, ${inspection.unit.code}`}
           description={`${inspection.property.name}${inspection.tenant ? ` · ${inspection.tenant.name}` : ''}`}
+          badges={
+            <>
+              <span data-testid="inspection-status">
+                <Badge tone={inspection.status === 'submitted' ? 'green' : 'amber'}>
+                  {inspectionStatusText(inspection)}
+                </Badge>
+              </span>
+              {moveOut && worse > 0 ? (
+                <Badge tone="amber">{worse} worse than at move-in</Badge>
+              ) : null}
+            </>
+          }
         />
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-          <span data-testid="inspection-status">
-            <Badge tone={inspection.status === 'submitted' ? 'green' : 'amber'}>
-              {inspectionStatusText(inspection)}
-            </Badge>
-          </span>
+        <p className="text-sm font-medium text-foreground">
           <span data-testid="inspection-progress">
             {progressText(inspection.itemsDone, inspection.itemCount)}
           </span>
-          {moveOut && worse > 0 ? <Badge tone="amber">{worse} worse than at move-in</Badge> : null}
         </p>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Started {formatTime(inspection.startedAt, timeZone)}
           {inspection.performedByName ? ` by ${inspection.performedByName}` : ''}
           {inspection.submittedAt
@@ -229,120 +236,122 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
           </Link>
         ) : null}
       </div>
-      {notice ? <Alert tone="success">{notice}</Alert> : null}
-      {moveOut && inspection.moveInInspectionId === null ? (
-        <Alert tone="warning" live={false}>
-          There is no move-in report for this lease, so nothing is compared item by item.
-        </Alert>
-      ) : null}
-      {moveOut && inspection.moveInInspectionId ? (
-        <p className="text-sm text-slate-700">
-          Each item shows its{' '}
-          <Link
-            href={`/inspections/${inspection.moveInInspectionId}`}
-            className="underline underline-offset-2"
-          >
-            move-in result
-          </Link>{' '}
-          beside it. Items now worse are marked.
-        </p>
-      ) : null}
+      <FormColumn>
+        {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {moveOut && inspection.moveInInspectionId === null ? (
+          <Alert tone="warning" live={false}>
+            There is no move-in report for this lease, so nothing is compared item by item.
+          </Alert>
+        ) : null}
+        {moveOut && inspection.moveInInspectionId ? (
+          <p className="text-sm text-muted-foreground">
+            Each item shows its{' '}
+            <Link
+              href={`/inspections/${inspection.moveInInspectionId}`}
+              className="underline underline-offset-2"
+            >
+              move-in result
+            </Link>{' '}
+            beside it. Items now worse are marked.
+          </p>
+        ) : null}
 
-      {inspection.moveInReport ? (
-        <Card>
-          <CardHeader
-            title="The move-in report"
-            description="Signed by every tenant party and the landlord’s representative."
-          />
+        {inspection.moveInReport ? (
+          <Card>
+            <CardHeader
+              title="The move-in report"
+              description="Signed by every tenant party and the landlord’s representative."
+            />
+            <CardBody>
+              <MoveInReportStatus report={inspection.moveInReport} />
+            </CardBody>
+          </Card>
+        ) : null}
+
+        {rooms.map((room) => (
+          <details
+            key={room.key}
+            open={editable || room.worsened > 0}
+            className="rounded-card border border-border bg-card"
+            data-testid="inspection-room"
+          >
+            <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-base font-semibold text-foreground">
+              {room.label}
+              <span className="text-sm font-normal text-muted-foreground">
+                {room.done} of {room.items.length}
+              </span>
+              {room.worsened > 0 ? <Badge tone="amber">{room.worsened} worse</Badge> : null}
+            </summary>
+            <ul className="divide-y divide-border border-t border-border">
+              {room.items.map((item) => (
+                <ItemRow
+                  key={item.id}
+                  inspection={inspection}
+                  item={item}
+                  editable={editable}
+                  onChanged={itemChanged}
+                  onBusy={onBusy}
+                />
+              ))}
+            </ul>
+          </details>
+        ))}
+
+        <Card data-testid="inspection-submit">
           <CardBody>
-            <MoveInReportStatus report={inspection.moveInReport} />
+            {actionError ? <Alert tone="error">{actionError}</Alert> : null}
+            {inspection.status === 'in_progress' ? (
+              <>
+                <p
+                  className={cn(
+                    'text-sm',
+                    readiness.ready ? 'text-foreground' : 'font-medium text-foreground',
+                  )}
+                >
+                  {readiness.text}
+                </p>
+                {inspection.actions.submit && !confirming ? (
+                  <Button disabled={!readiness.ready} onClick={() => setConfirming(true)}>
+                    Submit the inspection
+                  </Button>
+                ) : null}
+                {confirming ? (
+                  <div
+                    className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
+                    role="group"
+                    aria-label="Confirm the submission"
+                  >
+                    <p>
+                      Submit it now? It is then frozen.
+                      {inspection.kind === 'move_in'
+                        ? ' It becomes the move-in report, which every party signs.'
+                        : ''}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button pending={pending} onClick={() => void submit()}>
+                        Submit
+                      </Button>
+                      <Button variant="ghost" onClick={() => setConfirming(false)}>
+                        Not yet
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Submitted inspections never change. A mistake is corrected by a new inspection that
+                refers to this one.
+              </p>
+            )}
+            {inspection.actions.correct ? (
+              <Button variant="secondary" pending={pending} onClick={() => void correct()}>
+                Correct this inspection
+              </Button>
+            ) : null}
           </CardBody>
         </Card>
-      ) : null}
-
-      {rooms.map((room) => (
-        <details
-          key={room.key}
-          open={editable || room.worsened > 0}
-          className="rounded-lg border border-slate-200 bg-white shadow-sm"
-          data-testid="inspection-room"
-        >
-          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-base font-semibold text-slate-900">
-            {room.label}
-            <span className="text-sm font-normal text-slate-600">
-              {room.done} of {room.items.length}
-            </span>
-            {room.worsened > 0 ? <Badge tone="amber">{room.worsened} worse</Badge> : null}
-          </summary>
-          <ul className="divide-y divide-slate-100 border-t border-slate-200">
-            {room.items.map((item) => (
-              <ItemRow
-                key={item.id}
-                inspection={inspection}
-                item={item}
-                editable={editable}
-                onChanged={itemChanged}
-                onBusy={onBusy}
-              />
-            ))}
-          </ul>
-        </details>
-      ))}
-
-      <Card data-testid="inspection-submit">
-        <CardBody>
-          {actionError ? <Alert tone="error">{actionError}</Alert> : null}
-          {inspection.status === 'in_progress' ? (
-            <>
-              <p
-                className={cn(
-                  'text-sm',
-                  readiness.ready ? 'text-slate-800' : 'font-medium text-slate-900',
-                )}
-              >
-                {readiness.text}
-              </p>
-              {inspection.actions.submit && !confirming ? (
-                <Button disabled={!readiness.ready} onClick={() => setConfirming(true)}>
-                  Submit the inspection
-                </Button>
-              ) : null}
-              {confirming ? (
-                <div
-                  className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm"
-                  role="group"
-                  aria-label="Confirm the submission"
-                >
-                  <p>
-                    Submit it now? It is then frozen.
-                    {inspection.kind === 'move_in'
-                      ? ' It becomes the move-in report, which every party signs.'
-                      : ''}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button pending={pending} onClick={() => void submit()}>
-                      Submit
-                    </Button>
-                    <Button variant="ghost" onClick={() => setConfirming(false)}>
-                      Not yet
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <p className="text-sm text-slate-700">
-              Submitted inspections never change. A mistake is corrected by a new inspection that
-              refers to this one.
-            </p>
-          )}
-          {inspection.actions.correct ? (
-            <Button variant="secondary" pending={pending} onClick={() => void correct()}>
-              Correct this inspection
-            </Button>
-          ) : null}
-        </CardBody>
-      </Card>
+      </FormColumn>
     </>
   );
 }
@@ -471,14 +480,14 @@ function ItemRow({
     <li
       className={cn(
         'space-y-3 px-4 py-4',
-        item.worsened && 'border-l-8 border-amber-500 bg-amber-50/50',
+        item.worsened && 'border-l-8 border-warning bg-warning-soft/50',
       )}
       data-testid="inspection-item"
       data-item-key={item.itemKey}
       data-worsened={item.worsened ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-slate-900">{item.itemLabel}</p>
+        <p className="text-sm font-semibold text-foreground">{item.itemLabel}</p>
         {item.worsened ? (
           <span data-testid="item-worsened">
             <Badge tone="amber">Worse than at move-in</Badge>
@@ -487,10 +496,10 @@ function ItemRow({
       </div>
       {moveIn ? (
         <div
-          className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm"
+          className="space-y-2 rounded-md border border-border bg-muted p-3 text-sm"
           data-testid="move-in-result"
         >
-          <p className="text-slate-800">{moveIn}</p>
+          <p className="text-foreground">{moveIn}</p>
           {item.moveIn && item.moveIn.photos.length > 0 && inspection.moveInInspectionId ? (
             <ul className="grid grid-cols-2 gap-2">
               {item.moveIn.photos.map((photo, index) => (
@@ -517,7 +526,7 @@ function ItemRow({
 
       {editable ? (
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-800">
+          <legend className="text-sm font-medium text-foreground">
             Condition{item.moveIn ? ' now' : ''}
           </legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -527,8 +536,8 @@ function ItemRow({
                 className={cn(
                   'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm',
                   shown === option.value
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-300 bg-white text-slate-900',
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-input bg-card text-foreground',
                 )}
               >
                 <input
@@ -546,7 +555,7 @@ function ItemRow({
         </fieldset>
       ) : (
         <p className="text-sm">
-          <span className="text-slate-600">Condition: </span>
+          <span className="text-muted-foreground">Condition: </span>
           <span className="font-medium" data-testid="item-condition">
             {conditionLabel(item.condition)}
           </span>
@@ -568,7 +577,7 @@ function ItemRow({
           className="[&_textarea]:font-sans"
         />
       ) : item.note ? (
-        <p className="whitespace-pre-wrap text-sm text-slate-800">{item.note}</p>
+        <p className="whitespace-pre-wrap text-sm text-foreground">{item.note}</p>
       ) : null}
 
       {item.photos.length > 0 ? (
@@ -607,7 +616,7 @@ function ItemRow({
             capture
           />
           {unsent > 0 ? (
-            <p className="text-sm font-medium text-slate-900" data-testid="photos-unsent">
+            <p className="text-sm font-medium text-foreground" data-testid="photos-unsent">
               Not added yet: tap below to add {unsent === 1 ? 'it' : 'them'} to the inspection.
             </p>
           ) : null}
@@ -622,7 +631,7 @@ function ItemRow({
         </div>
       ) : null}
       {uploading || savingCondition || savingNote ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted-foreground">
           {uploading ?? (savingNote ? 'Saving the note…' : 'Saving…')}
         </p>
       ) : null}

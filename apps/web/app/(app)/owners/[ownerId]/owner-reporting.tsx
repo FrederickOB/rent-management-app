@@ -65,6 +65,18 @@ export function OwnerReporting({
         description={
           owner ? `Times on this owner’s statements are in ${owner.timeZone}.` : undefined
         }
+        actions={
+          owner && can.reporting ? (
+            <>
+              <Link href={`/statements?ownerId=${owner.id}`} className={secondaryLink}>
+                Statements
+              </Link>
+              <Link href={`/owner-money?ownerId=${owner.id}`} className={secondaryLink}>
+                Remittances
+              </Link>
+            </>
+          ) : undefined
+        }
       />
       {state.status === 'loading' ? <Loading what="the owner" /> : null}
       {state.status === 'error' ? (
@@ -74,23 +86,13 @@ export function OwnerReporting({
           <LoadFailed message={state.problem.message} onRetry={reload} />
         )
       ) : null}
-      {owner && can.reporting ? (
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/statements?ownerId=${owner.id}`} className={secondaryLink}>
-            Statements
-          </Link>
-          <Link href={`/owner-money?ownerId=${owner.id}`} className={secondaryLink}>
-            Remittances
-          </Link>
-        </div>
-      ) : null}
       {owner && can.fees ? <FeeTermsCard ownerId={owner.id} can={can} /> : null}
       {owner && !can.onPlan ? (
-        <p className="text-sm text-slate-600" data-testid="owner-reporting-plan">
+        <p className="text-sm text-muted-foreground" data-testid="owner-reporting-plan">
           Management fees, owner statements and remittances are not on the Starter plan.
         </p>
       ) : owner && !can.fees ? (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Management fees apply only to owners whose properties an agency manages.
         </p>
       ) : null}
@@ -135,7 +137,7 @@ function FeeTermsCard({
           <>
             <dl className="space-y-2 text-sm">
               <div data-testid="fee-terms-current">
-                <dt className="text-slate-600">In force</dt>
+                <dt className="text-muted-foreground">In force</dt>
                 <dd className="font-medium">
                   {state.data.current
                     ? `${termsText(state.data.current)}, ${termsFrom(state.data.current)}`
@@ -144,7 +146,7 @@ function FeeTermsCard({
               </div>
               {state.data.upcoming.map((t) => (
                 <div key={t.effectiveFrom} data-testid="fee-terms-upcoming">
-                  <dt className="text-slate-600">Approved, taking effect later</dt>
+                  <dt className="text-muted-foreground">Approved, taking effect later</dt>
                   <dd>
                     {termsText(t)}, {termsFrom(t)}
                   </dd>
@@ -152,13 +154,15 @@ function FeeTermsCard({
               ))}
               {state.data.coOwnedProperties.length > 0 ? (
                 <div data-testid="fee-terms-co-owned">
-                  <dt className="text-slate-600">No fixed fee is charged on co-owned properties</dt>
+                  <dt className="text-muted-foreground">
+                    No fixed fee is charged on co-owned properties
+                  </dt>
                   <dd>{state.data.coOwnedProperties.map((p) => p.name).join(', ')}</dd>
                 </div>
               ) : null}
               {state.data.pending ? (
                 <div data-testid="fee-terms-pending">
-                  <dt className="flex items-center gap-2 text-slate-600">
+                  <dt className="flex items-center gap-2 text-muted-foreground">
                     <Badge tone="blue">Waiting for a second person</Badge>
                   </dt>
                   <dd>
@@ -247,7 +251,7 @@ function FeeTermsForm({
       onSubmit={submit}
       noValidate
       aria-label="Change the fee terms"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <SelectField

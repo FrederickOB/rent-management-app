@@ -64,7 +64,7 @@ export interface PaymentPermissions {
 function Fact({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="wrap-break-word">{children}</dd>
     </div>
   );
@@ -128,25 +128,25 @@ export function PaymentDetailView({
           {payment.receiptNumber ?? formatBusinessDate(payment.receivedOn)}
         </span>
       </nav>
-      <div className="space-y-2">
-        <PageHeader
-          title={title}
-          description={
-            payment.unitCode
-              ? [payment.unitCode, payment.tenantName].filter(Boolean).join(' · ')
-              : 'Not matched to a lease yet'
-          }
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <PaymentStatusBadge status={payment.status} />
-          <Badge>{PAYMENT_METHOD_LABELS[payment.method]}</Badge>
-          {reversal?.byProvider ? (
-            <Badge tone="red">
-              {payment.reversal?.reason === 'chargeback' ? 'Chargeback' : 'Provider refund'}
-            </Badge>
-          ) : null}
-        </div>
-      </div>
+      <PageHeader
+        title={title}
+        description={
+          payment.unitCode
+            ? [payment.unitCode, payment.tenantName].filter(Boolean).join(' · ')
+            : 'Not matched to a lease yet'
+        }
+        badges={
+          <>
+            <PaymentStatusBadge status={payment.status} />
+            <Badge>{PAYMENT_METHOD_LABELS[payment.method]}</Badge>
+            {reversal?.byProvider ? (
+              <Badge tone="red">
+                {payment.reversal?.reason === 'chargeback' ? 'Chargeback' : 'Provider refund'}
+              </Badge>
+            ) : null}
+          </>
+        }
+      />
 
       {notice ? (
         <Alert tone="success">
@@ -160,255 +160,268 @@ export function PaymentDetailView({
       ) : null}
       {problem ? <Alert tone="error">{problem}</Alert> : null}
 
-      <Card data-testid="payment-summary">
-        <CardHeader title="Summary" />
-        <CardBody>
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            <Fact label="Received on">{formatBusinessDate(payment.receivedOn)}</Fact>
-            <Fact label="Amount">{formatMinor(payment.amountMinor)}</Fact>
-            <Fact label="How it was paid">
-              {PAYMENT_METHOD_LABELS[payment.method]}
-              {cheque ? <p className="text-slate-700">Cheque {cheque}</p> : null}
-            </Fact>
-            <Fact label="Received into">{RECEIVED_INTO_LABELS[payment.receivedInto]}</Fact>
-            <Fact label="Owner">
-              {payment.ownerName ?? (
-                <span className="text-slate-700">
-                  None yet: it waits in the company’s book until it is matched
-                </span>
-              )}
-            </Fact>
-            {payment.payerName ? <Fact label="Paid by">{payment.payerName}</Fact> : null}
-            {payment.collectorName ? (
-              <Fact label="Collected by">{payment.collectorName}</Fact>
-            ) : null}
-            {payment.recordedByName ? (
-              <Fact label="Recorded by">{payment.recordedByName}</Fact>
-            ) : null}
-            {payment.reference ? (
-              <Fact label="Reference">
-                <span className="font-mono">{payment.reference}</span>
-              </Fact>
-            ) : null}
-            <Fact label="Credit left">
-              <span data-testid="payment-credit">{formatMinor(payment.creditMinor)}</span>
-              <p className="text-xs text-slate-600">Not yet used for any charge.</p>
-            </Fact>
-            {payment.paidUntilAfter ? (
-              <Fact label="Paid until, after this payment">
-                {formatBusinessDate(payment.paidUntilAfter)}
-              </Fact>
-            ) : null}
-            {payment.proofDocumentId ? (
-              <Fact
-                label={evidenceOfMethod(payment.method) === 'transfer_proof' ? 'Proof' : 'Photo'}
-              >
-                <EvidenceButton
-                  documentId={payment.proofDocumentId}
-                  kind={evidenceOfMethod(payment.method)}
-                />
-              </Fact>
-            ) : null}
-            {payment.note ? <Fact label="Note">{payment.note}</Fact> : null}
-            <Fact label="Recorded">{formatTime(payment.createdAt, timeZone)}</Fact>
-          </dl>
-          {payment.leaseId && can.seeLease ? (
-            <Link href={`/leases/${payment.leaseId}`} className={textLink}>
-              Open the lease
-            </Link>
-          ) : null}
-        </CardBody>
-      </Card>
-
-      <Card data-testid="payment-allocations">
-        <CardHeader
-          title="What it paid for"
-          description="Oldest debt first. A reversal or a credit note adds rows with a minus sign; nothing is changed."
-        />
-        <CardBody>
-          {payment.allocations.length === 0 ? (
-            <Empty>
-              {payment.status === 'unmatched'
-                ? 'Nothing yet: it pays for nothing until it is matched to a lease.'
-                : 'Nothing yet: all of it is held as credit.'}
-            </Empty>
-          ) : (
-            <Table caption="What the payment paid for">
-              <thead>
-                <tr>
-                  <Th>Date</Th>
-                  <Th>Invoice</Th>
-                  <Th>Line</Th>
-                  <Th>From</Th>
-                  <Th className="text-right">Amount</Th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {payment.allocations.map((a) => (
-                  <tr key={a.id} data-testid="allocation">
-                    <Td className="whitespace-nowrap">{formatBusinessDate(a.valueDate)}</Td>
-                    <Td>
-                      <Link
-                        href={`/invoices/${a.invoiceId}`}
-                        className="font-mono underline underline-offset-2"
-                      >
-                        {a.invoiceNumber}
-                      </Link>
-                    </Td>
-                    <Td>{a.lineLabel}</Td>
-                    <Td>{ALLOCATION_SOURCE_LABELS[a.source]}</Td>
-                    <Td className="text-right tabular-nums">{formatMinor(a.amountMinor)}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card data-testid="payment-receipts">
-        <CardHeader
-          title="Receipts"
-          description="Numbered in order with no gaps. A reversal keeps the receipt and adds a credit receipt."
-        />
-        <CardBody>
-          {payment.receipts.length === 0 ? (
-            <Empty>
-              {payment.status === 'unmatched'
-                ? 'No receipt yet: it is issued when the money is matched to a lease.'
-                : 'No receipt yet.'}
-            </Empty>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {payment.receipts.map((receipt) => (
-                <li
-                  key={receipt.id}
-                  data-testid="receipt"
-                  className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
-                >
-                  <span className="space-y-1">
-                    <span className="block">
-                      <span className="font-mono font-semibold">{receipt.number}</span> ·{' '}
-                      {RECEIPT_KIND_LABELS[receipt.kind]} · {formatMinor(receipt.amountMinor)} ·{' '}
-                      issued {formatTime(receipt.issuedAt, timeZone)}
+      {/*
+       * The detail template (M13 plan 4.5): the record and its history in the main column, its key
+       * facts beside it. The facts come first in reading order, as they did before.
+       */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <aside aria-label="Payment summary" className="space-y-6 lg:col-start-2 lg:row-start-1">
+          <Card data-testid="payment-summary">
+            <CardHeader title="Summary" />
+            <CardBody>
+              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+                <Fact label="Received on">{formatBusinessDate(payment.receivedOn)}</Fact>
+                <Fact label="Amount">{formatMinor(payment.amountMinor)}</Fact>
+                <Fact label="How it was paid">
+                  {PAYMENT_METHOD_LABELS[payment.method]}
+                  {cheque ? <p className="text-muted-foreground">Cheque {cheque}</p> : null}
+                </Fact>
+                <Fact label="Received into">{RECEIVED_INTO_LABELS[payment.receivedInto]}</Fact>
+                <Fact label="Owner">
+                  {payment.ownerName ?? (
+                    <span className="text-muted-foreground">
+                      None yet: it waits in the company’s book until it is matched
                     </span>
-                    {/* BC-06: on its way to the tenant, and how fast. */}
-                    <ReceiptDelivery delivery={receipt.delivery} />
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => void openReceipt(receipt.id)}
+                  )}
+                </Fact>
+                {payment.payerName ? <Fact label="Paid by">{payment.payerName}</Fact> : null}
+                {payment.collectorName ? (
+                  <Fact label="Collected by">{payment.collectorName}</Fact>
+                ) : null}
+                {payment.recordedByName ? (
+                  <Fact label="Recorded by">{payment.recordedByName}</Fact>
+                ) : null}
+                {payment.reference ? (
+                  <Fact label="Reference">
+                    <span className="font-mono">{payment.reference}</span>
+                  </Fact>
+                ) : null}
+                <Fact label="Credit left">
+                  <span data-testid="payment-credit">{formatMinor(payment.creditMinor)}</span>
+                  <p className="text-xs text-muted-foreground">Not yet used for any charge.</p>
+                </Fact>
+                {payment.paidUntilAfter ? (
+                  <Fact label="Paid until, after this payment">
+                    {formatBusinessDate(payment.paidUntilAfter)}
+                  </Fact>
+                ) : null}
+                {payment.proofDocumentId ? (
+                  <Fact
+                    label={
+                      evidenceOfMethod(payment.method) === 'transfer_proof' ? 'Proof' : 'Photo'
+                    }
                   >
-                    Open the PDF of {receipt.number}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
+                    <EvidenceButton
+                      documentId={payment.proofDocumentId}
+                      kind={evidenceOfMethod(payment.method)}
+                    />
+                  </Fact>
+                ) : null}
+                {payment.note ? <Fact label="Note">{payment.note}</Fact> : null}
+                <Fact label="Recorded">{formatTime(payment.createdAt, timeZone)}</Fact>
+              </dl>
+              {payment.leaseId && can.seeLease ? (
+                <Link href={`/leases/${payment.leaseId}`} className={textLink}>
+                  Open the lease
+                </Link>
+              ) : null}
+            </CardBody>
+          </Card>
+        </aside>
+        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+          <Card data-testid="payment-allocations">
+            <CardHeader
+              title="What it paid for"
+              description="Oldest debt first. A reversal or a credit note adds rows with a minus sign; nothing is changed."
+            />
+            <CardBody>
+              {payment.allocations.length === 0 ? (
+                <Empty>
+                  {payment.status === 'unmatched'
+                    ? 'Nothing yet: it pays for nothing until it is matched to a lease.'
+                    : 'Nothing yet: all of it is held as credit.'}
+                </Empty>
+              ) : (
+                <Table caption="What the payment paid for">
+                  <thead>
+                    <tr>
+                      <Th>Date</Th>
+                      <Th>Invoice</Th>
+                      <Th>Line</Th>
+                      <Th>From</Th>
+                      <Th className="text-right">Amount</Th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {payment.allocations.map((a) => (
+                      <tr key={a.id} data-testid="allocation">
+                        <Td className="whitespace-nowrap">{formatBusinessDate(a.valueDate)}</Td>
+                        <Td>
+                          <Link
+                            href={`/invoices/${a.invoiceId}`}
+                            className="font-mono underline underline-offset-2"
+                          >
+                            {a.invoiceNumber}
+                          </Link>
+                        </Td>
+                        <Td>{a.lineLabel}</Td>
+                        <Td>{ALLOCATION_SOURCE_LABELS[a.source]}</Td>
+                        <Td className="text-right tabular-nums">{formatMinor(a.amountMinor)}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </CardBody>
+          </Card>
 
-      {/* M5: rent tax on the receipt and months paid ahead (TX-01, AR-05). */}
-      {payment.leaseId ? <PaymentTax paymentId={payment.id} /> : null}
-      {payment.leaseId && companyTenant ? (
-        <WithholdingPanel
-          leaseId={payment.leaseId}
-          paymentId={payment.id}
-          paymentDate={payment.receivedOn}
-          can={{
-            manage: can.manage && payment.status === 'confirmed',
-            confirm: can.confirmCertificate,
-            seeApprovals: can.seeApprovals,
-          }}
-        />
-      ) : null}
+          <Card data-testid="payment-receipts">
+            <CardHeader
+              title="Receipts"
+              description="Numbered in order with no gaps. A reversal keeps the receipt and adds a credit receipt."
+            />
+            <CardBody>
+              {payment.receipts.length === 0 ? (
+                <Empty>
+                  {payment.status === 'unmatched'
+                    ? 'No receipt yet: it is issued when the money is matched to a lease.'
+                    : 'No receipt yet.'}
+                </Empty>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {payment.receipts.map((receipt) => (
+                    <li
+                      key={receipt.id}
+                      data-testid="receipt"
+                      className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
+                    >
+                      <span className="space-y-1">
+                        <span className="block">
+                          <span className="font-mono font-semibold">{receipt.number}</span> ·{' '}
+                          {RECEIPT_KIND_LABELS[receipt.kind]} · {formatMinor(receipt.amountMinor)} ·{' '}
+                          issued {formatTime(receipt.issuedAt, timeZone)}
+                        </span>
+                        {/* BC-06: on its way to the tenant, and how fast. */}
+                        <ReceiptDelivery delivery={receipt.delivery} />
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void openReceipt(receipt.id)}
+                      >
+                        Open the PDF of {receipt.number}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
 
-      {payment.status === 'unmatched' && can.match ? (
-        <Card data-testid="payment-match">
-          <CardHeader
-            title="Match to a lease"
-            description="This money arrived before anyone knew which lease it pays for."
-          />
-          <CardBody>
-            {/* Ranked suggestions, each confirmed by a person, or a lease chosen by hand (BC-12, P23). */}
-            <SuggestionsPanel
+          {/* M5: rent tax on the receipt and months paid ahead (TX-01, AR-05). */}
+          {payment.leaseId ? <PaymentTax paymentId={payment.id} /> : null}
+          {payment.leaseId && companyTenant ? (
+            <WithholdingPanel
+              leaseId={payment.leaseId}
               paymentId={payment.id}
-              amountMinor={payment.amountMinor}
-              owner={unmatchedOwner}
-              keeper={matchKeeper}
-              onMatched={(unitCode) => {
-                setNotice(`Matched to ${unitCode}. It has paid the lease’s oldest debt first.`);
-                void refresh();
+              paymentDate={payment.receivedOn}
+              can={{
+                manage: can.manage && payment.status === 'confirmed',
+                confirm: can.confirmCertificate,
+                seeApprovals: can.seeApprovals,
               }}
             />
-          </CardBody>
-        </Card>
-      ) : null}
+          ) : null}
 
-      {can.manage || payment.status === 'reversed' || payment.openApprovalId ? (
-        <Card data-testid="payment-reversal">
-          <CardHeader
-            title={payment.status === 'reversed' ? 'Reversal' : 'Reverse this payment'}
-            description={
-              payment.status === 'reversed'
-                ? 'Nothing was changed: the reversal added rows with a minus sign.'
-                : 'For a bounced cheque or a wrong entry. To move a payment to the right lease, reverse it and record it again.'
-            }
-          />
-          <CardBody>
-            {payment.status === 'reversed' ? (
-              reversal ? (
-                <Alert tone={reversal.byProvider ? 'warning' : 'info'} title={reversal.title}>
-                  <span data-testid="payment-reversal-summary">
-                    {reversal.lines.map((line) => (
-                      <span key={line} className="block">
-                        {line}
-                      </span>
-                    ))}
-                  </span>
-                </Alert>
-              ) : (
-                <Alert tone="info">
-                  This payment was reversed. Its receipt stays, and a credit receipt was issued.
-                </Alert>
-              )
-            ) : payment.openApprovalId ? (
-              <Alert tone="info">
-                A reversal is waiting for a second person to approve it.{' '}
-                {can.seeApprovals ? (
-                  <Link href="/approvals" className="font-medium underline underline-offset-2">
-                    Open Approvals
-                  </Link>
-                ) : null}
-              </Alert>
-            ) : !can.manage ? null : payment.reversalOptions.length === 0 ? (
-              <p className="text-sm text-slate-600">This payment cannot be reversed here.</p>
-            ) : reversing ? (
-              <ReversalForm
-                payment={payment}
-                keeper={reversalKeeper}
-                onDone={async (text) => {
-                  setReversing(false);
-                  setNotice(text);
-                  await refresh();
-                }}
-                onCancel={() => setReversing(false)}
+          {payment.status === 'unmatched' && can.match ? (
+            <Card data-testid="payment-match">
+              <CardHeader
+                title="Match to a lease"
+                description="This money arrived before anyone knew which lease it pays for."
               />
-            ) : (
-              <Button variant="secondary" onClick={() => setReversing(true)}>
-                Ask to reverse
-              </Button>
-            )}
-          </CardBody>
-        </Card>
-      ) : null}
+              <CardBody>
+                {/* Ranked suggestions, each confirmed by a person, or a lease chosen by hand (BC-12, P23). */}
+                <SuggestionsPanel
+                  paymentId={payment.id}
+                  amountMinor={payment.amountMinor}
+                  owner={unmatchedOwner}
+                  keeper={matchKeeper}
+                  onMatched={(unitCode) => {
+                    setNotice(`Matched to ${unitCode}. It has paid the lease’s oldest debt first.`);
+                    void refresh();
+                  }}
+                />
+              </CardBody>
+            </Card>
+          ) : null}
 
-      {payment.leaseId && can.seeLease ? (
-        <Link href={`/leases/${payment.leaseId}`} className={secondaryLink}>
-          Back to the lease
-        </Link>
-      ) : null}
+          {can.manage || payment.status === 'reversed' || payment.openApprovalId ? (
+            <Card data-testid="payment-reversal">
+              <CardHeader
+                title={payment.status === 'reversed' ? 'Reversal' : 'Reverse this payment'}
+                description={
+                  payment.status === 'reversed'
+                    ? 'Nothing was changed: the reversal added rows with a minus sign.'
+                    : 'For a bounced cheque or a wrong entry. To move a payment to the right lease, reverse it and record it again.'
+                }
+              />
+              <CardBody>
+                {payment.status === 'reversed' ? (
+                  reversal ? (
+                    <Alert tone={reversal.byProvider ? 'warning' : 'info'} title={reversal.title}>
+                      <span data-testid="payment-reversal-summary">
+                        {reversal.lines.map((line) => (
+                          <span key={line} className="block">
+                            {line}
+                          </span>
+                        ))}
+                      </span>
+                    </Alert>
+                  ) : (
+                    <Alert tone="info">
+                      This payment was reversed. Its receipt stays, and a credit receipt was issued.
+                    </Alert>
+                  )
+                ) : payment.openApprovalId ? (
+                  <Alert tone="info">
+                    A reversal is waiting for a second person to approve it.{' '}
+                    {can.seeApprovals ? (
+                      <Link href="/approvals" className="font-medium underline underline-offset-2">
+                        Open Approvals
+                      </Link>
+                    ) : null}
+                  </Alert>
+                ) : !can.manage ? null : payment.reversalOptions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    This payment cannot be reversed here.
+                  </p>
+                ) : reversing ? (
+                  <ReversalForm
+                    payment={payment}
+                    keeper={reversalKeeper}
+                    onDone={async (text) => {
+                      setReversing(false);
+                      setNotice(text);
+                      await refresh();
+                    }}
+                    onCancel={() => setReversing(false)}
+                  />
+                ) : (
+                  <Button variant="secondary" onClick={() => setReversing(true)}>
+                    Ask to reverse
+                  </Button>
+                )}
+              </CardBody>
+            </Card>
+          ) : null}
+
+          {payment.leaseId && can.seeLease ? (
+            <Link href={`/leases/${payment.leaseId}`} className={secondaryLink}>
+              Back to the lease
+            </Link>
+          ) : null}
+        </div>
+      </div>
     </>
   );
 }
@@ -483,9 +496,9 @@ function ReversalForm({
       onSubmit={submit}
       noValidate
       aria-label="Ask to reverse the payment"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-muted-foreground">
         Every line it paid becomes owed again, and its credit goes. The receipt stays, and a credit
         receipt is issued. A second person must approve it.
       </p>

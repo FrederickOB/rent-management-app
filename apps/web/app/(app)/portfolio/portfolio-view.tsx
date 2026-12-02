@@ -192,7 +192,7 @@ export function PortfolioView({ initialTab, initialFilters }: PortfolioViewProps
       <div
         role="tablist"
         aria-label="Portfolio views"
-        className="flex gap-1 border-b border-slate-200"
+        className="flex gap-1 border-b border-border"
       >
         {TABS.map((t) => (
           <button
@@ -211,8 +211,8 @@ export function PortfolioView({ initialTab, initialFilters }: PortfolioViewProps
             className={cn(
               '-mb-px min-h-11 border-b-2 px-4 py-2 text-sm font-medium',
               tab === t.id
-                ? 'border-brand text-slate-900'
-                : 'border-transparent text-slate-600 hover:text-slate-900',
+                ? 'border-brand text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {t.label}
@@ -288,7 +288,7 @@ export function PortfolioView({ initialTab, initialFilters }: PortfolioViewProps
               ) : null}
             </form>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-slate-600" aria-live="polite">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
                 {loading
                   ? 'Loading…'
                   : updatedAt
@@ -368,8 +368,8 @@ function StatusChips({
         const style = cn(
           'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm',
           active
-            ? 'border-brand bg-brand text-brand-contrast'
-            : 'border-slate-300 bg-white text-slate-800',
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-input bg-card text-foreground',
         );
         return onChoose ? (
           <button
@@ -378,7 +378,7 @@ function StatusChips({
             aria-pressed={active}
             data-testid={`status-chip-${chip.id || 'all'}`}
             onClick={() => onChoose(active && chip.id ? '' : chip.id)}
-            className={cn(style, !active && 'hover:bg-slate-100')}
+            className={cn(style, !active && 'hover:bg-accent')}
           >
             {body}
           </button>
@@ -414,7 +414,7 @@ function UnitsTable({
     return (
       <Card>
         <CardBody>
-          <p className="text-sm text-slate-700" role="status">
+          <p className="text-sm text-muted-foreground" role="status">
             {onClear ? 'No units match these filters.' : 'There are no units yet.'}
           </p>
           {onClear ? (
@@ -439,7 +439,7 @@ function UnitsTable({
               <Th>Status</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {rows.map((unit) => (
               <tr key={unit.id} data-testid="unit-row">
                 <Td className="whitespace-nowrap">
@@ -462,7 +462,9 @@ function UnitsTable({
                 <Td>{unitTypeLabel(unit.unitType, unit.bedrooms)}</Td>
                 <Td>
                   {BILLING_BAND_LABELS[unit.billingBand]}
-                  {unit.bandOverridden ? <span className="text-slate-600"> (changed)</span> : null}
+                  {unit.bandOverridden ? (
+                    <span className="text-muted-foreground"> (changed)</span>
+                  ) : null}
                 </Td>
                 <Td>
                   <StatusBadge status={unit.status} underRepair={unit.underRepair} />
@@ -475,7 +477,7 @@ function UnitsTable({
           aria-label="Pages of units"
           className="flex flex-wrap items-center justify-between gap-2"
         >
-          <p className="text-sm text-slate-600" data-testid="units-range">
+          <p className="text-sm text-muted-foreground" data-testid="units-range">
             Showing {info.label}
           </p>
           {info.pages > 1 ? (
@@ -515,7 +517,7 @@ function PropertiesTable({
     return (
       <Card>
         <CardBody>
-          <p className="text-sm text-slate-700" role="status">
+          <p className="text-sm text-muted-foreground" role="status">
             {onClear ? 'No properties match these filters.' : 'There are no properties yet.'}
           </p>
           {onClear ? (
@@ -539,7 +541,7 @@ function PropertiesTable({
               <Th>By status</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {rows.map((property) => (
               <tr key={property.id} data-testid="property-row">
                 <Td>
@@ -549,7 +551,7 @@ function PropertiesTable({
                   >
                     {property.name}
                   </Link>
-                  <p className="font-mono text-slate-600">{property.code}</p>
+                  <p className="font-mono text-muted-foreground">{property.code}</p>
                 </Td>
                 <Td>{property.owner?.displayName ?? 'No owner'}</Td>
                 <Td>{locationLabel(property)}</Td>
@@ -559,7 +561,7 @@ function PropertiesTable({
             ))}
           </tbody>
         </Table>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           {rows.length} {rows.length === 1 ? 'property' : 'properties'}
         </p>
       </CardBody>

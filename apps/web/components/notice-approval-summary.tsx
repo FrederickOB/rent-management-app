@@ -56,7 +56,7 @@ export function NoticeApprovalSummary({ notice }: { readonly notice: NoticeDetai
     <div className="space-y-3" data-testid="approval-notice">
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <div className="min-w-0">
-          <dt className="text-slate-600">Notice</dt>
+          <dt className="text-muted-foreground">Notice</dt>
           <dd>
             <Link
               href={`/notices/${notice.id}`}
@@ -64,11 +64,13 @@ export function NoticeApprovalSummary({ notice }: { readonly notice: NoticeDetai
             >
               {noticeTitle(notice)}
             </Link>
-            {notice.subtypeLabel ? <p className="text-slate-700">{notice.subtypeLabel}</p> : null}
+            {notice.subtypeLabel ? (
+              <p className="text-muted-foreground">{notice.subtypeLabel}</p>
+            ) : null}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-slate-600">To</dt>
+          <dt className="text-muted-foreground">To</dt>
           <dd>
             {notice.tenant?.name ?? `Every tenant of ${notice.property.name}`}
             {notice.unitCode ? (
@@ -77,13 +79,13 @@ export function NoticeApprovalSummary({ notice }: { readonly notice: NoticeDetai
           </dd>
         </div>
         <div>
-          <dt className="text-slate-600">Effective date</dt>
+          <dt className="text-muted-foreground">Effective date</dt>
           <dd data-testid="approval-effective-date">
             {notice.effectiveDate ? formatBusinessDate(notice.effectiveDate) : 'None'}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-slate-600">Earliest lawful date</dt>
+          <dt className="text-muted-foreground">Earliest lawful date</dt>
           <dd data-testid="approval-earliest-date">
             {earliest ? earliestText(earliest) : 'None for this type'}
           </dd>
@@ -120,7 +122,7 @@ export function NoticeApprovalSummary({ notice }: { readonly notice: NoticeDetai
       ) : null}
       {recipients.length ? (
         <div className="space-y-1">
-          <p className="text-sm font-medium text-slate-900">Who it goes to, and how</p>
+          <p className="text-sm font-medium text-foreground">Who it goes to, and how</p>
           <NoticeChannelPlan recipients={recipients} />
         </div>
       ) : null}

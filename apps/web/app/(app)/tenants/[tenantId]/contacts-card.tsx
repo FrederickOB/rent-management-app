@@ -86,8 +86,8 @@ export function ContactsCard({
             onChange={(event) => setShowArchived(event.target.checked)}
           />
         ) : null}
-        {shown.length === 0 ? <p className="text-sm text-slate-600">No contacts.</p> : null}
-        <ul className="divide-y divide-slate-100">
+        {shown.length === 0 ? <p className="text-sm text-muted-foreground">No contacts.</p> : null}
+        <ul className="divide-y divide-border">
           {shown.map((contact) => (
             <ContactItem
               key={contact.id}
@@ -156,12 +156,12 @@ function ContactItem({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1 text-sm">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-semibold text-slate-900">{contact.name}</span>
+            <span className="text-base font-semibold text-foreground">{contact.name}</span>
             <Badge>{CONTACT_KIND_LABELS[contact.kind]}</Badge>
             {contact.archived ? <Badge tone="dark">Archived</Badge> : null}
           </p>
-          {details ? <p className="text-slate-700">{details}</p> : null}
-          <p className="break-words text-slate-700">
+          {details ? <p className="text-muted-foreground">{details}</p> : null}
+          <p className="break-words text-muted-foreground">
             {[contact.phone, contact.email].filter(Boolean).join(' · ') || 'No phone or email'}
           </p>
         </div>
@@ -218,7 +218,7 @@ function ContactItem({
             onRecord={(channel, action) => onRecordConsent(contact, channel, action)}
           />
         ) : (
-          <p className="text-sm text-slate-600" role="status">
+          <p className="text-sm text-muted-foreground" role="status">
             {consentProblem
               ? 'Their consent could not be loaded. Try again from the Messages card above.'
               : 'Loading their consent…'}
@@ -273,7 +273,7 @@ function EditContact({
       onSubmit={submit}
       noValidate
       aria-label={`Edit ${contact.name}`}
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ContactFields
@@ -335,7 +335,7 @@ function AddContact({
       onSubmit={submit}
       noValidate
       aria-label="Add a contact"
-      className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-3 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ContactFields

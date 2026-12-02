@@ -107,7 +107,7 @@ export function LeasePartiesEditor({
   return (
     <div className="space-y-4">
       {!paper ? (
-        <div className="space-y-1 text-sm text-slate-600">
+        <div className="space-y-1 text-sm text-muted-foreground">
           <p>
             The tenant, their contacts and your staff get their link and codes at the phone and
             email on their record. To change where those go, change the record.
@@ -121,7 +121,7 @@ export function LeasePartiesEditor({
         </div>
       ) : null}
       {parties.length === 0 ? (
-        <p className="text-sm text-slate-600">Nobody yet. Add the people who sign.</p>
+        <p className="text-sm text-muted-foreground">Nobody yet. Add the people who sign.</p>
       ) : null}
       <ol className="space-y-4">
         {parties.map((party, index) => {
@@ -148,7 +148,7 @@ export function LeasePartiesEditor({
             <li
               key={party.key}
               data-testid="party-row"
-              className="space-y-3 rounded-md border border-slate-200 p-3"
+              className="space-y-3 rounded-md border border-border p-3"
             >
               {link ? (
                 <div
@@ -158,13 +158,13 @@ export function LeasePartiesEditor({
                   className="space-y-3"
                 >
                   <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-medium text-slate-900">{party.name}</span>
+                    <span className="font-medium text-foreground">{party.name}</span>
                     <Badge>{signerRoleLabel(party.role)}</Badge>
-                    <span className="text-slate-600">{LINK_SOURCES[link]}</span>
+                    <span className="text-muted-foreground">{LINK_SOURCES[link]}</span>
                   </p>
                   <p className="text-sm">
-                    <span className="text-slate-600">Link and codes go to: </span>
-                    <span data-testid="party-contact" className="break-words text-slate-900">
+                    <span className="text-muted-foreground">Link and codes go to: </span>
+                    <span data-testid="party-contact" className="break-words text-foreground">
                       {signerContactLine(signerContact(party, records))}
                     </span>
                   </p>
@@ -224,7 +224,7 @@ export function LeasePartiesEditor({
                 </div>
               )}
               {problem ? (
-                <p id={errorId} className="text-sm font-medium text-red-700">
+                <p id={errorId} className="text-sm font-medium text-destructive">
                   {problem.message}
                 </p>
               ) : null}
@@ -242,7 +242,7 @@ export function LeasePartiesEditor({
       </ol>
       <div className="space-y-3">
         {!paper ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Add the tenant, one of the tenant&rsquo;s contacts or one of your staff, and they sign
             with the details on their record. Anyone else is typed in.
           </p>

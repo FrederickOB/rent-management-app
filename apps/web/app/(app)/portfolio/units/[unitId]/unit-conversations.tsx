@@ -56,7 +56,7 @@ export function UnitConversations({ unitId }: { readonly unitId: string }) {
           <Empty>No lease on this unit has a tenant to talk to yet.</Empty>
         ) : null}
         {rows?.length ? (
-          <ul className="divide-y divide-slate-100" aria-label="Conversations for this unit">
+          <ul className="divide-y divide-border" aria-label="Conversations for this unit">
             {rows.map((row) => (
               <LeaseConversation key={`${row.leaseId}-${row.tenant.id}`} row={row} />
             ))}
@@ -123,14 +123,14 @@ function LeaseConversation({ row }: { readonly row: UnitConversation }) {
           <p className="flex flex-wrap items-center gap-2">
             <Link
               href={`/tenants/${row.tenant.id}`}
-              className="text-base font-semibold text-slate-900 underline underline-offset-2"
+              className="text-base font-semibold text-foreground underline underline-offset-2"
             >
               {row.tenant.name}
             </Link>
-            <span className="text-slate-600">{leaseStatusText(row.leaseStatus)}</span>
+            <span className="text-muted-foreground">{leaseStatusText(row.leaseStatus)}</span>
           </p>
-          <p className="text-slate-700">Lease {termText(row)}</p>
-          <p className="text-slate-600" data-testid="unit-conversation-count">
+          <p className="text-muted-foreground">Lease {termText(row)}</p>
+          <p className="text-muted-foreground" data-testid="unit-conversation-count">
             {row.messageCount === 1 ? '1 message' : `${row.messageCount} messages`} since{' '}
             {formatBusinessDate(row.since)}
             {row.lastMessageAt ? (
@@ -161,7 +161,7 @@ function LeaseConversation({ row }: { readonly row: UnitConversation }) {
             </Link>
           </div>
         ) : (
-          <p className="text-slate-600">No messages yet.</p>
+          <p className="text-muted-foreground">No messages yet.</p>
         )}
       </div>
       {open ? (
@@ -184,19 +184,19 @@ function LeaseConversation({ row }: { readonly row: UnitConversation }) {
                   className={cn(
                     'space-y-1 rounded-md border p-2',
                     message.direction === 'inbound'
-                      ? 'mr-6 border-slate-200 bg-slate-50'
-                      : 'ml-6 border-sky-200 bg-sky-50',
+                      ? 'mr-6 border-border bg-muted'
+                      : 'ml-6 border-info/40 bg-info-soft',
                   )}
                 >
-                  <p className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-                    <span className="font-medium text-slate-900">{authorLabel(message)}</span>
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">{authorLabel(message)}</span>
                     <ChannelBadge channel={message.channel} />
                     <time dateTime={message.createdAt}>
                       {formatTime(message.createdAt, timeZone)}
                     </time>
                     <MessageStatusBadge status={message.status} />
                   </p>
-                  <p className="break-words whitespace-pre-wrap text-slate-900">{message.body}</p>
+                  <p className="break-words whitespace-pre-wrap text-foreground">{message.body}</p>
                 </li>
               ))}
             </ol>

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { SignOutButton } from '@/components/sign-out-button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../../../auth-card-header';
 import { homeFor, PHONE_NO_ACCESS_PATH } from '@/lib/routing';
 import { getMe } from '@/lib/server/session';
 
@@ -18,12 +19,12 @@ export default async function PhoneNoAccessPage() {
   if (home !== PHONE_NO_ACCESS_PATH) redirect(home);
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">There is nothing for this phone sign-in here</span>}
+      <AuthCardHeader
+        title="There is nothing for this phone sign-in here"
         description="A code sent to a phone signs caretakers in. This number has no caretaker access in any company."
       />
       <CardBody>
-        <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
+        <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
           <li>
             If you sign in with an email address and password, sign out, then choose{' '}
             <strong>Sign in with email</strong>.

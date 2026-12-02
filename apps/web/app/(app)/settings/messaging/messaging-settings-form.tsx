@@ -53,15 +53,15 @@ export function MessagingSettingsForm({ canEdit }: { readonly canEdit: boolean }
           {settings.whatsappNumber ? (
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-slate-600">Number</dt>
+                <dt className="text-muted-foreground">Number</dt>
                 <dd className="font-medium">{settings.whatsappNumber.displayPhone}</dd>
               </div>
               <div>
-                <dt className="text-slate-600">Name tenants see</dt>
+                <dt className="text-muted-foreground">Name tenants see</dt>
                 <dd className="font-medium">{settings.whatsappNumber.displayName}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-slate-600">Kind</dt>
+                <dt className="text-muted-foreground">Kind</dt>
                 <dd>
                   {settings.whatsappNumber.kind === 'shared'
                     ? 'The shared platform number. Every template starts with your company’s name, so tenants know who it is from.'
@@ -70,7 +70,7 @@ export function MessagingSettingsForm({ canEdit }: { readonly canEdit: boolean }
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               No WhatsApp number is set up yet, so messages go by SMS and email.
             </p>
           )}
@@ -83,7 +83,7 @@ export function MessagingSettingsForm({ canEdit }: { readonly canEdit: boolean }
           <p className="text-sm">
             <Badge tone="blue">{planLabel(settings.plan)}</Badge>
           </p>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             {settings.features.length
               ? `Includes: ${settings.features.map((f) => PLAN_FEATURE_NAMES[f]).join(', ')}.`
               : 'Includes WhatsApp reminders and the assistant’s short menu. The inbox, broadcasts, tenant groups and repairs are on the Growth plan.'}
@@ -180,7 +180,7 @@ function InboxSettings({
       <CardBody>
         <form onSubmit={submit} noValidate aria-label="Inbox settings" className="space-y-4">
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">
+            <legend className="text-sm font-medium text-foreground">
               First reply within (clock time)
             </legend>
             <div className="grid max-w-sm grid-cols-2 gap-3">
@@ -199,14 +199,14 @@ function InboxSettings({
               />
             </div>
             {total !== null && !firstResponseProblem(total) ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 {durationText(total)} from the tenant’s message.
               </p>
             ) : null}
           </fieldset>
 
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-800">Tags staff can use</legend>
+            <legend className="text-sm font-medium text-foreground">Tags staff can use</legend>
             <ul className="flex flex-wrap gap-2" aria-label="Tags">
               {tags.map((tag) => (
                 <li key={tag} className="flex items-center gap-1" data-testid="settings-tag">

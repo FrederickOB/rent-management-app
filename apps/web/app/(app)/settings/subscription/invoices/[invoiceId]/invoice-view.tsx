@@ -22,11 +22,11 @@ export function InvoiceView({ invoiceId }: { readonly invoiceId: string }) {
   const { state, reload } = useLoad(load);
 
   const back = (
-    <p className="text-sm">
+    <nav aria-label="Breadcrumb" className="text-sm">
       <Link href="/settings/subscription" className="underline underline-offset-2">
         Subscription
       </Link>
-    </p>
+    </nav>
   );
   if (state.status === 'loading')
     return (

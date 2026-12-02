@@ -32,14 +32,14 @@ export default async function RepairsPage() {
       <PageHeader
         title="Maintenance board"
         description="Every repair by where it stands: reported on WhatsApp, in the tenant app, or logged by staff. Emergencies come first."
+        actions={
+          canReport ? (
+            <Link href="/repairs/new" className={primaryLink}>
+              Log a repair
+            </Link>
+          ) : null
+        }
       />
-      {canReport ? (
-        <div>
-          <Link href="/repairs/new" className={primaryLink}>
-            Log a repair
-          </Link>
-        </div>
-      ) : null}
       <RepairsView
         can={{
           manage: manages,

@@ -45,7 +45,7 @@ export function BlocksSection({
   return (
     <section aria-labelledby="blocks-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="blocks-heading" className="text-lg font-semibold text-slate-900">
+        <h2 id="blocks-heading" className="text-lg font-semibold text-foreground">
           Blocks and units
         </h2>
         {canManage && !adding ? (
@@ -65,7 +65,7 @@ export function BlocksSection({
         />
       ) : null}
       {property.blocks.length === 0 ? (
-        <p className="text-sm text-slate-600">No blocks yet.</p>
+        <p className="text-sm text-muted-foreground">No blocks yet.</p>
       ) : null}
       {property.blocks.map((block) => (
         <BlockCard key={block.id} block={block} canManage={canManage} onChanged={onChanged} />
@@ -171,7 +171,7 @@ function BlockCard({
           <form
             onSubmit={rename}
             aria-label={`Rename block ${block.code}`}
-            className="flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+            className="flex flex-wrap items-end gap-2 rounded-md border border-border bg-muted p-3"
           >
             <TextField
               label="Block name"
@@ -195,9 +195,9 @@ function BlockCard({
           <form
             onSubmit={addUnits}
             aria-label={`Add units to block ${block.code}`}
-            className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3"
+            className="space-y-3 rounded-md border border-border bg-muted p-3"
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               New units are numbered after the highest number this block has ever used, so no code
               is handed out twice.
             </p>
@@ -222,12 +222,12 @@ function BlockCard({
                 <Link
                   href={`/portfolio/units/${unit.id}`}
                   data-testid="unit-tile"
-                  className="block h-full space-y-1 rounded-md border border-slate-200 bg-white p-2 hover:border-slate-400 hover:bg-slate-50"
+                  className="block h-full space-y-1 rounded-md border border-border bg-card p-2 hover:border-foreground/60 hover:bg-accent"
                 >
-                  <span className="block font-mono text-sm font-semibold break-all text-slate-900">
+                  <span className="block font-mono text-sm font-semibold break-all text-foreground">
                     {unit.code}
                   </span>
-                  <span className="block text-xs text-slate-600">
+                  <span className="block text-xs text-muted-foreground">
                     {unitTypeLabel(unit.unitType, unit.bedrooms)}
                   </span>
                   <StatusBadge status={unit.status} underRepair={unit.underRepair} />
@@ -236,7 +236,7 @@ function BlockCard({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-600">No units in this block yet.</p>
+          <p className="text-sm text-muted-foreground">No units in this block yet.</p>
         )}
       </CardBody>
     </Card>

@@ -196,7 +196,7 @@ export function BatchFlow({
           className="space-y-3"
         >
           <div className="space-y-1">
-            <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+            <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
               Filled-in workbook ({sizeLabel(ONBOARDING_UPLOAD.maxBytes)} at most)
             </label>
             <input
@@ -205,7 +205,7 @@ export function BatchFlow({
               type="file"
               accept={acceptFor(ONBOARDING_UPLOAD)}
               disabled={busy}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium"
+              className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
             />
           </div>
           <Button type="submit" variant="secondary" pending={busy}>
@@ -238,11 +238,11 @@ function Report({
   const approval = approvalText(batch.approval, time);
   const committed = ['committed', 'awaiting_approval', 'posting', 'posted'].includes(batch.status);
   return (
-    <div className="space-y-3 border-t border-slate-200 pt-3" data-testid="onboarding-report">
+    <div className="space-y-3 border-t border-border pt-3" data-testid="onboarding-report">
       <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-        <span className="text-slate-600">Status:</span>
+        <span className="text-muted-foreground">Status:</span>
         <strong data-testid="batch-status">{BATCH_STATUS_LABELS[batch.status]}</strong>
-        {batch.fileName ? <span className="text-slate-600">· {batch.fileName}</span> : null}
+        {batch.fileName ? <span className="text-muted-foreground">· {batch.fileName}</span> : null}
         {batch.status === 'posted' ? <Badge tone="green">Posted</Badge> : null}
       </p>
       {batch.status === 'failed' ? (
@@ -300,7 +300,7 @@ function Report({
                 <Th className="text-right">Unchanged</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {countRows(report.counts).map((row) => (
                 <tr key={row.sheet} data-testid="batch-count">
                   <Th scope="row" className="font-medium">
@@ -317,7 +317,7 @@ function Report({
             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3" data-testid="batch-totals">
               {totalsRows(report.totals).map((row) => (
                 <div key={row.key}>
-                  <dt className="text-slate-600">{row.label}</dt>
+                  <dt className="text-muted-foreground">{row.label}</dt>
                   <dd className="tabular-nums">{formatMinor(row.amountMinor)}</dd>
                 </div>
               ))}
@@ -325,11 +325,11 @@ function Report({
           ) : null}
           {report.issueCount > 0 ? (
             <section className="space-y-2">
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-foreground">
                 {report.issueCount === 1 ? '1 problem' : `${report.issueCount} problems`}
               </h3>
               {report.issues.length < report.issueCount ? (
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted-foreground">
                   Showing the first {report.issues.length}. Fix these and check the workbook again
                   to see the rest.
                 </p>
@@ -343,7 +343,7 @@ function Report({
                     <Th>Problem</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {report.issues.map((issue, i) => (
                     <tr key={i} data-testid="batch-issue">
                       <Td>{issue.sheet}</Td>
@@ -356,7 +356,7 @@ function Report({
               </Table>
             </section>
           ) : batch.status === 'validated' ? (
-            <p className="text-sm text-slate-700">No problems found.</p>
+            <p className="text-sm text-muted-foreground">No problems found.</p>
           ) : null}
         </>
       ) : null}

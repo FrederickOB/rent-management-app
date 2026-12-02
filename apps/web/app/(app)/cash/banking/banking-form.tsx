@@ -7,6 +7,7 @@ import { CancelLink } from '@/components/cancel-link';
 import { FileField } from '@/components/file-field';
 import { secondaryLink, textLink } from '@/components/link-styles';
 import { Empty, Loading, LoadFailed } from '@/components/load-state';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -187,7 +188,7 @@ function BankingFields({
     );
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Record banking" className="space-y-6">
+    <form onSubmit={submit} noValidate aria-label="Record banking" className="max-w-3xl space-y-6">
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       <Card>
         <CardHeader title="The cash banked" />
@@ -234,7 +235,7 @@ function BankingFields({
               }
             />
           ) : (
-            <p className="text-sm text-slate-700">{DESTINATIONS.owner_account}.</p>
+            <p className="text-sm text-muted-foreground">{DESTINATIONS.owner_account}.</p>
           )}
           <TextField
             label="Amount (GH₵)"
@@ -287,14 +288,14 @@ function BankingFields({
         </Button>
       ) : null}
       {tried && !working && !problem && (!parsed.input || slipError) ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
+      <FormActions>
         <Button type="submit" pending={working}>
           Record the banking
         </Button>
         <CancelLink href="/cash" disabled={working} />
-      </div>
+      </FormActions>
     </form>
   );
 }

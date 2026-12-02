@@ -4,6 +4,7 @@ import type { BroadcastPreview } from '@rent/contracts';
 import { CHANNEL_LABELS } from '@rent/domain/messaging';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -187,13 +188,13 @@ export function BroadcastComposer() {
   }
 
   return (
-    <>
+    <FormColumn>
       <Card>
         <CardHeader title="Message" />
         <CardBody>
           <form onSubmit={submit} noValidate aria-label="Broadcast" className="space-y-4">
             <fieldset className="space-y-3">
-              <legend className="text-sm font-medium text-slate-800">Who it goes to</legend>
+              <legend className="text-sm font-medium text-foreground">Who it goes to</legend>
               <SelectField
                 label="Audience"
                 value={draft.kind}
@@ -231,7 +232,7 @@ export function BroadcastComposer() {
               )}
               {draft.kind === 'blocks' && draft.propertyId ? (
                 <fieldset className="space-y-2" aria-describedby="blocks-problem">
-                  <legend className="text-sm font-medium text-slate-800">Blocks</legend>
+                  <legend className="text-sm font-medium text-foreground">Blocks</legend>
                   {blocks.map((block) => (
                     <CheckboxField
                       key={block.id}
@@ -248,7 +249,7 @@ export function BroadcastComposer() {
                     />
                   ))}
                   {errors.audience ? (
-                    <p id="blocks-problem" className="text-sm font-medium text-red-700">
+                    <p id="blocks-problem" className="text-sm font-medium text-destructive">
                       {errors.audience}
                     </p>
                   ) : null}
@@ -298,7 +299,7 @@ export function BroadcastComposer() {
       {preview && fresh ? (
         <PreviewCard preview={preview.result} sending={sending} onSend={() => void send()} />
       ) : null}
-    </>
+    </FormColumn>
   );
 }
 
@@ -318,7 +319,7 @@ function PreviewCard({
         description="Each tenant gets it on the first channel they agreed to; if that fails it falls back to the next."
       />
       <CardBody>
-        <p className="text-base font-medium text-slate-900" data-testid="preview-reach">
+        <p className="text-base font-medium text-foreground" data-testid="preview-reach">
           {reachText(preview)}
         </p>
         <Table caption="Tenants reached, by first channel">
@@ -343,17 +344,19 @@ function PreviewCard({
         </Table>
         {preview.unreachable.length ? (
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-foreground">
               Who it cannot reach ({preview.unreachable.length})
             </h3>
-            <ul className="divide-y divide-slate-100 text-sm" aria-label="Cannot be reached">
+            <ul className="divide-y divide-border text-sm" aria-label="Cannot be reached">
               {preview.unreachable.map((tenant) => (
                 <li key={tenant.tenantId} data-testid="preview-unreachable" className="py-2">
                   <span className="font-medium">{tenant.name}</span>
                   {tenant.unitCode ? (
-                    <span className="ml-2 font-mono text-xs text-slate-600">{tenant.unitCode}</span>
+                    <span className="ml-2 font-mono text-xs text-muted-foreground">
+                      {tenant.unitCode}
+                    </span>
                   ) : null}
-                  <span className="ml-2 text-slate-700">
+                  <span className="ml-2 text-muted-foreground">
                     {UNREACHABLE_REASON_TEXT[tenant.reason]}
                   </span>
                 </li>
@@ -361,7 +364,9 @@ function PreviewCard({
             </ul>
           </div>
         ) : (
-          <p className="text-sm text-slate-700">Every tenant in the audience can be reached.</p>
+          <p className="text-sm text-muted-foreground">
+            Every tenant in the audience can be reached.
+          </p>
         )}
         {preview.reachableCount > 0 ? (
           <Button pending={sending} onClick={onSend}>

@@ -76,7 +76,7 @@ export function UnmatchedView({ can }: { readonly can: QueuePermissions }) {
           <Empty>Nothing is waiting to be matched.</Empty>
         ) : null}
         {state.status === 'ready' && state.data.length ? (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {state.data.map((row) => {
               const isOpen = open?.paymentId === row.paymentId;
               const amount = formatMinor(row.amountMinor);
@@ -88,11 +88,11 @@ export function UnmatchedView({ can }: { readonly can: QueuePermissions }) {
                     <div className="min-w-0 space-y-1 text-sm">
                       <p className="text-base font-semibold tabular-nums">
                         {amount}{' '}
-                        <span className="text-sm font-normal text-slate-700">
+                        <span className="text-sm font-normal text-muted-foreground">
                           received {formatBusinessDate(row.receivedOn)}
                         </span>
                       </p>
-                      <p className="text-slate-700">
+                      <p className="text-muted-foreground">
                         Into {RECEIVED_INTO_LABELS[row.receivedInto].toLowerCase()}
                         {row.settlesInto
                           ? `, settling into ${RECEIVED_INTO_LABELS[row.settlesInto].toLowerCase()}`
@@ -110,12 +110,15 @@ export function UnmatchedView({ can }: { readonly can: QueuePermissions }) {
                           <span className="font-mono">{row.senderReference}</span>
                         </p>
                       ) : null}
-                      {row.note ? <p className="text-slate-700">{row.note}</p> : null}
-                      <p className="text-xs text-slate-600">
+                      {row.note ? <p className="text-muted-foreground">{row.note}</p> : null}
+                      <p className="text-xs text-muted-foreground">
                         Recorded {formatTime(row.createdAt, timeZone)}
                       </p>
                       {refunding ? (
-                        <p className="font-medium text-amber-900" data-testid="unmatched-refund">
+                        <p
+                          className="font-medium text-warning-soft-foreground"
+                          data-testid="unmatched-refund"
+                        >
                           {openRefundText(refunding)}{' '}
                           {can.seeApprovals ? (
                             <Link href="/approvals" className="underline underline-offset-2">
@@ -188,7 +191,7 @@ export function UnmatchedView({ can }: { readonly can: QueuePermissions }) {
           </ul>
         ) : null}
         {!can.match && state.status === 'ready' && state.data.length ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             You can see these receipts. Matching them needs more access; ask an administrator if you
             need it.
           </p>

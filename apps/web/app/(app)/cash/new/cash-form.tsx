@@ -28,6 +28,7 @@ import {
 } from '@/lib/payment-upload';
 import { formatMinor } from '@/lib/tenancy-format';
 import { fileProblem, StorageUploadError } from '@/lib/upload';
+import { FormActions } from '@/components/templates';
 
 interface Done {
   readonly text: string;
@@ -176,7 +177,12 @@ export function CashForm({
     );
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Record cash or cheque" className="space-y-6">
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label="Record cash or cheque"
+      className="max-w-3xl space-y-6"
+    >
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       <Card>
         <CardHeader title="What it pays for" />
@@ -272,7 +278,7 @@ export function CashForm({
               onChange={(event) => set({ collectorPersonId: event.target.value })}
             />
           ) : (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               It counts as your cash on hand until you bank it.
             </p>
           )}
@@ -314,14 +320,14 @@ export function CashForm({
         </Button>
       ) : null}
       {tried && !working && !problem && (!parsed.input || photoError) ? (
-        <p className="text-sm text-slate-600">Check the fields marked above.</p>
+        <p className="text-sm text-muted-foreground">Check the fields marked above.</p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
+      <FormActions>
         <Button type="submit" pending={working}>
           {cheque ? 'Record the cheque' : 'Record the cash'}
         </Button>
         <CancelLink href="/cash" disabled={working} />
-      </div>
+      </FormActions>
     </form>
   );
 }

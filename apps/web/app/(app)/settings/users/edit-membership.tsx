@@ -145,7 +145,7 @@ export function EditMembership({
     <form
       onSubmit={submit}
       noValidate
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
       aria-label={`Change ${row.name}`}
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -172,8 +172,8 @@ export function EditMembership({
         onChange={(event) => setWhatsappConsent(event.target.checked)}
       />
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-slate-800">Access</legend>
-        <p className="text-sm text-slate-600">
+        <legend className="text-sm font-medium text-foreground">Access</legend>
+        <p className="text-sm text-muted-foreground">
           {optionalOnly
             ? 'Leave both lists empty to give access to everything in this company.'
             : `As ${roleLabel(role).toLowerCase()}, they see only what is chosen here.`}

@@ -17,6 +17,7 @@ import { formatBusinessDate } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
 import { useRequestGate } from '@/lib/request-gate';
 import { formatMinor } from '@/lib/tenancy-format';
+import { FilterBar } from '@/components/templates';
 
 const LIMIT = 200;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,40 +60,40 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
   }, [gate, load]);
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter payments">
+        <SelectField
+          label="Status"
+          value={status}
+          options={[
+            { value: '', label: 'Any' },
+            ...PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] })),
+          ]}
+          onChange={(event) => setStatus(event.target.value)}
+        />
+        <SelectField
+          label="How it was paid"
+          value={method}
+          options={[
+            { value: '', label: 'Any way' },
+            ...PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
+          ]}
+          onChange={(event) => setMethod(event.target.value)}
+        />
+        <TextField
+          label="Received from"
+          type="date"
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+        <TextField
+          label="Received to"
+          type="date"
+          value={to}
+          onChange={(event) => setTo(event.target.value)}
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SelectField
-            label="Status"
-            value={status}
-            options={[
-              { value: '', label: 'Any' },
-              ...PAYMENT_STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABELS[s] })),
-            ]}
-            onChange={(event) => setStatus(event.target.value)}
-          />
-          <SelectField
-            label="How it was paid"
-            value={method}
-            options={[
-              { value: '', label: 'Any way' },
-              ...PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
-            ]}
-            onChange={(event) => setMethod(event.target.value)}
-          />
-          <TextField
-            label="Received from"
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <TextField
-            label="Received to"
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </div>
         {leaseId ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge tone="blue">Showing one lease</Badge>
@@ -118,7 +119,7 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr key={row.id} data-testid="payment-row">
                     <Td className="whitespace-nowrap">
@@ -129,17 +130,23 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                         {formatBusinessDate(row.receivedOn)}
                       </Link>
                     </Td>
-                    <Td className="text-right tabular-nums">{formatMinor(row.amountMinor)}</Td>
+                    <Td className="text-right font-medium tabular-nums">
+                      {formatMinor(row.amountMinor)}
+                    </Td>
                     <Td>
                       {PAYMENT_METHOD_LABELS[row.method]}
                       {row.collectorName ? (
-                        <p className="text-xs text-slate-600">Collected by {row.collectorName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Collected by {row.collectorName}
+                        </p>
                       ) : null}
                     </Td>
                     <Td>
-                      {row.tenantName ?? <span className="text-slate-600">No lease yet</span>}
+                      {row.tenantName ?? (
+                        <span className="text-muted-foreground">No lease yet</span>
+                      )}
                       {row.unitCode ? (
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-muted-foreground">
                           <span className="font-mono">{row.unitCode}</span>
                           {row.propertyName ? ` · ${row.propertyName}` : ''}
                         </p>
@@ -155,7 +162,7 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
               </tbody>
             </Table>
             {rows.length >= LIMIT ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Showing the first {LIMIT}. Narrow the dates to find others.
               </p>
             ) : null}

@@ -107,9 +107,9 @@ function Assignment({
       <CardBody>
         {!canAssign ? (
           <>
-            <p className="text-sm text-slate-800">{detail.assignee?.name ?? 'Nobody yet'}</p>
+            <p className="text-sm text-foreground">{detail.assignee?.name ?? 'Nobody yet'}</p>
             {resolved && detail.can.assign ? (
-              <p className="text-sm text-slate-600">Reopen it to assign someone.</p>
+              <p className="text-sm text-muted-foreground">Reopen it to assign someone.</p>
             ) : null}
           </>
         ) : (
@@ -195,7 +195,7 @@ function Tags({
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-600">No tags.</p>
+            <p className="text-sm text-muted-foreground">No tags.</p>
           )
         ) : (
           <fieldset className="space-y-2">
@@ -213,7 +213,7 @@ function Tags({
               />
             ))}
             {retired.length ? (
-              <p className="text-sm text-slate-600" data-testid="retired-tags">
+              <p className="text-sm text-muted-foreground" data-testid="retired-tags">
                 No longer in your company’s tag list: {retired.join(', ')}. Saving removes{' '}
                 {retired.length === 1 ? 'it' : 'them'}.
               </p>
@@ -265,7 +265,7 @@ function ResolveOrReopen({
   return (
     <Card data-testid="resolve">
       <CardBody>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted-foreground">
           {resolved
             ? 'Resolved. The tenant’s next message reopens it.'
             : 'Resolve it when nothing more is owed. The tenant’s next message reopens it.'}

@@ -9,8 +9,13 @@ import {
 } from 'react';
 import { cn } from '@/lib/cn';
 
+/**
+ * A native control with shadcn's look (M13 decision 5): 44 pixels tall, an edge that meets 3 to 1
+ * against the card (ADR-017), red when invalid. Native elements keep cheap phones fast and keep the
+ * browser's own date, number and select pickers.
+ */
 export const controlClass =
-  'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm placeholder:text-slate-400 disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-600 sm:text-sm';
+  'block min-h-11 w-full rounded-control border border-input bg-card px-3 py-2 text-base text-foreground placeholder:text-muted-foreground disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive sm:text-sm';
 
 interface ControlProps {
   readonly id: string;
@@ -49,7 +54,7 @@ export function Field({
   const describedBy = [hintId, errorId, elsewhere].filter(Boolean).join(' ') || undefined;
   return (
     <div className={cn('space-y-1', className)}>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
       </label>
       {children({
@@ -58,12 +63,12 @@ export function Field({
         'aria-invalid': error || invalid ? true : undefined,
       })}
       {hint ? (
-        <p id={hintId} className="text-sm text-slate-600">
+        <p id={hintId} className="text-sm text-muted-foreground">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-sm font-medium text-red-700">
+        <p id={errorId} className="text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}
@@ -179,20 +184,20 @@ export function CheckboxField({ label, hint, error, className, ...input }: Check
         type="checkbox"
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
         aria-invalid={error ? true : undefined}
-        className="mt-0.5 size-5 shrink-0 rounded border-slate-400"
+        className="mt-0.5 size-5 shrink-0 rounded border-input accent-primary"
         {...input}
       />
       <div>
-        <label htmlFor={id} className="text-sm font-medium text-slate-800">
+        <label htmlFor={id} className="text-sm font-medium text-foreground">
           {label}
         </label>
         {hint ? (
-          <p id={hintId} className="text-sm text-slate-600">
+          <p id={hintId} className="text-sm text-muted-foreground">
             {hint}
           </p>
         ) : null}
         {error ? (
-          <p id={errorId} className="text-sm font-medium text-red-700">
+          <p id={errorId} className="text-sm font-medium text-destructive">
             {error}
           </p>
         ) : null}

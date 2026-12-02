@@ -40,7 +40,7 @@ export function RentTaxTable({
           <Th>Due</Th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-border">
         {items.map((item) => (
           <tr key={item.id} data-testid="rent-tax-item" data-item-id={item.id}>
             <Td className="whitespace-nowrap">
@@ -55,10 +55,10 @@ export function RentTaxTable({
                 formatBusinessDate(item.valueDate)
               )}
               {item.receiptNumber ? (
-                <p className="font-mono text-xs text-slate-600">{item.receiptNumber}</p>
+                <p className="font-mono text-xs text-muted-foreground">{item.receiptNumber}</p>
               ) : null}
               {item.kind && (item.kind !== 'receipt' || item.withholdingId) ? (
-                <p className="text-xs text-slate-700">
+                <p className="text-xs text-muted-foreground">
                   {taxItemLabel({ kind: item.kind, withholdingId: item.withholdingId ?? null })}
                 </p>
               ) : null}
@@ -69,10 +69,10 @@ export function RentTaxTable({
               {item.unitCode ? (
                 <>
                   <span className="font-mono">{item.unitCode}</span>
-                  <p className="text-xs text-slate-600">{item.tenantName}</p>
+                  <p className="text-xs text-muted-foreground">{item.tenantName}</p>
                 </>
               ) : (
-                <span className="text-slate-700">
+                <span className="text-muted-foreground">
                   {ownerNames?.get(item.ownerId) ?? 'The owner'}, at the cut-over
                 </span>
               )}
@@ -84,7 +84,10 @@ export function RentTaxTable({
                 {formatMinor(item.taxMinor)}
               </span>
               {item.warning ? (
-                <p className="text-xs font-medium text-amber-900" data-testid="rent-tax-unverified">
+                <p
+                  className="text-xs font-medium text-warning-soft-foreground"
+                  data-testid="rent-tax-unverified"
+                >
                   Unverified rule
                 </p>
               ) : null}

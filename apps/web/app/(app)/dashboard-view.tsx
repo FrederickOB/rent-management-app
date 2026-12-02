@@ -1,10 +1,13 @@
 'use client';
 
 import type { ApiClient } from '@rent/contracts/client';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '@/components/app-context';
 import { ShareBar, StackBar } from '@/components/bars';
 import { LoadFailed, Loading } from '@/components/load-state';
+import { textLink } from '@/components/link-styles';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,14 +47,30 @@ import {
 import { useRequestGate } from '@/lib/request-gate';
 import { formatMinor } from '@/lib/tenancy-format';
 
-const BUCKET_COLOURS = ['bg-amber-300', 'bg-amber-500', 'bg-red-500', 'bg-red-700'];
+// Arrears by age, from the newest to the oldest: the warning colour, then the danger colour.
+const BUCKET_COLOURS = ['bg-warning/50', 'bg-warning', 'bg-destructive/75', 'bg-destructive'];
+
+/** The list behind each figure, when this person may open it (the page decides, from `navFor`). */
+export interface FigureLinks {
+  readonly occupancy?: string | null;
+  readonly collection?: string | null;
+  readonly arrears?: string | null;
+  readonly rentRoll?: string | null;
+  readonly expiries?: string | null;
+}
 
 /**
  * The portfolio dashboard (DA-01, DA-02, DA-06; M9 decisions 11 and 12) from the nightly
  * snapshot, with its date and time, filters, a refresh and exports. Owners and advisers see their
  * own, within scope; the API applies it.
  */
-export function DashboardView({ canRefresh = false }: { readonly canRefresh?: boolean }) {
+export function DashboardView({
+  canRefresh = false,
+  links = {},
+}: {
+  readonly canRefresh?: boolean;
+  readonly links?: FigureLinks;
+}) {
   const { timeZone } = useApp();
   const [filters, setFilters] = useState<DashboardFilters>(NO_FILTERS);
   const [data, setData] = useState<Dashboard | null>(null);
@@ -115,14 +134,14 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
     <section aria-labelledby="dashboard-title" className="space-y-4" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="dashboard-title" className="text-lg font-semibold text-slate-900">
+          <h2 id="dashboard-title" className="text-lg font-semibold text-foreground">
             Portfolio
           </h2>
           {/* M9 review: which figures are live and which come from the nightly snapshot. */}
-          <p className="text-sm text-slate-600" data-testid="dashboard-as-of">
+          <p className="text-sm text-muted-foreground" data-testid="dashboard-as-of">
             {dashboardTimesText(data, (iso) => formatTime(iso, timeZone)).snapshot}
           </p>
-          <p className="text-sm text-slate-600" data-testid="dashboard-live-at">
+          <p className="text-sm text-muted-foreground" data-testid="dashboard-live-at">
             {dashboardTimesText(data, (iso) => formatTime(iso, timeZone)).live}
           </p>
         </div>
@@ -144,46 +163,48 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
       {notice ? <Alert tone="info">{notice}</Alert> : null}
       {problem ? <Alert tone="error">{problem}</Alert> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {fo.owners.length > 1 ? (
+      <Card className="overflow-hidden">
+        <FilterBar label="Filter the dashboard" className="border-b-0">
+          {fo.owners.length > 1 ? (
+            <SelectField
+              label="Owner"
+              value={filters.ownerId}
+              options={[
+                { value: '', label: 'Every owner' },
+                ...fo.owners.map((o) => ({ value: o.id, label: o.name })),
+              ]}
+              onChange={(event) => setFilters((f) => ({ ...f, ownerId: event.target.value }))}
+            />
+          ) : null}
           <SelectField
-            label="Owner"
-            value={filters.ownerId}
+            label="Property"
+            value={filters.propertyId}
             options={[
-              { value: '', label: 'Every owner' },
-              ...fo.owners.map((o) => ({ value: o.id, label: o.name })),
+              { value: '', label: 'Every property' },
+              ...fo.properties.map((p) => ({ value: p.id, label: p.name })),
             ]}
-            onChange={(event) => setFilters((f) => ({ ...f, ownerId: event.target.value }))}
+            onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
           />
-        ) : null}
-        <SelectField
-          label="Property"
-          value={filters.propertyId}
-          options={[
-            { value: '', label: 'Every property' },
-            ...fo.properties.map((p) => ({ value: p.id, label: p.name })),
-          ]}
-          onChange={(event) => setFilters((f) => ({ ...f, propertyId: event.target.value }))}
-        />
-        <SelectField
-          label="Region"
-          value={filters.region}
-          options={[
-            { value: '', label: 'Every region' },
-            ...fo.regions.map((r) => ({ value: r, label: r })),
-          ]}
-          onChange={(event) => setFilters((f) => ({ ...f, region: event.target.value }))}
-        />
-        <SelectField
-          label="Unit type"
-          value={filters.unitType}
-          options={[
-            { value: '', label: 'Every unit type' },
-            ...fo.unitTypes.map((t) => ({ value: t, label: unitTypeText(t) })),
-          ]}
-          onChange={(event) => setFilters((f) => ({ ...f, unitType: event.target.value }))}
-        />
-      </div>
+          <SelectField
+            label="Region"
+            value={filters.region}
+            options={[
+              { value: '', label: 'Every region' },
+              ...fo.regions.map((r) => ({ value: r, label: r })),
+            ]}
+            onChange={(event) => setFilters((f) => ({ ...f, region: event.target.value }))}
+          />
+          <SelectField
+            label="Unit type"
+            value={filters.unitType}
+            options={[
+              { value: '', label: 'Every unit type' },
+              ...fo.unitTypes.map((t) => ({ value: t, label: unitTypeText(t) })),
+            ]}
+            onChange={(event) => setFilters((f) => ({ ...f, unitType: event.target.value }))}
+          />
+        </FilterBar>
+      </Card>
       {anyFilter(filters) ? (
         <Button variant="ghost" size="sm" onClick={() => setFilters(NO_FILTERS)}>
           Clear the filters
@@ -196,6 +217,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
           title="Occupancy"
           value={ratioText(data.occupancy.rate)}
           detail={`${ratioCounts(data.occupancy.rate)} lettable units occupied; ${data.occupancy.vacant} vacant, ${data.occupancy.underRepair} under repair`}
+          link={links.occupancy ? { href: links.occupancy, text: 'See the portfolio' } : null}
         >
           <ShareBar bps={data.occupancy.rate.bps} label="Occupancy" />
         </Figure>
@@ -204,6 +226,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
           title={`Collection rate, ${monthLabel(data.collectionRate.month)}`}
           value={ratioText(data.collectionRate.rate)}
           detail={`${formatMinor(data.collectionRate.collectedMinor)} collected of ${formatMinor(data.collectionRate.dueMinor)} due in the month`}
+          link={links.collection ? { href: links.collection, text: 'See payments' } : null}
         >
           <ShareBar bps={data.collectionRate.rate.bps} label="Collection rate" />
         </Figure>
@@ -212,13 +235,14 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
           title="Arrears"
           value={formatMinor(data.arrears.totalMinor)}
           detail={`Earned, unpaid and past due, on ${data.arrears.leases} ${data.arrears.leases === 1 ? 'lease' : 'leases'}`}
+          link={links.arrears ? { href: links.arrears, text: 'See arrears' } : null}
         >
           <StackBar
             label="Arrears by age"
             parts={bucketsOf(data.arrears.byBucket).map((b, i) => ({
               key: b.bucket,
               amount: b.amountMinor,
-              className: BUCKET_COLOURS[i] ?? 'bg-red-700',
+              className: BUCKET_COLOURS[i] ?? 'bg-destructive',
             }))}
           />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -228,7 +252,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
                 className="flex items-center justify-between gap-2"
                 data-testid={`arrears-${b.bucket}`}
               >
-                <dt className="flex items-center gap-2 text-slate-700">
+                <dt className="flex items-center gap-2 text-muted-foreground">
                   <span
                     aria-hidden="true"
                     className={`inline-block size-2.5 rounded-full ${BUCKET_COLOURS[i]}`}
@@ -245,6 +269,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
           title="Rent roll, a month"
           value={formatMinor(data.rentRoll.totalMinor)}
           detail={`${formatMinor(data.rentRoll.rentMinor)} rent and ${formatMinor(data.rentRoll.serviceChargeMinor)} service charge on the leases in force`}
+          link={links.rentRoll ? { href: links.rentRoll, text: 'See leases' } : null}
         />
         <Figure
           testId="figure-unearned"
@@ -280,12 +305,19 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
         <CardHeader
           title="Leases ending"
           description="By how soon they end, and whether a renewal is in hand (DA-02)."
+          actions={
+            links.expiries ? (
+              <Link href={links.expiries} className={textLink}>
+                Open the leases ending soon
+              </Link>
+            ) : null
+          }
         />
         <CardBody>
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Leases ending within 3, 6 and 12 months</caption>
             <thead>
-              <tr className="text-slate-600">
+              <tr className="text-muted-foreground">
                 <th scope="col" className="py-1 pr-3 font-medium">
                   Within
                 </th>
@@ -303,7 +335,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {expiryRows(data.expiries).map((row) => (
                 <tr key={row.withinMonths} data-testid={`expiry-${row.withinMonths}`}>
                   <td className="py-2 pr-3">{row.withinMonths} months</td>
@@ -319,7 +351,7 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
       </Card>
 
       {data.gate1 ? <Gate1Card gate1={data.gate1} /> : null}
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Dates are business days in the company’s time zone ({timeZone}); the figures are for{' '}
         {formatBusinessDate(data.date)}.
       </p>
@@ -327,31 +359,41 @@ export function DashboardView({ canRefresh = false }: { readonly canRefresh?: bo
   );
 }
 
+/** One figure: its name, the number, how it is made up, and the list behind it. */
 function Figure({
   testId,
   title,
   value,
   detail,
+  link = null,
   children,
 }: {
   readonly testId: string;
   readonly title: string;
   readonly value: string;
   readonly detail: string;
+  readonly link?: { readonly href: string; readonly text: string } | null;
   readonly children?: ReactNode;
 }) {
   return (
-    <Card data-testid={testId}>
-      <CardBody className="space-y-2">
-        <p className="text-sm font-medium text-slate-700">{title}</p>
+    <Card data-testid={testId} className="flex flex-col">
+      <CardBody className="flex flex-1 flex-col space-y-2">
+        <p className="text-sm font-medium text-muted-foreground">{title}</p>
         <p
-          className="text-2xl font-semibold tabular-nums text-slate-900"
+          className="text-2xl font-semibold tracking-tight tabular-nums text-foreground"
           data-testid="figure-value"
         >
           {value}
         </p>
         {children}
-        <p className="text-sm text-slate-600">{detail}</p>
+        <p className="text-sm text-muted-foreground">{detail}</p>
+        {link ? (
+          <p className="mt-auto pt-1">
+            <Link href={link.href} className={textLink}>
+              {link.text}
+            </Link>
+          </p>
+        ) : null}
       </CardBody>
     </Card>
   );
@@ -394,11 +436,11 @@ export function Gate1Card({ gate1, title }: { readonly gate1: Gate1; readonly ti
           {[...gate1Rows(gate1), ...gate1ExtraRows(gate1)].map((row) => (
             <li key={row.key} className="space-y-1" data-testid={`gate1-${row.key}`}>
               <p className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="font-medium text-slate-800">{row.label}</span>
+                <span className="font-medium text-foreground">{row.label}</span>
                 <span className="font-semibold tabular-nums">{row.value}</span>
               </p>
               <ShareBar bps={row.bps} label={row.label} />
-              <p className="text-xs text-slate-600">{row.detail}</p>
+              <p className="text-xs text-muted-foreground">{row.detail}</p>
             </li>
           ))}
         </ul>
@@ -475,7 +517,7 @@ function ExportButton({
         {format === 'xlsx' ? 'Export to Excel' : 'Export to PDF'}
       </Button>
       {problem ? (
-        <span role="alert" className="text-xs font-medium text-red-700">
+        <span role="alert" className="text-xs font-medium text-destructive">
           {problem}
         </span>
       ) : null}

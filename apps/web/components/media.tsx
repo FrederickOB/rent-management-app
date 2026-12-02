@@ -105,10 +105,10 @@ export function MediaPicker({
   const errorId = error || tooMany ? `${id}-error` : undefined;
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
       </label>
-      {note ? <p className="text-sm font-medium text-slate-900">{note}</p> : null}
+      {note ? <p className="text-sm font-medium text-foreground">{note}</p> : null}
       <input
         ref={input}
         id={id}
@@ -119,7 +119,7 @@ export function MediaPicker({
         aria-describedby={[`${id}-hint`, errorId].filter(Boolean).join(' ')}
         aria-invalid={error || tooMany ? true : undefined}
         onChange={(event) => void chosen(event)}
-        className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium"
+        className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
       />
       {capture ? (
         <Button
@@ -132,11 +132,11 @@ export function MediaPicker({
           Take a photo
         </Button>
       ) : null}
-      <p id={`${id}-hint`} className="text-sm text-slate-600">
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {mediaHint(kinds)}
       </p>
       {checking ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted-foreground">
           Checking the files…
         </p>
       ) : null}
@@ -145,14 +145,14 @@ export function MediaPicker({
           {files.map((f) => (
             <li
               key={f.key}
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2 py-1"
+              className="flex flex-wrap items-center justify-between gap-2 rounded border border-border px-2 py-1"
               data-testid="picked-file"
             >
               <span className="min-w-0 break-all">
                 {f.file.name || 'Unnamed file'}{' '}
-                <span className="text-slate-600">({sizeLabel(f.file.size)})</span>
+                <span className="text-muted-foreground">({sizeLabel(f.file.size)})</span>
                 {f.problem ? (
-                  <span className="block font-medium text-red-700">{f.problem}</span>
+                  <span className="block font-medium text-destructive">{f.problem}</span>
                 ) : null}
               </span>
               <Button
@@ -169,7 +169,7 @@ export function MediaPicker({
         </ul>
       ) : null}
       {error || tooMany ? (
-        <p id={errorId} className="text-sm font-medium text-red-700">
+        <p id={errorId} className="text-sm font-medium text-destructive">
           {tooMany ? `Choose at most ${MEDIA_MAX_FILES_PER_REQUEST} files at a time.` : error}
         </p>
       ) : null}
@@ -277,7 +277,7 @@ export function MediaView({
             alt={name}
             loading="lazy"
             onError={() => setBroken(true)}
-            className="max-h-64 w-auto max-w-full rounded-md border border-slate-200 object-contain"
+            className="max-h-64 w-auto max-w-full rounded-md border border-border object-contain"
           />
         ) : kind === 'video' ? (
           <video
@@ -286,7 +286,7 @@ export function MediaView({
             preload="metadata"
             aria-label={name}
             onError={() => setBroken(true)}
-            className="w-full max-w-md rounded-md border border-slate-200"
+            className="w-full max-w-md rounded-md border border-border"
           />
         ) : (
           <audio
@@ -306,11 +306,11 @@ export function MediaView({
         </Button>
       ) : null}
       {!url && kind === 'image' && !problem ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted-foreground">
           Loading {name.toLowerCase()}…
         </p>
       ) : null}
-      <figcaption className="text-xs text-slate-600">
+      <figcaption className="text-xs text-muted-foreground">
         {name}
         {length && url ? ` · ${length}` : ''}
         {when ? (
@@ -336,7 +336,7 @@ export function MediaView({
       </figcaption>
       {broken ? (
         <div className="space-y-1">
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             The link has expired, or the file could not play here.
           </p>
           {again}

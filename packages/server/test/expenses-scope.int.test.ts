@@ -94,3 +94,44 @@ describe('AC-03 AD-02 a property-limited manager records expenses on their own p
     });
   });
 });
+
+describe('AC-03 expense totals come from the server', () => {
+  it('counts what the list shows for the same filters, and totals only the expenses in force', async () => {
+    const c = await moneyCompany(ctx, s, 'agency', 'Expense Totals');
+    const ownerId = (
+      await s.owners.create(c.admin, { kind: 'individual', displayName: 'Expense Totals owner' })
+    ).id;
+    const property = await propertyWithUnits(s, c.admin, {
+      areaCode: 'ACC',
+      propertyPart: 'ETO',
+      ownerId,
+      units: [{ unitType: 'apartment', count: 1, bedrooms: 1 }],
+    });
+    const record = (amountMinor: number, category: 'repairs' | 'cleaning') =>
+      m.expenses.record(c.admin, {
+        propertyId: property.propertyId,
+        category,
+        supplierName: `Totals supplier ${amountMinor}`,
+        amountMinor,
+        expenseDate: today,
+        paidBy: 'owner',
+      });
+    await record(12_000, 'repairs');
+    await record(8_000, 'cleaning');
+    const reversed = await record(5_000, 'repairs');
+    await m.expenses.reverse(c.admin, reversed.expenseId, 'Recorded twice');
+
+    const all = { propertyId: property.propertyId };
+    expect(await m.expenses.total(c.admin, all)).toEqual({ count: 3, inForceMinor: 20_000 });
+    expect((await m.expenses.list(c.admin, all)).length).toBe(3);
+    // The same filters as the list: repairs only, then reversed only.
+    expect(await m.expenses.total(c.admin, { ...all, category: 'repairs' })).toEqual({
+      count: 2,
+      inForceMinor: 12_000,
+    });
+    expect(await m.expenses.total(c.admin, { ...all, status: 'reversed' })).toEqual({
+      count: 1,
+      inForceMinor: 0,
+    });
+  });
+});

@@ -75,6 +75,24 @@ export class ExpensesService {
     return withCompany(this.database, staffContext(staff), (tx) => expenseRows(tx, filter));
   }
 
+  /**
+   * AC-03: what `list` returns for the same filters, counted, with the amount still in force (not
+   * reversed), as a job's cost counts it (decision 8). Totalled here, so the page shows the
+   * server's figure (CLAUDE.md section 4).
+   */
+  async total(
+    actor: Actor | null,
+    filter: ExpenseFilter,
+  ): Promise<{ readonly count: number; readonly inForceMinor: number }> {
+    const rows = await this.list(actor, filter);
+    return {
+      count: rows.length,
+      inForceMinor: rows
+        .filter((row) => row.status !== 'reversed')
+        .reduce((sum, row) => sum + row.amountMinor, 0),
+    };
+  }
+
   async get(actor: Actor | null, expenseId: string): Promise<ExpenseRowView> {
     const staff = this.reader(actor);
     return withCompany(this.database, staffContext(staff), (tx) => this.row(tx, expenseId));

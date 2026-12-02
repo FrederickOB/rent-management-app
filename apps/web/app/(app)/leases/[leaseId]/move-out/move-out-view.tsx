@@ -336,7 +336,7 @@ function PlanForm({
               onChange={(event) => setDraft((d) => ({ ...d, noticeId: event.target.value }))}
             />
           ) : null}
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             A notice to quit never ends a tenancy by itself; possession needs a court or Rent
             Control order.
           </p>
@@ -395,7 +395,7 @@ function SettleDeposit({
       <CardBody>
         <form onSubmit={submit} noValidate aria-label="Settle the deposit" className="space-y-4">
           {error ? <Alert tone="error">{error}</Alert> : null}
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             The deposit pays any unpaid rent and charges first, then any deductions, and the rest is
             refunded. A second person approves it.
           </p>
@@ -443,28 +443,28 @@ function MoveOutSummary({
       <CardBody>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-slate-600">Why</dt>
+            <dt className="text-muted-foreground">Why</dt>
             <dd>{moveOutReasonText(detail.reason)}</dd>
           </div>
           <div>
-            <dt className="text-slate-600">
+            <dt className="text-muted-foreground">
               {detail.kind === 'deposit_settlement' ? 'Lease ended' : 'Last day'}
             </dt>
             <dd>{formatBusinessDate(detail.plannedDate)}</dd>
           </div>
           <div>
-            <dt className="text-slate-600">Lease</dt>
+            <dt className="text-muted-foreground">Lease</dt>
             <dd>{leaseStatusText(detail.leaseStatus)}</dd>
           </div>
           {detail.approvedOn ? (
             <div>
-              <dt className="text-slate-600">Approved</dt>
+              <dt className="text-muted-foreground">Approved</dt>
               <dd>{formatBusinessDate(detail.approvedOn)}</dd>
             </div>
           ) : null}
           {detail.noticeId ? (
             <div>
-              <dt className="text-slate-600">Notice</dt>
+              <dt className="text-muted-foreground">Notice</dt>
               <dd>
                 <Link href={`/notices/${detail.noticeId}`} className="underline underline-offset-2">
                   Open the notice
@@ -474,7 +474,7 @@ function MoveOutSummary({
           ) : null}
           {detail.note ? (
             <div className="sm:col-span-2">
-              <dt className="text-slate-600">Note</dt>
+              <dt className="text-muted-foreground">Note</dt>
               <dd className="whitespace-pre-wrap">{detail.note}</dd>
             </div>
           ) : null}
@@ -596,7 +596,7 @@ function InspectionStep({
           </Link>
         ) : (
           <>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               {detail.kind === 'deposit_settlement'
                 ? 'The lease ended without an inspection. Inspect the unit now if you can, before adding deductions, so each has photos behind it. It is optional.'
                 : 'Not started yet.'}
@@ -662,17 +662,17 @@ function DeductionsStep({
         {error ? <Alert tone="error">{error}</Alert> : null}
         <dl className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4" data-testid="deposit-left">
           <div>
-            <dt className="text-slate-600">Deposit held</dt>
+            <dt className="text-muted-foreground">Deposit held</dt>
             <dd className="tabular-nums">
               {held === null ? 'Shown with the statement' : formatMinor(held)}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-600">Deductions</dt>
+            <dt className="text-muted-foreground">Deductions</dt>
             <dd className="tabular-nums">{formatMinor(total)}</dd>
           </div>
           <div>
-            <dt className="text-slate-600">Most that can still be deducted</dt>
+            <dt className="text-muted-foreground">Most that can still be deducted</dt>
             <dd className="font-semibold tabular-nums" data-testid="deposit-left-amount">
               {left === null ? 'Not known yet' : formatMinor(left)}
             </dd>
@@ -681,7 +681,7 @@ function DeductionsStep({
               is left of it; a deduction past that is charged to the tenant. */}
           {detail.statement ? (
             <div>
-              <dt className="text-slate-600">
+              <dt className="text-muted-foreground">
                 Left of the deposit after unpaid rent and deductions
               </dt>
               <dd className="tabular-nums" data-testid="deposit-refund-left">
@@ -691,7 +691,7 @@ function DeductionsStep({
           ) : null}
         </dl>
         {detail.statement && detail.statement.depositAppliedMinor > 0 ? (
-          <p className="text-sm text-slate-700" data-testid="deposit-pays-arrears">
+          <p className="text-sm text-muted-foreground" data-testid="deposit-pays-arrears">
             The deposit pays {formatMinor(detail.statement.depositAppliedMinor)} of unpaid rent and
             charges first. Deductions beyond what is then left are charged to the tenant, not kept
             from the deposit.
@@ -837,7 +837,7 @@ function DeductionForm({
       onSubmit={submit}
       noValidate
       aria-label="Add a deduction"
-      className="space-y-4 rounded-md border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-md border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       {refused ? (
@@ -882,10 +882,10 @@ function DeductionForm({
       />
       {items.length > 0 ? (
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-800">
+          <legend className="text-sm font-medium text-foreground">
             The inspection items behind it
           </legend>
-          <div className="max-h-72 space-y-1 overflow-y-auto rounded border border-slate-200 bg-white p-2">
+          <div className="max-h-72 space-y-1 overflow-y-auto rounded border border-border bg-card p-2">
             {items.map((item) => (
               <CheckboxField
                 key={item.id}
@@ -897,7 +897,7 @@ function DeductionForm({
           </div>
           {photos.length > 0 ? (
             <div className="space-y-1">
-              <p className="text-sm font-medium text-slate-800">Their photos</p>
+              <p className="text-sm font-medium text-foreground">Their photos</p>
               {photos.map((photo) => (
                 <CheckboxField
                   key={photo.id}
@@ -909,7 +909,7 @@ function DeductionForm({
             </div>
           ) : null}
           {errors.evidence ? (
-            <p className="text-sm font-medium text-red-700">{errors.evidence}</p>
+            <p className="text-sm font-medium text-destructive">{errors.evidence}</p>
           ) : null}
         </fieldset>
       ) : guidance ? (
@@ -1057,9 +1057,9 @@ function ChargesStep({
             </div>
           </form>
         ) : detail.charges.length === 0 ? (
-          <p className="text-sm text-slate-600">None.</p>
+          <p className="text-sm text-muted-foreground">None.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {detail.charges.map((c, index) => (
               <li key={index} className="flex justify-between gap-2 py-2">
                 <span>{c.description}</span>
@@ -1283,7 +1283,7 @@ function RefundStep({
           aria-label="Record the refund as paid"
           className="space-y-3"
         >
-          <p className="text-sm font-medium text-slate-900">
+          <p className="text-sm font-medium text-foreground">
             Record the refund of {formatMinor(refund)} as paid
           </p>
           {error ? <Alert tone="error">{error}</Alert> : null}

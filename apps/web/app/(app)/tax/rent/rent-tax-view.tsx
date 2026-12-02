@@ -4,12 +4,13 @@ import type { ApiClient } from '@rent/contracts/client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/components/app-context';
-import { primaryLink, secondaryLink } from '@/components/link-styles';
+import { secondaryLink } from '@/components/link-styles';
 import { Empty, Loading, LoadFailed } from '@/components/load-state';
 import { RentTaxTable } from '@/components/rent-tax-table';
 import { RuleList } from '@/components/rule-list';
 import { RulesWarning } from '@/components/rules-warning';
 import { TaxFileButton } from '@/components/tax-file-button';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -63,11 +64,7 @@ export function RentTaxView({
   const today = todayIn(timeZone);
   return (
     <>
-      <DueSection
-        today={today}
-        canPay={canPay}
-        ownerNames={new Map(owners.map((o) => [o.id, o.label]))}
-      />
+      <DueSection today={today} ownerNames={new Map(owners.map((o) => [o.id, o.label]))} />
       <NotAssessedSection ownerNames={new Map(owners.map((o) => [o.id, o.label]))} />
       <ReportSection
         owners={owners}
@@ -87,11 +84,9 @@ export function RentTaxView({
  */
 function DueSection({
   today,
-  canPay,
   ownerNames,
 }: {
   readonly today: string;
-  readonly canPay: boolean;
   readonly ownerNames: ReadonlyMap<string, string>;
 }) {
   const load = useCallback(() => api().rentTax.due({}), []);
@@ -109,13 +104,6 @@ function DueSection({
           state.status === 'ready' && items.length
             ? `${items.length} item${items.length === 1 ? '' : 's'} owed: ${counts.overdue} overdue, ${counts.alerted} past an alert day. Rent tax is ${rule.due}${rule.alerts ? `; accountants and admins are alerted ${rule.alerts}` : ''}.`
             : 'What is owed to GRA, oldest due first, with the alerts its rules set.'
-        }
-        actions={
-          canPay ? (
-            <Link href="/tax/rent/payments/new" className={primaryLink}>
-              Record a GRA payment
-            </Link>
-          ) : null
         }
       />
       <CardBody>
@@ -172,7 +160,7 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
                 <Th>Why</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {state.data.map((row) => (
                 <tr key={row.eventKey} data-testid="not-assessed-row">
                   <Td className="whitespace-nowrap">
@@ -197,7 +185,7 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
                         {row.unitCode}
                       </Link>
                     ) : null}
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       {ownerNames.get(row.ownerId) ?? 'An owner'}
                     </p>
                   </Td>
@@ -205,7 +193,7 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
                   <Td className="min-w-64 space-y-1">
                     <p className="font-medium">{NOT_ASSESSED_REASON_LABELS[row.reason]}</p>
                     {row.ruleKey ? <p className="font-mono text-xs">{row.ruleKey}</p> : null}
-                    <p className="text-xs text-slate-700">{row.message}</p>
+                    <p className="text-xs text-muted-foreground">{row.message}</p>
                   </Td>
                 </tr>
               ))}
@@ -306,34 +294,36 @@ function ReportSection({
         title="Rent tax report"
         description="For one owner and a period: each receipt with the base it was taxed on, the rate, the tax, the due date and where it stands, then GRA payments. A past month regenerates exactly."
       />
-      <CardBody>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField
-            label="Owner"
-            value={ownerId}
-            options={[
-              { value: '', label: owners.length ? 'Choose the owner' : 'No owners to choose from' },
-              ...owners.map((o) => ({ value: o.id, label: o.label })),
-            ]}
-            onChange={(event) => setOwnerId(event.target.value)}
-          />
-          <TextField
-            label="From"
-            type="date"
-            value={from}
-            max={to || undefined}
-            error={from && to && !period ? 'Choose a start on or before the end' : null}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <TextField
-            label="To"
-            type="date"
-            value={to}
-            min={from || undefined}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </div>
-        <div role="group" aria-label="Choose a month" className="flex flex-wrap gap-2">
+      <FilterBar label="Filter the rent tax report">
+        <SelectField
+          label="Owner"
+          value={ownerId}
+          options={[
+            { value: '', label: owners.length ? 'Choose the owner' : 'No owners to choose from' },
+            ...owners.map((o) => ({ value: o.id, label: o.label })),
+          ]}
+          onChange={(event) => setOwnerId(event.target.value)}
+        />
+        <TextField
+          label="From"
+          type="date"
+          value={from}
+          max={to || undefined}
+          error={from && to && !period ? 'Choose a start on or before the end' : null}
+          onChange={(event) => setFrom(event.target.value)}
+        />
+        <TextField
+          label="To"
+          type="date"
+          value={to}
+          min={from || undefined}
+          onChange={(event) => setTo(event.target.value)}
+        />
+        <div
+          role="group"
+          aria-label="Choose a month"
+          className="flex flex-wrap items-end gap-2 sm:self-end"
+        >
           <Button size="sm" variant="secondary" onClick={() => month(previousMonth(today))}>
             Last month
           </Button>
@@ -341,7 +331,8 @@ function ReportSection({
             This month
           </Button>
         </div>
-
+      </FilterBar>
+      <CardBody>
         {!ownerId ? <Empty>Choose an owner to see their rent tax.</Empty> : null}
         {owner?.lettingBusiness ? (
           <Alert tone="info" title="Taxed on income">
@@ -406,7 +397,7 @@ function ReportBody({
       <RulesWarning rules={report.items.flatMap((i) => i.rules)} apiWarnings={report.warnings} />
       <RuleList rules={report.items.flatMap((i) => i.rules)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-900">
+        <p className="text-sm font-medium text-foreground">
           {report.ownerName}, {periodWords({ from: report.from, to: report.to })}
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Download the report">
@@ -430,14 +421,14 @@ function ReportBody({
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         {facts.map((fact) => (
           <div key={fact.key} className="min-w-0" data-testid={`rent-tax-total-${fact.key}`}>
-            <dt className="text-slate-600">{fact.label}</dt>
-            <dd className="text-lg font-semibold tabular-nums text-slate-900">
+            <dt className="text-muted-foreground">{fact.label}</dt>
+            <dd className="text-lg font-semibold tabular-nums text-foreground">
               {formatMinor(fact.value)}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Receipts are reported by the period they were accounted in, so a report for a locked month
         never changes. A reversed payment shows its tax reversed.
       </p>
@@ -452,11 +443,11 @@ function ReportBody({
         />
       )}
       <div className="space-y-2" data-testid="gra-payments">
-        <h3 className="text-sm font-semibold text-slate-900">GRA payments in this period</h3>
+        <h3 className="text-sm font-semibold text-foreground">GRA payments in this period</h3>
         {report.graPayments.length === 0 ? (
           <Empty>None recorded.</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {report.graPayments.map((payment) => (
               <li
                 key={payment.id}

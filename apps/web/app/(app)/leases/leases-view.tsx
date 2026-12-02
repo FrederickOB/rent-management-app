@@ -3,7 +3,9 @@
 import { LEASE_STATUSES, type LeaseStatus } from '@rent/domain/tenancy';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Empty, Loading } from '@/components/load-state';
 import { LeaseStatusBadge, PaperBadge } from '@/components/tenancy-badges';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
@@ -55,36 +57,34 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
   }, [gate, load]);
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter leases">
+        <TextField
+          label="Search"
+          hint={detailed ? 'A unit code or a tenant’s name.' : 'A unit code.'}
+          type="search"
+          autoComplete="off"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <SelectField
+          label="Status"
+          value={status}
+          options={[
+            { value: '', label: 'Any' },
+            ...LEASE_STATUSES.map((s) => ({ value: s, label: leaseStatusLabel(s) })),
+          ]}
+          onChange={(event) =>
+            setStatus(LEASE_STATUSES.find((s) => s === event.target.value) ?? '')
+          }
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Search"
-            hint={detailed ? 'A unit code or a tenant’s name.' : 'A unit code.'}
-            type="search"
-            autoComplete="off"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <SelectField
-            label="Status"
-            value={status}
-            options={[
-              { value: '', label: 'Any' },
-              ...LEASE_STATUSES.map((s) => ({ value: s, label: leaseStatusLabel(s) })),
-            ]}
-            onChange={(event) =>
-              setStatus(LEASE_STATUSES.find((s) => s === event.target.value) ?? '')
-            }
-          />
-        </div>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
-            Loading leases…
-          </p>
+          <Loading what="leases" />
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-600">No lease matches.</p>
+          <Empty>No lease matches.</Empty>
         ) : (
           <Table caption="Leases">
             <thead>
@@ -96,7 +96,7 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                 <Th>Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="lease-row">
                   <Td>
@@ -107,13 +107,13 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                       {row.unit.code}
                     </Link>
                     {row.access === 'full' ? (
-                      <p className="text-xs text-slate-600">{row.propertyName}</p>
+                      <p className="text-xs text-muted-foreground">{row.propertyName}</p>
                     ) : null}
                   </Td>
                   {row.access === 'full' ? <Td>{row.tenant.displayName}</Td> : null}
                   <Td className="whitespace-nowrap">{termLabel(row.startDate, row.endDate)}</Td>
                   {row.access === 'full' ? (
-                    <Td>{rentLabel(row.monthlyRentMinor, row.cycle)}</Td>
+                    <Td className="tabular-nums">{rentLabel(row.monthlyRentMinor, row.cycle)}</Td>
                   ) : null}
                   <Td>
                     <span className="flex flex-wrap gap-1">

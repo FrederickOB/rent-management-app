@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -79,13 +80,13 @@ export function NewTenantForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="New tenant" className="space-y-6">
+    <form onSubmit={submit} noValidate aria-label="New tenant" className="max-w-3xl space-y-6">
       {problem ? <Alert tone="error">{problem}</Alert> : null}
       <Card>
         <CardHeader title="Who rents" />
         <CardBody>
           <fieldset className="flex flex-wrap gap-4">
-            <legend className="mb-2 text-sm font-medium text-slate-800">The tenant is</legend>
+            <legend className="mb-2 text-sm font-medium text-foreground">The tenant is</legend>
             {(['individual', 'company'] as const).map((kind) => (
               <label key={kind} className="flex min-h-11 items-center gap-2 text-sm">
                 <input
@@ -129,13 +130,13 @@ export function NewTenantForm() {
         />
         <CardBody>
           {draft.contacts.length === 0 ? (
-            <p className="text-sm text-slate-600">No contacts yet.</p>
+            <p className="text-sm text-muted-foreground">No contacts yet.</p>
           ) : null}
           <ol className="space-y-4">
             {draft.contacts.map((contact, index) => (
               <li
                 key={contact.key}
-                className="space-y-3 rounded-md border border-slate-200 p-3"
+                className="space-y-3 rounded-md border border-border p-3"
                 aria-label={`Contact ${index + 1}`}
               >
                 <ContactFields
@@ -200,7 +201,7 @@ export function NewTenantForm() {
           {problem}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <FormActions>
         <Button type="submit" pending={pending}>
           Add tenant
         </Button>
@@ -210,7 +211,7 @@ export function NewTenantForm() {
         >
           Cancel
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

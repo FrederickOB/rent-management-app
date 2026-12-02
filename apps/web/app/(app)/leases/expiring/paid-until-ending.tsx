@@ -42,7 +42,7 @@ export function PaidUntilEnding({ windowDays }: { readonly windowDays: number })
                 <Th>Prompted</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {state.data.map((row) => (
                 <tr key={row.leaseId} data-testid="paid-until-row">
                   <Td>
@@ -52,13 +52,13 @@ export function PaidUntilEnding({ windowDays }: { readonly windowDays: number })
                     >
                       {row.unitCode}
                     </Link>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       {row.tenantName} · {row.propertyName}
                     </p>
                   </Td>
                   <Td className="whitespace-nowrap">
                     {formatBusinessDate(row.paidUntil)}
-                    <p className="text-xs text-slate-600">{daysLeftLabel(row.daysLeft)}</p>
+                    <p className="text-xs text-muted-foreground">{daysLeftLabel(row.daysLeft)}</p>
                   </Td>
                   <Td className="whitespace-nowrap">{formatBusinessDate(row.endDate)}</Td>
                   <Td className="whitespace-nowrap">

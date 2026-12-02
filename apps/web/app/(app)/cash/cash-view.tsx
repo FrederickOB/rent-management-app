@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
 import { Table, Td, Th } from '@/components/ui/table';
+import { FilterBar } from '@/components/templates';
 import { api } from '@/lib/api';
 import {
   CASH_RECORD_STATUS_LABELS,
@@ -56,10 +57,17 @@ export function CashView({
 
 function Holdings({ can }: { readonly can: CashPermissions }) {
   const { me } = useApp();
-  const load = useCallback(() => api().payments.collectorsCash(), []);
+  // The rows and their total together: the total is the server's (CLAUDE.md section 4).
+  const load = useCallback(
+    () =>
+      Promise.all([api().payments.collectorsCash(), api().payments.collectorsCashTotal()]).then(
+        ([rows, total]) => ({ rows, total }),
+      ),
+    [],
+  );
   const { state, reload } = useLoad(load);
-  const rows = state.status === 'ready' ? state.data : [];
-  const total = rows.reduce((sum, r) => sum + r.heldMinor, 0);
+  const rows = state.status === 'ready' ? state.data.rows : [];
+  const total = state.status === 'ready' ? state.data.total.heldMinor : 0;
   return (
     <Card data-testid="cash-on-hand">
       <CardHeader
@@ -87,7 +95,7 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
                 {can.bank ? <Th>Banking</Th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => {
                 const mine = row.collectorPersonId === me.personId;
                 // What a new banking may ask for comes from the API (held less banking waiting).
@@ -126,7 +134,7 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
             </tbody>
             {rows.length > 1 ? (
               <tfoot>
-                <tr className="border-t border-slate-300">
+                <tr className="border-t border-input">
                   <Th scope="row" colSpan={2}>
                     Total
                   </Th>
@@ -155,12 +163,12 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
   const { state, reload } = useLoad(load);
   const rows = state.status === 'ready' ? state.data : [];
   return (
-    <Card data-testid="cash-records">
+    <Card data-testid="cash-records" className="overflow-hidden">
       <CardHeader
         title="Cash and cheques recorded"
         description="Nothing posts until a second person approves it. A landlord who works alone confirms it after the waiting time."
       />
-      <CardBody>
+      <FilterBar label="Filter cash records">
         <SelectField
           label="Show"
           value={status}
@@ -169,8 +177,9 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
             ...CASH_RECORD_STATUSES.map((s) => ({ value: s, label: CASH_RECORD_STATUS_LABELS[s] })),
           ]}
           onChange={(event) => setStatus(event.target.value)}
-          className="max-w-sm"
         />
+      </FilterBar>
+      <CardBody>
         {state.status === 'loading' ? <Loading what="cash records" /> : null}
         {state.status === 'error' ? (
           <LoadFailed message={state.problem.message} onRetry={reload} />
@@ -192,20 +201,22 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
                 <Th>Photo</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="cash-record">
                   <Td className="whitespace-nowrap">
                     {formatBusinessDate(row.receivedOn)}
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-foreground">
                       Recorded {formatTime(row.createdAt, timeZone)}
                     </p>
                   </Td>
-                  <Td className="text-right tabular-nums">{formatMinor(row.amountMinor)}</Td>
+                  <Td className="text-right font-medium tabular-nums">
+                    {formatMinor(row.amountMinor)}
+                  </Td>
                   <Td>
                     {PAYMENT_METHOD_LABELS[row.method]}
                     {row.chequeNumber ? (
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-muted-foreground">
                         No. {row.chequeNumber}
                         {row.chequeBank ? `, ${row.chequeBank}` : ''}
                       </p>

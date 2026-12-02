@@ -58,7 +58,7 @@ export function PlatformGate1() {
                 <table className="w-full min-w-[40rem] text-left text-sm">
                   <caption className="sr-only">Gate 1 measures by company</caption>
                   <thead>
-                    <tr className="text-slate-600">
+                    <tr className="text-muted-foreground">
                       <th scope="col" className="py-1 pr-3 font-medium">
                         Company
                       </th>
@@ -69,7 +69,7 @@ export function PlatformGate1() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {state.data.companies.map((c) => (
                       <tr key={c.company.id} data-testid="gate1-company">
                         <th scope="row" className="py-2 pr-3 font-medium">
@@ -86,7 +86,7 @@ export function PlatformGate1() {
                             </td>
                           ))
                         ) : (
-                          <td className="py-2 text-slate-600" colSpan={GATE1_LABELS.length}>
+                          <td className="py-2 text-muted-foreground" colSpan={GATE1_LABELS.length}>
                             No figures yet
                           </td>
                         )}

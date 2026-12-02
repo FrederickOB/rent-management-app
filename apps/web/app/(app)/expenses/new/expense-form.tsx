@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/app-context';
 import { FileField } from '@/components/file-field';
 import { PropertyUnitFields } from '@/components/property-unit-fields';
+import { FormActions } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -144,10 +145,15 @@ export function ExpenseForm({
 
   const job = jobs.find((j) => j.id === draft.jobId);
   return (
-    <Card>
-      <CardBody>
-        <form onSubmit={submit} noValidate aria-label="Record an expense" className="space-y-4">
-          {error ? <Alert tone="error">{error}</Alert> : null}
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label="Record an expense"
+      className="max-w-3xl space-y-6"
+    >
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <Card>
+        <CardBody>
           <PropertyUnitFields
             propertyId={draft.propertyId}
             unitId={draft.unitId}
@@ -244,16 +250,18 @@ export function ExpenseForm({
             onChange={(event) => setDraft((d) => ({ ...d, note: event.target.value }))}
             className="[&_textarea]:font-sans"
           />
-          {status ? (
-            <p role="status" className="text-sm text-slate-700">
-              {status}
-            </p>
-          ) : null}
-          <Button type="submit" pending={working}>
-            Record the expense
-          </Button>
-        </form>
-      </CardBody>
-    </Card>
+        </CardBody>
+      </Card>
+      {status ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {status}
+        </p>
+      ) : null}
+      <FormActions>
+        <Button type="submit" pending={working}>
+          Record the expense
+        </Button>
+      </FormActions>
+    </form>
   );
 }

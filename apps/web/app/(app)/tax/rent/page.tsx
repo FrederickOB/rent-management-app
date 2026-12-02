@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { primaryLink } from '@/components/link-styles';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
 import { allowed } from '@/lib/policy';
@@ -37,6 +39,13 @@ export default async function RentTaxPage({
       <PageHeader
         title="Rent tax"
         description="Rent tax is worked out on each receipt of rent, advances included, and is due to GRA by the days its rules set after the rent was received."
+        actions={
+          allowed(me, 'tax.manage') ? (
+            <Link href="/tax/rent/payments/new" className={primaryLink}>
+              Record a GRA payment
+            </Link>
+          ) : null
+        }
       />
       <RentTaxView
         owners={

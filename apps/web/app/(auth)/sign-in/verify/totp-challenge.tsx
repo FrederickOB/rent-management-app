@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../../auth-card-header';
 import { TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { authProblem } from '@/lib/errors';
@@ -53,8 +54,8 @@ export function TotpChallenge() {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Two-step sign-in</span>}
+      <AuthCardHeader
+        title="Two-step sign-in"
         description={
           mode === 'totp'
             ? 'Open your authenticator app and enter the 6-digit code for Rent Platform.'
@@ -109,11 +110,14 @@ export function TotpChallenge() {
           <button
             type="button"
             onClick={switchMode}
-            className="font-medium text-slate-700 underline underline-offset-2"
+            className="font-medium text-muted-foreground underline underline-offset-2"
           >
             {mode === 'totp' ? 'Use a backup code instead' : 'Use my authenticator app instead'}
           </button>
-          <Link href="/sign-in" className="font-medium text-slate-700 underline underline-offset-2">
+          <Link
+            href="/sign-in"
+            className="font-medium text-muted-foreground underline underline-offset-2"
+          >
             Start again
           </Link>
         </div>

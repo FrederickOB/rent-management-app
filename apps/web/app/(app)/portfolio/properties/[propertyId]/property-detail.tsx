@@ -10,7 +10,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmBox } from '@/components/confirm-box';
+import { textLink } from '@/components/link-styles';
 import { PageHeader } from '@/components/page-header';
+import { DetailLayout } from '@/components/templates';
 import { STATUS_TONES } from '@/components/status-badge';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -98,37 +100,32 @@ export function PropertyDetail({ initial, can, options, owners, created }: Prope
         </Link>{' '}
         <span aria-hidden="true">›</span> <span className="font-mono">{property.code}</span>
       </nav>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title={property.name}
-          description={
+      <PageHeader
+        title={property.name}
+        description={
+          <>
+            <span className="font-mono font-semibold text-foreground">{property.code}</span> ·{' '}
+            {PROPERTY_TYPE_LABELS[property.propertyType]} · {PROPERTY_USE_LABELS[property.use]}
+          </>
+        }
+        badges={property.archived ? <Badge tone="dark">Archived</Badge> : undefined}
+        actions={
+          can.manage && live && !editing ? (
             <>
-              <span className="font-mono font-semibold text-slate-800">{property.code}</span> ·{' '}
-              {PROPERTY_TYPE_LABELS[property.propertyType]} · {PROPERTY_USE_LABELS[property.use]}
-              {property.archived ? (
-                <>
-                  {' '}
-                  <Badge tone="dark">Archived</Badge>
-                </>
-              ) : null}
+              <Button
+                variant="secondary"
+                aria-expanded={archiving}
+                onClick={() => setArchiving((a) => !a)}
+              >
+                Archive
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                Edit details
+              </Button>
             </>
-          }
-        />
-        {can.manage && live && !editing ? (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              Edit details
-            </Button>
-            <Button
-              variant="secondary"
-              aria-expanded={archiving}
-              onClick={() => setArchiving((a) => !a)}
-            >
-              Archive
-            </Button>
-          </div>
-        ) : null}
-      </div>
+          ) : undefined
+        }
+      />
 
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
 
@@ -145,116 +142,126 @@ export function PropertyDetail({ initial, can, options, owners, created }: Prope
         </ConfirmBox>
       ) : null}
 
-      {editing && options ? (
-        <EditPropertyForm
+      {/*
+       * The detail template (M13 plan 4.5): the property at a glance and its address beside the
+       * record; owners, blocks and units, files and meters in the main column.
+       */}
+      <DetailLayout
+        asideLabel="At a glance"
+        aside={
+          <>
+            <Card>
+              <CardHeader
+                title="At a glance"
+                description={`${unitCount(property)} ${unitCount(property) === 1 ? 'unit' : 'units'} in ${property.blocks.length} ${property.blocks.length === 1 ? 'block' : 'blocks'}, in the ${property.portfolio.name}.`}
+              />
+              <CardBody>
+                <ul className="flex flex-wrap gap-2" aria-label="Units by status">
+                  {DISPLAY_STATUSES.map((status) => (
+                    <li key={status} className="inline-flex items-center gap-1.5 text-sm">
+                      <Badge tone={STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
+                      <span className="font-semibold tabular-nums">{property.counts[status]}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm">
+                  <span className="text-muted-foreground">Owner: </span>
+                  {current.length
+                    ? current.map((o) => `${o.displayName} (${o.reference})`).join(', ')
+                    : 'No owner recorded'}
+                </p>
+                <Link href={`/portfolio?property=${property.id}`} className={textLink}>
+                  See these units in the portfolio
+                </Link>
+              </CardBody>
+            </Card>
+
+            <Card>
+              <CardHeader title="Address" />
+              <CardBody>
+                <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+                  <Detail label="GhanaPost GPS" value={address.ghanapostGps} mono />
+                  <Detail label="Street or landmark" value={address.street} />
+                  <Detail label="Town or locality" value={address.town} />
+                  <Detail label="District" value={address.district} />
+                  <Detail label="MMDA" value={address.mmda} />
+                  <Detail label="Region" value={address.region} />
+                  <Detail
+                    label="Map pin"
+                    value={address.pin ? `${address.pin.latitude}, ${address.pin.longitude}` : null}
+                  />
+                  <Detail
+                    label="Entered"
+                    value={
+                      address.source === 'lookup' ? 'From a GhanaPost lookup' : 'Typed by hand'
+                    }
+                  />
+                </dl>
+                {address.mapsLink && /^https:\/\//.test(address.mapsLink) ? (
+                  <a
+                    href={address.mapsLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={textLink}
+                  >
+                    Open in maps<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No map pin yet.</p>
+                )}
+              </CardBody>
+            </Card>
+          </>
+        }
+      >
+        {editing && options ? (
+          <EditPropertyForm
+            property={property}
+            options={options}
+            onSaved={(next) => {
+              setEditing(false);
+              changed(next, 'Saved the property details.');
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : null}
+
+        <OwnershipCard
           property={property}
-          options={options}
-          onSaved={(next) => {
-            setEditing(false);
-            changed(next, 'Saved the property details.');
+          owners={owners}
+          canChange={can.changeOwner && live}
+          onChanged={changed}
+        />
+
+        <BlocksSection
+          property={property}
+          canManage={can.manage && live}
+          onChanged={(message) => {
+            setNotice({ tone: 'success', text: message });
+            return reload();
           }}
-          onCancel={() => setEditing(false)}
+          onReplaced={changed}
         />
-      ) : null}
 
-      <Card>
-        <CardHeader
-          title="At a glance"
-          description={`${unitCount(property)} ${unitCount(property) === 1 ? 'unit' : 'units'} in ${property.blocks.length} ${property.blocks.length === 1 ? 'block' : 'blocks'}, in the ${property.portfolio.name}.`}
+        {can.seePhotos || can.seePapers ? (
+          <FilesSection
+            propertyId={property.id}
+            canUpload={can.upload && live}
+            canSeePhotos={can.seePhotos}
+            canSeePapers={can.seePapers}
+          />
+        ) : null}
+
+        <MetersSection
+          property={property}
+          canManage={can.manage && live}
+          suppliers={options?.meterSuppliers ?? null}
+          onChanged={(message) => {
+            setNotice({ tone: 'success', text: message });
+            return reload();
+          }}
         />
-        <CardBody>
-          <ul className="flex flex-wrap gap-2" aria-label="Units by status">
-            {DISPLAY_STATUSES.map((status) => (
-              <li key={status} className="inline-flex items-center gap-1.5 text-sm">
-                <Badge tone={STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
-                <span className="font-semibold tabular-nums">{property.counts[status]}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm">
-            <span className="text-slate-600">Owner: </span>
-            {current.length
-              ? current.map((o) => `${o.displayName} (${o.reference})`).join(', ')
-              : 'No owner recorded'}
-          </p>
-          <Link
-            href={`/portfolio?property=${property.id}`}
-            className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2"
-          >
-            See these units in the portfolio
-          </Link>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Address" />
-        <CardBody>
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            <Detail label="GhanaPost GPS" value={address.ghanapostGps} mono />
-            <Detail label="Street or landmark" value={address.street} />
-            <Detail label="Town or locality" value={address.town} />
-            <Detail label="District" value={address.district} />
-            <Detail label="MMDA" value={address.mmda} />
-            <Detail label="Region" value={address.region} />
-            <Detail
-              label="Map pin"
-              value={address.pin ? `${address.pin.latitude}, ${address.pin.longitude}` : null}
-            />
-            <Detail
-              label="Entered"
-              value={address.source === 'lookup' ? 'From a GhanaPost lookup' : 'Typed by hand'}
-            />
-          </dl>
-          {address.mapsLink && /^https:\/\//.test(address.mapsLink) ? (
-            <a
-              href={address.mapsLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2"
-            >
-              Open in maps<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          ) : (
-            <p className="text-sm text-slate-600">No map pin yet.</p>
-          )}
-        </CardBody>
-      </Card>
-
-      <OwnershipCard
-        property={property}
-        owners={owners}
-        canChange={can.changeOwner && live}
-        onChanged={changed}
-      />
-
-      <BlocksSection
-        property={property}
-        canManage={can.manage && live}
-        onChanged={(message) => {
-          setNotice({ tone: 'success', text: message });
-          return reload();
-        }}
-        onReplaced={changed}
-      />
-
-      {can.seePhotos || can.seePapers ? (
-        <FilesSection
-          propertyId={property.id}
-          canUpload={can.upload && live}
-          canSeePhotos={can.seePhotos}
-          canSeePapers={can.seePapers}
-        />
-      ) : null}
-
-      <MetersSection
-        property={property}
-        canManage={can.manage && live}
-        suppliers={options?.meterSuppliers ?? null}
-        onChanged={(message) => {
-          setNotice({ tone: 'success', text: message });
-          return reload();
-        }}
-      />
+      </DetailLayout>
     </>
   );
 }
@@ -270,9 +277,9 @@ function Detail({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-slate-600">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className={mono && value ? 'font-mono break-words' : 'break-words'}>
-        {value ?? <span className="text-slate-500">Not recorded</span>}
+        {value ?? <span className="text-muted-foreground">Not recorded</span>}
       </dd>
     </div>
   );

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
+import { FilterBar } from '@/components/templates';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
@@ -56,30 +57,30 @@ export function ComplianceView() {
   }, []);
 
   return (
-    <Card>
-      <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {owners.length > 1 ? (
-            <SelectField
-              label="Owner"
-              value={ownerId}
-              options={[
-                { value: '', label: 'Every owner' },
-                ...owners.map((o) => ({ value: o.id, label: o.name })),
-              ]}
-              onChange={(event) => setOwnerId(event.target.value)}
-            />
-          ) : null}
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter the compliance list">
+        {owners.length > 1 ? (
           <SelectField
-            label="Property"
-            value={propertyId}
+            label="Owner"
+            value={ownerId}
             options={[
-              { value: '', label: 'Every property' },
-              ...properties.map((p) => ({ value: p.id, label: p.name })),
+              { value: '', label: 'Every owner' },
+              ...owners.map((o) => ({ value: o.id, label: o.name })),
             ]}
-            onChange={(event) => setPropertyId(event.target.value)}
+            onChange={(event) => setOwnerId(event.target.value)}
           />
-        </div>
+        ) : null}
+        <SelectField
+          label="Property"
+          value={propertyId}
+          options={[
+            { value: '', label: 'Every property' },
+            ...properties.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+          onChange={(event) => setPropertyId(event.target.value)}
+        />
+      </FilterBar>
+      <CardBody>
         {state.status === 'loading' ? <Loading what="the compliance list" /> : null}
         {state.status === 'error' ? (
           <LoadFailed message={state.problem.message} onRetry={reload} />
@@ -88,7 +89,7 @@ export function ComplianceView() {
           <Empty>Nothing needs doing.</Empty>
         ) : null}
         {state.status === 'ready' && state.data.length > 0 ? (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {sorted.map((item, index) => {
               const href = complianceHref(item);
               const due = dueText(item);
@@ -103,15 +104,15 @@ export function ComplianceView() {
                     <Badge tone={item.kind === 'rent_tax_overdue' ? 'red' : 'amber'}>
                       {COMPLIANCE_KIND_LABELS[item.kind]}
                     </Badge>
-                    {due ? <span className="text-slate-700">{due}</span> : null}
+                    {due ? <span className="text-muted-foreground">{due}</span> : null}
                     {item.amountMinor !== null ? (
                       <span className="font-semibold tabular-nums">
                         {formatMinor(item.amountMinor)}
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-slate-900">{item.description}</p>
-                  <p className="text-slate-600">
+                  <p className="text-foreground">{item.description}</p>
+                  <p className="text-muted-foreground">
                     {[item.owner?.name, item.property?.name, item.lease?.unitCode]
                       .filter(Boolean)
                       .join(' · ')}

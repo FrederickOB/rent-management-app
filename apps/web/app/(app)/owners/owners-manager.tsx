@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { ConfirmBox } from '@/components/confirm-box';
 import { ReasonForm } from '@/components/reason-form';
+import { Empty } from '@/components/load-state';
+import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,11 +41,14 @@ type Notice = { readonly tone: 'success' | 'error'; readonly text: string } | nu
  * whose access runs through them.
  */
 export function OwnersManager({
+  description,
   initialRows,
   canManage,
   linkedUsers,
   showReporting = true,
 }: {
+  /** The page's description, under its title. */
+  readonly description: string;
   readonly initialRows: readonly OwnerRow[];
   /** From the policy (owner.manage); the API refuses anything else regardless. */
   readonly canManage: boolean;
@@ -71,6 +76,22 @@ export function OwnersManager({
 
   return (
     <>
+      <PageHeader
+        title="Owners"
+        description={description}
+        actions={
+          canManage && !adding ? (
+            <Button
+              onClick={() => {
+                setAdding(true);
+                setNotice(null);
+              }}
+            >
+              Add an owner
+            </Button>
+          ) : undefined
+        }
+      />
       {canManage && adding ? (
         <Card>
           <CardHeader
@@ -95,18 +116,6 @@ export function OwnersManager({
         <CardHeader
           title="Owners"
           description={`${shown.length} ${shown.length === 1 ? 'owner' : 'owners'}${archivedCount && !showArchived ? `, and ${archivedCount} archived` : ''}.`}
-          actions={
-            canManage && !adding ? (
-              <Button
-                onClick={() => {
-                  setAdding(true);
-                  setNotice(null);
-                }}
-              >
-                Add an owner
-              </Button>
-            ) : null
-          }
         />
         <CardBody>
           {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
@@ -118,9 +127,9 @@ export function OwnersManager({
             />
           ) : null}
           {shown.length === 0 ? (
-            <p className="text-sm text-slate-600">No owners yet.</p>
+            <Empty>No owners yet.</Empty>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-border">
               {shown.map((owner) => (
                 <OwnerItem
                   // A revealed TIN belongs to the TIN it was asked for: a new TIN on file starts
@@ -196,8 +205,8 @@ function OwnerItem({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1 text-sm">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-semibold text-slate-900">{owner.displayName}</span>
-            <span className="font-mono text-slate-700">{owner.reference}</span>
+            <span className="text-base font-semibold text-foreground">{owner.displayName}</span>
+            <span className="font-mono text-muted-foreground">{owner.reference}</span>
             <Badge>{OWNER_KIND_LABELS[owner.kind]}</Badge>
             {owner.archived ? <Badge tone="dark">Archived</Badge> : null}
           </p>
@@ -213,13 +222,15 @@ function OwnerItem({
             </p>
           ) : null}
           {owner.legalName && owner.legalName !== owner.displayName ? (
-            <p className="text-slate-700">Legal name: {owner.legalName}</p>
+            <p className="text-muted-foreground">Legal name: {owner.legalName}</p>
           ) : null}
-          <p className="break-words text-slate-700">{contact || 'No phone or email recorded'}</p>
-          <p className="text-slate-700">
+          <p className="break-words text-muted-foreground">
+            {contact || 'No phone or email recorded'}
+          </p>
+          <p className="text-muted-foreground">
             {country ? `Lives in ${country}` : 'Country not recorded'} · Time zone {owner.timeZone}
           </p>
-          <p className="text-slate-700" data-testid="owner-tax">
+          <p className="text-muted-foreground" data-testid="owner-tax">
             {owner.lettingBusiness ? 'Lets property as a business' : 'Not a letting business'} ·{' '}
             {owner.vatRegistered ? 'VAT registered' : 'Not VAT registered'} ·{' '}
             {owner.tinMasked ? (
@@ -231,7 +242,7 @@ function OwnerItem({
             )}
           </p>
           {tin ? (
-            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-warning-soft-foreground">
               TIN: <strong className="font-mono">{tin}</strong>. Who saw it and why is in the audit
               log.{' '}
               <button
@@ -243,14 +254,14 @@ function OwnerItem({
               </button>
             </p>
           ) : null}
-          {owner.notes ? <p className="break-words text-slate-600">{owner.notes}</p> : null}
+          {owner.notes ? <p className="break-words text-muted-foreground">{owner.notes}</p> : null}
           {linkedUsers ? (
-            <div data-testid="linked-users" className="text-slate-700">
+            <div data-testid="linked-users" className="text-muted-foreground">
               {linkedUsers.length === 0 ? (
                 <p>No users linked</p>
               ) : (
                 <>
-                  <p className="font-medium text-slate-800">Users linked to this owner</p>
+                  <p className="font-medium text-foreground">Users linked to this owner</p>
                   <ul
                     className="list-disc pl-5"
                     aria-label={`Users linked to ${owner.displayName}`}
@@ -258,7 +269,7 @@ function OwnerItem({
                     {linkedUsers.map((user) => (
                       <li key={user.membershipId}>
                         {user.name}{' '}
-                        <span className="text-slate-600">
+                        <span className="text-muted-foreground">
                           ({user.invited ? `${user.role}, invited` : user.role})
                         </span>
                       </li>
@@ -351,7 +362,7 @@ function OwnerItem({
         </ConfirmBox>
       ) : null}
       {mode === 'edit' ? (
-        <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+        <div className="rounded-md border border-border bg-muted p-4">
           <OwnerForm
             initial={owner}
             submitText="Save owner"
@@ -367,16 +378,16 @@ function OwnerItem({
         </div>
       ) : null}
       {properties === 'loading' ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted-foreground">
           Loading properties…
         </p>
       ) : null}
       {Array.isArray(properties) ? (
         properties.length === 0 ? (
-          <p className="text-sm text-slate-600">No properties.</p>
+          <p className="text-sm text-muted-foreground">No properties.</p>
         ) : (
           <ul
-            className="space-y-1 rounded-md border border-slate-200 p-3 text-sm"
+            className="space-y-1 rounded-md border border-border p-3 text-sm"
             aria-label={`Properties of ${owner.displayName}`}
           >
             {properties.map((p) => (
@@ -387,7 +398,7 @@ function OwnerItem({
                 >
                   <span className="font-mono">{p.code}</span> {p.name}
                 </Link>
-                <span className="text-slate-600">
+                <span className="text-muted-foreground">
                   {locationLabel(p)} · {countsSummary(p.counts)}
                 </span>
               </li>
@@ -537,8 +548,8 @@ function OwnerForm({
         className="[&_textarea]:font-sans"
       />
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-slate-800">Tax</legend>
-        <p className="text-sm text-slate-600">
+        <legend className="text-sm font-medium text-foreground">Tax</legend>
+        <p className="text-sm text-muted-foreground">
           Rent tax and VAT on commercial rent read these. Whether a rule applies is set in the
           platform&rsquo;s legal rules, not here.
         </p>

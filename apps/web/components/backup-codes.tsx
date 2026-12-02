@@ -34,7 +34,7 @@ export function BackupCodeList({ codes }: { readonly codes: readonly string[] })
       <ul
         data-testid="backup-codes"
         aria-label="Backup codes"
-        className="grid grid-cols-2 gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-sm sm:grid-cols-3"
+        className="grid grid-cols-2 gap-2 rounded-md border border-border bg-muted p-3 font-mono text-sm sm:grid-cols-3"
       >
         {codes.map((code) => (
           <li key={code} className="tracking-wider">
@@ -50,7 +50,7 @@ export function BackupCodeList({ codes }: { readonly codes: readonly string[] })
           Download codes
         </Button>
         {copied ? (
-          <span role="status" className="text-sm text-emerald-800">
+          <span role="status" className="text-sm text-success-soft-foreground">
             Copied
           </span>
         ) : null}

@@ -10,6 +10,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
+import { FilterBar } from '@/components/templates';
 import { Field, SelectField, controlClass } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -55,54 +56,58 @@ export function TasksView() {
   const now = new Date();
   return (
     <>
-      <div role="group" aria-label="Whose tasks" className="flex flex-wrap gap-2">
-        {(['mine', 'all'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={which === option}
-            onClick={() => setWhich(option)}
-            className={cn(
-              'min-h-11 rounded-md px-4 py-2 text-sm font-medium',
-              which === option
-                ? 'bg-brand text-brand-contrast'
-                : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100',
-            )}
+      <Card className="overflow-hidden">
+        <FilterBar label="Filter the task list">
+          <div
+            role="group"
+            aria-label="Whose tasks"
+            className="flex flex-wrap items-end gap-2 sm:col-span-2"
           >
-            {option === 'mine' ? 'Mine' : 'Everyone’s I can see'}
-          </button>
-        ))}
-      </div>
-      <Card>
-        <CardBody>
-          <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
-            <SelectField
-              label="Status"
-              value={status}
-              options={[
-                { value: '', label: 'Any status' },
-                { value: 'open', label: TASK_STATUS_LABELS.open },
-                { value: 'done', label: TASK_STATUS_LABELS.done },
-                { value: 'cancelled', label: TASK_STATUS_LABELS.cancelled },
-              ]}
-              onChange={(event) => setStatus(event.target.value as TaskStatus | '')}
-            />
-            <SelectField
-              label="Kind"
-              value={kind}
-              options={[
-                { value: '', label: 'Any kind' },
-                ...TASK_KINDS.map((k) => ({ value: k, label: TASK_KIND_LABELS[k] })),
-              ]}
-              onChange={(event) => setKind(event.target.value as TaskKind | '')}
-            />
+            {(['mine', 'all'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={which === option}
+                onClick={() => setWhich(option)}
+                className={cn(
+                  'min-h-11 rounded-md border px-4 py-2 text-sm font-medium',
+                  which === option
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-input bg-card text-foreground hover:bg-accent',
+                )}
+              >
+                {option === 'mine' ? 'Mine' : 'Everyone’s I can see'}
+              </button>
+            ))}
           </div>
+          <SelectField
+            label="Status"
+            value={status}
+            options={[
+              { value: '', label: 'Any status' },
+              { value: 'open', label: TASK_STATUS_LABELS.open },
+              { value: 'done', label: TASK_STATUS_LABELS.done },
+              { value: 'cancelled', label: TASK_STATUS_LABELS.cancelled },
+            ]}
+            onChange={(event) => setStatus(event.target.value as TaskStatus | '')}
+          />
+          <SelectField
+            label="Kind"
+            value={kind}
+            options={[
+              { value: '', label: 'Any kind' },
+              ...TASK_KINDS.map((k) => ({ value: k, label: TASK_KIND_LABELS[k] })),
+            ]}
+            onChange={(event) => setKind(event.target.value as TaskKind | '')}
+          />
+        </FilterBar>
+        <CardBody>
           {message ? <Alert tone="success">{message}</Alert> : null}
           {problem ? <LoadFailed message={problem} onRetry={() => void load()} /> : null}
           {tasks === null && !problem ? <Loading what="tasks" /> : null}
           {tasks?.length === 0 ? <Empty>No task here.</Empty> : null}
           {tasks?.length ? (
-            <ul className="divide-y divide-slate-100" aria-label="Tasks">
+            <ul className="divide-y divide-border" aria-label="Tasks">
               {tasks.map((task) => (
                 <TaskItem
                   key={task.id}
@@ -194,7 +199,7 @@ function TaskItem({
   return (
     <li className="space-y-2 py-4 text-sm" data-testid="task-row">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-base font-semibold text-slate-900">{task.title}</span>
+        <span className="text-base font-semibold text-foreground">{task.title}</span>
         <span data-testid="task-status">
           <Badge
             tone={open ? (overdue ? 'red' : 'amber') : task.status === 'done' ? 'green' : 'dark'}
@@ -204,12 +209,12 @@ function TaskItem({
         </span>
         <Badge>{task.kindLabel}</Badge>
       </div>
-      <p className="text-slate-700">
+      <p className="text-muted-foreground">
         {task.property.name}
         {task.unitCode ? <span className="ml-1 font-mono text-xs">{task.unitCode}</span> : null}
         {task.tenantName ? ` · ${task.tenantName}` : ''}
       </p>
-      <p className="text-slate-600">
+      <p className="text-muted-foreground">
         Due {formatTime(task.dueAt, timeZone)} · {task.assignee?.name ?? 'Nobody assigned'}
         {task.notice ? (
           <>
@@ -228,15 +233,15 @@ function TaskItem({
           </>
         ) : null}
       </p>
-      {task.note ? <p className="whitespace-pre-wrap text-slate-800">Note: {task.note}</p> : null}
+      {task.note ? <p className="whitespace-pre-wrap text-foreground">Note: {task.note}</p> : null}
       {task.completedAt ? (
-        <p className="text-slate-600">
+        <p className="text-muted-foreground">
           Done {task.completedByName ? `by ${task.completedByName}, ` : ''}
           {formatTime(task.completedAt, timeZone)}
         </p>
       ) : null}
       {task.cancelledAt ? (
-        <p className="text-slate-600">Cancelled {formatTime(task.cancelledAt, timeZone)}</p>
+        <p className="text-muted-foreground">Cancelled {formatTime(task.cancelledAt, timeZone)}</p>
       ) : null}
       {open && task.mayComplete && !acting ? (
         <div className="flex flex-wrap gap-2">
@@ -258,7 +263,7 @@ function TaskItem({
           onSubmit={submit}
           noValidate
           aria-label={`${ACTING_TEXT[acting].button}: ${task.title}`}
-          className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+          className="space-y-2 rounded-md border border-border bg-muted p-3"
         >
           <Field label={ACTING_TEXT[acting].noteLabel}>
             {(control) => (

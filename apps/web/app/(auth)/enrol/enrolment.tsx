@@ -6,7 +6,8 @@ import { BackupCodeList } from '@/components/backup-codes';
 import { SignOutButton } from '@/components/sign-out-button';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
+import { AuthCardHeader } from '../auth-card-header';
 import { CheckboxField, TextField } from '@/components/ui/field';
 import { authClient } from '@/lib/auth-client';
 import { authProblem } from '@/lib/errors';
@@ -104,8 +105,8 @@ export function Enrolment({ name }: { readonly name: string }) {
 
   return (
     <Card>
-      <CardHeader
-        title={<span className="text-xl">Set up two-step sign-in</span>}
+      <AuthCardHeader
+        title="Set up two-step sign-in"
         description={`${name}, staff accounts need an authenticator app as well as a password. It takes about two minutes.`}
       />
       <CardBody>
@@ -113,7 +114,7 @@ export function Enrolment({ name }: { readonly name: string }) {
 
         {step === 'password' ? (
           <form onSubmit={start} className="space-y-4">
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               You will need an authenticator app on your phone, such as Google Authenticator,
               Microsoft Authenticator or 1Password.
             </p>
@@ -137,21 +138,21 @@ export function Enrolment({ name }: { readonly name: string }) {
             <h2 className="text-base font-semibold">
               1. Add Rent Platform to your authenticator app
             </h2>
-            <p className="text-sm text-slate-700">Scan this QR code with the app.</p>
+            <p className="text-sm text-muted-foreground">Scan this QR code with the app.</p>
             <img
               src={setup.qr}
               alt="QR code for your authenticator app"
               width={240}
               height={240}
-              className="mx-auto rounded-md border border-slate-200"
+              className="mx-auto rounded-md border border-border"
             />
             <div className="space-y-2">
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-muted-foreground">
                 If you cannot scan it, enter this key in the app instead:
               </p>
               <p
                 data-testid="totp-secret"
-                className="rounded-md bg-slate-100 px-3 py-2 font-mono text-base tracking-wider break-all"
+                className="rounded-md bg-muted px-3 py-2 font-mono text-base tracking-wider break-all"
               >
                 {grouped(setup.secret)}
               </p>
@@ -160,7 +161,7 @@ export function Enrolment({ name }: { readonly name: string }) {
                   Copy key
                 </Button>
                 {copied ? (
-                  <span role="status" className="text-sm text-emerald-800">
+                  <span role="status" className="text-sm text-success-soft-foreground">
                     Copied
                   </span>
                 ) : null}
@@ -175,7 +176,7 @@ export function Enrolment({ name }: { readonly name: string }) {
         {step === 'backup' && setup ? (
           <div className="space-y-4">
             <h2 className="text-base font-semibold">2. Save your backup codes</h2>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-muted-foreground">
               If you lose your phone, each of these codes lets you sign in once. Keep them somewhere
               safe, such as a password manager. You will not see them again.
             </p>
@@ -215,7 +216,7 @@ export function Enrolment({ name }: { readonly name: string }) {
           </form>
         ) : null}
 
-        <div className="border-t border-slate-200 pt-4">
+        <div className="border-t border-border pt-4">
           <SignOutButton variant="ghost" />
         </div>
       </CardBody>

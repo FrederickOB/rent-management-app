@@ -28,21 +28,21 @@ export default async function TenantsPage({
   const details = allowed(me, 'tenant.view_details');
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Tenants"
-          description={
-            details
-              ? 'People and companies who rent from you, with their contacts, consent and ID checks.'
-              : 'The tenants on the properties you look after: their names, phones and units.'
-          }
-        />
-        {allowed(me, 'tenant.manage') ? (
-          <Link href="/tenants/new" className={primaryLink}>
-            New tenant
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Tenants"
+        description={
+          details
+            ? 'People and companies who rent from you, with their contacts, consent and ID checks.'
+            : 'The tenants on the properties you look after: their names, phones and units.'
+        }
+        actions={
+          allowed(me, 'tenant.manage') ? (
+            <Link href="/tenants/new" className={primaryLink}>
+              New tenant
+            </Link>
+          ) : undefined
+        }
+      />
       <TenantsView initialSearch={search} details={details} />
     </>
   );

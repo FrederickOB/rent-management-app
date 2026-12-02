@@ -108,13 +108,13 @@ export function Devices() {
       <CardBody>
         {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
         {state.status === 'loading' ? (
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-muted-foreground">
             Loading your devices…
           </p>
         ) : null}
         {state.status === 'error' ? <Alert tone="error">{state.problem.message}</Alert> : null}
         {state.status === 'ready' ? (
-          <ul className="divide-y divide-slate-200" aria-label="Signed-in devices">
+          <ul className="divide-y divide-border" aria-label="Signed-in devices">
             {devices.map((device) => (
               <li
                 key={device.id}
@@ -125,20 +125,20 @@ export function Devices() {
                   <p className="font-medium">
                     {describeDevice(device.userAgent)}
                     {device.current ? (
-                      <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+                      <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-soft-foreground">
                         This device
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-xs break-all text-slate-500">
+                  <p className="text-xs break-all text-muted-foreground">
                     {device.userAgent ?? 'No browser details'}
                   </p>
-                  <dl className="grid gap-x-4 text-sm text-slate-700 sm:grid-cols-[auto_1fr]">
-                    <dt className="text-slate-500">Signed in</dt>
+                  <dl className="grid gap-x-4 text-sm text-muted-foreground sm:grid-cols-[auto_1fr]">
+                    <dt className="text-muted-foreground">Signed in</dt>
                     <dd>{formatTime(device.createdAt, timeZone)}</dd>
-                    <dt className="text-slate-500">Last active</dt>
+                    <dt className="text-muted-foreground">Last active</dt>
                     <dd>{formatTime(device.lastActiveAt, timeZone)}</dd>
-                    <dt className="text-slate-500">Ends by</dt>
+                    <dt className="text-muted-foreground">Ends by</dt>
                     <dd>{formatTime(device.expiresAt, timeZone)}</dd>
                   </dl>
                 </div>

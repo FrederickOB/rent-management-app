@@ -20,8 +20,8 @@ export function ProjectedSchedule({ terms }: { readonly terms: LeaseTerms | null
   if (rows.length === 0) return null;
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
   return (
-    <details className="rounded-md border border-slate-200 p-3" data-testid="projected-schedule">
-      <summary className="cursor-pointer text-sm font-medium text-slate-800">
+    <details className="rounded-md border border-border p-3" data-testid="projected-schedule">
+      <summary className="cursor-pointer text-sm font-medium text-foreground">
         The rent schedule these terms make ({terms!.periodCount}{' '}
         {terms!.periodCount === 1 ? 'period' : 'periods'})
       </summary>
@@ -34,7 +34,7 @@ export function ProjectedSchedule({ terms }: { readonly terms: LeaseTerms | null
               <Th className="text-right">Amount</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {shown.map((row) => (
               <tr key={`${row.sequence}-${row.chargeType}`}>
                 <Td className="whitespace-nowrap">

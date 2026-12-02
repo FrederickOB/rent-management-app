@@ -38,9 +38,9 @@ export function BillingSwitch({ canTurnOn }: { readonly canTurnOn: boolean }) {
     <Card data-testid="billing-switch" data-on={billing.on ? 'true' : 'false'}>
       <CardHeader title={text.title} />
       <CardBody className="space-y-3">
-        <p className="text-sm text-slate-700">{text.body}</p>
+        <p className="text-sm text-muted-foreground">{text.body}</p>
         {billing.on && billing.turnedOnAt ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Turned on {formatTime(billing.turnedOnAt, 'UTC')}
             {billing.turnedOnByName ? ` by ${billing.turnedOnByName}` : ''}.
           </p>

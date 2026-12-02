@@ -106,19 +106,19 @@ export function QuitAcknowledgementCard() {
         }
       />
       <CardBody>
-        <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-medium text-slate-900">
+        <div className="space-y-2 rounded-md border border-border bg-muted p-4">
+          <p className="text-sm font-medium text-foreground">
             The statement (version {ack.statement.version})
           </p>
-          <p className="text-sm whitespace-pre-wrap text-slate-800" data-testid="quit-statement">
+          <p className="text-sm whitespace-pre-wrap text-foreground" data-testid="quit-statement">
             {ack.statement.text}
           </p>
-          <p className="font-mono text-xs break-all text-slate-600">
+          <p className="font-mono text-xs break-all text-muted-foreground">
             SHA-256 {ack.statement.sha256}
           </p>
         </div>
         {ack.current ? (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-muted-foreground">
             Accepted by {ack.current.byName}, who typed “{ack.current.typedName}”,{' '}
             {formatTime(ack.current.at, timeZone)} (statement version {ack.current.statementVersion}
             ).
@@ -152,7 +152,7 @@ export function QuitAcknowledgementCard() {
             onSubmit={withdraw}
             noValidate
             aria-label="Withdraw the acceptance"
-            className="space-y-3 rounded-md border border-red-200 bg-red-50 p-3"
+            className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-3"
           >
             <TextField
               label="Reason"
@@ -171,7 +171,7 @@ export function QuitAcknowledgementCard() {
           </form>
         ) : null}
         {!ack.mayChange ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Only an agency administrator or the landlord can accept or withdraw this.
           </p>
         ) : null}
@@ -179,10 +179,10 @@ export function QuitAcknowledgementCard() {
         {done ? <Alert tone="success">{done}</Alert> : null}
         {ack.history.length ? (
           <div className="space-y-1 text-sm">
-            <p className="font-medium text-slate-900">History</p>
+            <p className="font-medium text-foreground">History</p>
             <ul className="space-y-1">
               {ack.history.map((h, index) => (
-                <li key={`${h.at}-${index}`} className="text-slate-700">
+                <li key={`${h.at}-${index}`} className="text-muted-foreground">
                   {h.action === 'grant' ? 'Accepted' : 'Withdrawn'} by {h.byName},{' '}
                   {formatTime(h.at, timeZone)} (version {h.statementVersion})
                   {h.reason ? `: ${h.reason}` : ''}

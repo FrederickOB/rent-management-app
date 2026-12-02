@@ -30,32 +30,32 @@ export default async function PaymentsPage({
     typeof query.leaseId === 'string' && UUID.test(query.leaseId) ? query.leaseId : null;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Payments"
-          description="Each payment pays the lease’s oldest debt first; what is left over is held as credit. Cash, cheques and transfers post once a second person approves them."
-        />
-        <div className="flex flex-wrap gap-2">
-          <Link href="/payments/unmatched" className={secondaryLink}>
-            Unmatched receipts
-          </Link>
-          {allowed(me, 'payments.view') ? (
-            <Link href="/payments/reconciliation" className={secondaryLink}>
-              Reconciliation
+      <PageHeader
+        title="Payments"
+        description="Each payment pays the lease’s oldest debt first; what is left over is held as credit. Cash, cheques and transfers post once a second person approves them."
+        actions={
+          <>
+            <Link href="/payments/unmatched" className={secondaryLink}>
+              Unmatched receipts
             </Link>
-          ) : null}
-          {allowed(me, 'payment.record_transfer') ? (
-            <Link href="/payments/transfer" className={secondaryLink}>
-              Record a transfer
-            </Link>
-          ) : null}
-          {allowed(me, 'payment.record') ? (
-            <Link href="/cash/new" className={primaryLink}>
-              Record cash or cheque
-            </Link>
-          ) : null}
-        </div>
-      </div>
+            {allowed(me, 'payments.view') ? (
+              <Link href="/payments/reconciliation" className={secondaryLink}>
+                Reconciliation
+              </Link>
+            ) : null}
+            {allowed(me, 'payment.record_transfer') ? (
+              <Link href="/payments/transfer" className={secondaryLink}>
+                Record a transfer
+              </Link>
+            ) : null}
+            {allowed(me, 'payment.record') ? (
+              <Link href="/cash/new" className={primaryLink}>
+                Record cash or cheque
+              </Link>
+            ) : null}
+          </>
+        }
+      />
       <PaymentsView leaseId={leaseId} />
     </>
   );

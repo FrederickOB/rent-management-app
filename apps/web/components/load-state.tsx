@@ -7,7 +7,7 @@ import { Button } from './ui/button';
 /** Shown while a section's data is on its way. */
 export function Loading({ what }: { readonly what: string }) {
   return (
-    <p role="status" className="text-sm text-slate-600">
+    <p role="status" className="text-sm text-muted-foreground">
       Loading {what}…
     </p>
   );
@@ -35,5 +35,5 @@ export function LoadFailed({
 
 /** Nothing to show yet: said plainly, so an empty table never looks like a failure. */
 export function Empty({ children }: { readonly children: ReactNode }) {
-  return <p className="text-sm text-slate-600">{children}</p>;
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }

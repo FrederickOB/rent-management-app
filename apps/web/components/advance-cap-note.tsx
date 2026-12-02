@@ -20,7 +20,7 @@ export function AdvanceCapNote({
 }) {
   return (
     <div className="space-y-2 sm:col-span-2" data-testid="advance-cap">
-      <p className="text-sm font-medium text-amber-900">
+      <p className="text-sm font-medium text-warning-soft-foreground">
         {refusal.maxMinor > 0
           ? `Your company’s advance rent setting allows at most ${formatMinor(refusal.maxMinor)} for this lease now.`
           : 'Your company’s advance rent setting allows nothing more ahead for this lease now.'}

@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Empty, Loading } from '@/components/load-state';
 import { IdStatusBadge } from '@/components/tenancy-badges';
+import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
@@ -68,44 +70,42 @@ export function TenantsView({
   }, [gate, load]);
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
+      <FilterBar label="Filter tenants">
+        <TextField
+          label="Search"
+          hint="A name, a phone number or a unit code."
+          type="search"
+          autoComplete="off"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {details ? (
+          <SelectField
+            label="ID check"
+            value={idStatus}
+            options={[
+              { value: '', label: 'Any' },
+              ...ID_STATUSES.map((s) => ({ value: s, label: ID_STATUS_LABELS[s] })),
+            ]}
+            onChange={(event) =>
+              setIdStatus(ID_STATUSES.find((s) => s === event.target.value) ?? '')
+            }
+          />
+        ) : null}
+        <CheckboxField
+          className="self-center"
+          label="Only tenants with an active lease"
+          checked={activeOnly}
+          onChange={(event) => setActiveOnly(event.target.checked)}
+        />
+      </FilterBar>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <TextField
-            label="Search"
-            hint="A name, a phone number or a unit code."
-            type="search"
-            autoComplete="off"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {details ? (
-            <SelectField
-              label="ID check"
-              value={idStatus}
-              options={[
-                { value: '', label: 'Any' },
-                ...ID_STATUSES.map((s) => ({ value: s, label: ID_STATUS_LABELS[s] })),
-              ]}
-              onChange={(event) =>
-                setIdStatus(ID_STATUSES.find((s) => s === event.target.value) ?? '')
-              }
-            />
-          ) : null}
-          <CheckboxField
-            className="self-center"
-            label="Only tenants with an active lease"
-            checked={activeOnly}
-            onChange={(event) => setActiveOnly(event.target.checked)}
-          />
-        </div>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-slate-600">
-            Loading tenants…
-          </p>
+          <Loading what="tenants" />
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-600">No tenant matches.</p>
+          <Empty>No tenant matches.</Empty>
         ) : (
           <Table caption="Tenants">
             <thead>
@@ -121,7 +121,7 @@ export function TenantsView({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="tenant-row">
                   <Td>

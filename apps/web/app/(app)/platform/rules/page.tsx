@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { pageRefusal } from '@/components/page-refusal';
-import { PageHeader } from '@/components/page-header';
 import { allowed } from '@/lib/policy';
 import { getCompany, getMe } from '@/lib/server/session';
 import { RulesView } from './rules-view';
@@ -21,12 +20,9 @@ export default async function PlatformRulesPage() {
   });
   if (refused) return refused;
   return (
-    <>
-      <PageHeader
-        title="Rules"
-        description="Legal, tax and regulatory values, each with its source and who verified it. A change is a new row from its own date, so past receipts, notices and reports keep the value they used. Unverified values are highlighted."
-      />
-      <RulesView canAdd={allowed(me, 'rules.add')} />
-    </>
+    <RulesView
+      canAdd={allowed(me, 'rules.add')}
+      description="Legal, tax and regulatory values, each with its source and who verified it. A change is a new row from its own date, so past receipts, notices and reports keep the value they used. Unverified values are highlighted."
+    />
   );
 }
