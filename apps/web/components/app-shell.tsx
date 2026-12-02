@@ -170,7 +170,7 @@ export function AppShell({ me, company, children }: AppShellProps) {
                   {companyName ?? 'No company'}
                 </p>
                 {company ? (
-                  <p className="truncate text-xs opacity-90" data-testid="shell-sender-name">
+                  <p className="truncate text-xs" data-testid="shell-sender-name">
                     Sender name: {company.branding.senderName}
                   </p>
                 ) : null}
