@@ -1,0 +1,126 @@
+import {
+  ActivityIcon,
+  ArrowLeftRightIcon,
+  BadgeCheckIcon,
+  BanknoteIcon,
+  Building2Icon,
+  BuildingIcon,
+  CalculatorIcon,
+  CalendarClockIcon,
+  CalendarRangeIcon,
+  ChartColumnIcon,
+  CircleDollarSignIcon,
+  CircleIcon,
+  ClipboardCheckIcon,
+  CoinsIcon,
+  ContactRoundIcon,
+  CreditCardIcon,
+  FileChartColumnIcon,
+  FileCogIcon,
+  FilePenLineIcon,
+  FileTextIcon,
+  FileUpIcon,
+  GaugeIcon,
+  HammerIcon,
+  HandCoinsIcon,
+  HardHatIcon,
+  HistoryIcon,
+  InboxIcon,
+  KeyRoundIcon,
+  LandmarkIcon,
+  LayoutDashboardIcon,
+  LayoutTemplateIcon,
+  LifeBuoyIcon,
+  ListTodoIcon,
+  LockKeyholeIcon,
+  MegaphoneIcon,
+  MessageSquareTextIcon,
+  MessagesSquareIcon,
+  PercentIcon,
+  PhoneIcon,
+  ReceiptIcon,
+  RocketIcon,
+  ScaleIcon,
+  ScrollTextIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  UnlinkIcon,
+  UserCogIcon,
+  UsersIcon,
+  UsersRoundIcon,
+  WalletIcon,
+  WrenchIcon,
+  type LucideIcon,
+} from 'lucide-react';
+
+/**
+ * Each menu entry's icon, by its link (M13 plan 4.4). In a long menu the eye finds an entry by its
+ * shape before reading it. The label still names the link, so the icon is hidden from assistive
+ * technology. lib/nav-icons.test.ts fails when an entry has none, or two entries share one.
+ */
+export const NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
+  '/': LayoutDashboardIcon,
+  '/approvals': BadgeCheckIcon,
+  '/tasks': ListTodoIcon,
+
+  '/portfolio': Building2Icon,
+  '/owners': ContactRoundIcon,
+  '/portfolio/import': FileUpIcon,
+  '/onboarding': RocketIcon,
+
+  '/tenants': UsersRoundIcon,
+  '/leases': FilePenLineIcon,
+  '/lease-templates': LayoutTemplateIcon,
+  '/notices': ScrollTextIcon,
+
+  '/invoices': FileTextIcon,
+  '/payments': WalletIcon,
+  '/cash': BanknoteIcon,
+  '/payments/unmatched': UnlinkIcon,
+  '/payments/reconciliation': ArrowLeftRightIcon,
+  '/arrears': CalendarClockIcon,
+  '/receipts': ReceiptIcon,
+
+  '/statements': FileChartColumnIcon,
+  '/owner-money': HandCoinsIcon,
+  '/expenses': CoinsIcon,
+
+  '/tax/rent': PercentIcon,
+  '/tax/vat': CalculatorIcon,
+  '/compliance/advance-rent': CalendarRangeIcon,
+  '/compliance': ShieldCheckIcon,
+
+  '/inbox': InboxIcon,
+  '/broadcasts': MegaphoneIcon,
+  '/tenant-groups': UsersIcon,
+  '/messaging/templates': MessageSquareTextIcon,
+
+  '/repairs': WrenchIcon,
+  '/inspections': ClipboardCheckIcon,
+  '/artisans': HardHatIcon,
+
+  '/settings/company': SettingsIcon,
+  '/settings/messaging': MessagesSquareIcon,
+  '/settings/notices': FileCogIcon,
+  '/settings/maintenance': HammerIcon,
+  '/settings/settlement': LandmarkIcon,
+  '/settings/users': UserCogIcon,
+  '/settings/subscription': CreditCardIcon,
+  '/settings/data-protection': LockKeyholeIcon,
+  '/audit': HistoryIcon,
+  '/settings/security': KeyRoundIcon,
+
+  '/platform/whatsapp-numbers': PhoneIcon,
+  '/platform/gate1': GaugeIcon,
+  '/platform/companies': BuildingIcon,
+  '/platform/billing': CircleDollarSignIcon,
+  '/platform/support': LifeBuoyIcon,
+  '/platform/messaging-costs': ChartColumnIcon,
+  '/platform/health': ActivityIcon,
+  '/platform/rules': ScaleIcon,
+};
+
+/** The entry's icon; a plain circle for an entry nobody has given one (a test fails on it). */
+export function navIcon(href: string): LucideIcon {
+  return NAV_ICONS[href] ?? CircleIcon;
+}

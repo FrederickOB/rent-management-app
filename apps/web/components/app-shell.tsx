@@ -5,15 +5,16 @@ import { DEFAULT_TIME_ZONE } from '@rent/domain/dates';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MenuIcon } from 'lucide-react';
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { isHexColour, textOn } from '@/lib/colour';
+import { inkOnWhite, isHexColour, textOn } from '@/lib/colour';
 import { initials } from '@/lib/format';
 import { activeNavHref } from '@/lib/nav-match';
 import { companyFeatures } from '@/lib/plan';
 import { AppProvider } from './app-context';
 import { CommandPalette } from './command-palette';
 import { navFor, navSections, type NavSection } from './nav';
+import { navIcon } from './nav-icons';
 import { SignOutButton } from './sign-out-button';
 import { SubscriptionBanner } from './subscription-banner';
 import { Dialog, DialogTitle, DialogTrigger, SheetContent } from './ui/dialog';
@@ -35,6 +36,7 @@ function brandStyle(company: CompanyProfile | null): BrandStyle {
   return {
     '--brand-primary': primary,
     '--brand-on-primary': textOn(primary),
+    '--brand-ink': inkOnWhite(primary),
     '--brand-accent': accent,
     '--brand-on-accent': textOn(accent),
   };
@@ -50,6 +52,11 @@ export interface AppShellProps {
  * The menu's links under their headings (M13 plan 4.4). The same list serves the sidebar and the
  * phone's sheet; only one of them is ever on screen, so tests and assistive technology find one
  * "Main" navigation.
+ *
+ * The current page is marked four ways, so colour is never the only sign (WCAG 1.4.1): a bar at
+ * the entry's left edge, a pale tint of the company's colour behind it, its icon in that colour and
+ * a bold label; and `aria-current` for assistive technology. The bar and icon use the company's
+ * colour darkened, where it must be, to read on white (lib/colour inkOnWhite).
  */
 function MainNav({
   sections,
@@ -62,23 +69,37 @@ function MainNav({
   readonly onNavigate?: () => void;
   readonly className?: string;
 }) {
+  const ref = useRef<HTMLElement>(null);
+
+  // The sidebar scrolls on its own. When a page is opened another way (the command palette, a
+  // link on a page) and its entry is out of sight, bring the entry into the middle of the menu.
+  // The phone's sheet and the hidden sidebar do not scroll themselves, so this leaves them alone.
+  useEffect(() => {
+    const menu = ref.current;
+    const current = menu?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!menu || !current || menu.scrollHeight <= menu.clientHeight) return;
+    const view = menu.getBoundingClientRect();
+    const entry = current.getBoundingClientRect();
+    if (entry.top >= view.top && entry.bottom <= view.bottom) return;
+    menu.scrollTop += entry.top - view.top - (view.height - entry.height) / 2;
+  }, [activeHref]);
+
   return (
-    <nav aria-label="Main" className={className}>
+    <nav ref={ref} aria-label="Main" className={className}>
       {sections.map((section) => {
         return (
-          <div key={section.key} className="mb-3">
+          <div key={section.key} className="mt-5 first:mt-0">
             {/*
              * Read out before its links, but not used as the list's accessible name: a list named
              * "Owners’ money" would answer a search for a field labelled "Owner".
              */}
             {section.label ? (
-              <p className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground">
-                {section.label}
-              </p>
+              <p className="mb-1 px-3 text-xs font-medium text-muted-foreground">{section.label}</p>
             ) : null}
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const current = item.href === activeHref;
+                const Icon = navIcon(item.href);
                 return (
                   <li key={`${item.href}-${item.label}`}>
                     <Link
@@ -86,13 +107,28 @@ function MainNav({
                       aria-current={current ? 'page' : undefined}
                       onClick={onNavigate}
                       className={cn(
-                        'flex min-h-10 items-center rounded-control px-3 text-sm',
+                        'group relative flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-sm transition-colors md:min-h-8',
                         current
-                          ? 'bg-muted font-semibold text-foreground shadow-[inset_3px_0_0_var(--brand-primary)]'
+                          ? 'bg-brand-ink/10 font-semibold text-foreground'
                           : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                       )}
                     >
-                      {item.label}
+                      {current ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-2 left-0 w-1 rounded-pill bg-brand-ink"
+                        />
+                      ) : null}
+                      <Icon
+                        aria-hidden="true"
+                        className={cn(
+                          'size-4 shrink-0',
+                          current
+                            ? 'text-brand-ink'
+                            : 'text-muted-foreground group-hover:text-foreground',
+                        )}
+                      />
+                      <span className="min-w-0">{item.label}</span>
                     </Link>
                   </li>
                 );
@@ -123,16 +159,38 @@ export function AppShell({ me, company, children }: AppShellProps) {
   const sections = useMemo(() => navSections(items), [items]);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // From md up the header stays at the top and the sidebar sits below it, as tall as the rest of
+  // the window. The header wraps on a narrow window, so its height is measured, onto the document:
+  // the sidebar reads it, and so does the page's scroll padding (globals.css).
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty('--shell-header-height', `${header.offsetHeight}px`),
+    );
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--shell-header-height');
+    };
+  }, []);
+
   return (
     <AppProvider value={context}>
       <div className="flex min-h-screen flex-col" style={brandStyle(company)}>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-card focus:px-3 focus:py-2"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2"
         >
           Skip to content
         </a>
-        <header data-testid="app-header" className="bg-brand text-brand-contrast">
+        <header
+          ref={headerRef}
+          data-testid="app-header"
+          className="bg-brand text-brand-contrast md:sticky md:top-0 md:z-30"
+        >
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
             <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto">
               <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
@@ -198,7 +256,7 @@ export function AppShell({ me, company, children }: AppShellProps) {
           <MainNav
             sections={sections}
             activeHref={activeHref}
-            className="hidden w-60 shrink-0 border-r border-border bg-card px-2 py-3 md:block"
+            className="hidden w-64 shrink-0 border-r border-border bg-card px-2 py-4 [scrollbar-width:thin] md:sticky md:top-[var(--shell-header-height,4rem)] md:block md:h-[calc(100dvh-var(--shell-header-height,4rem))] md:self-start md:overflow-y-auto md:overscroll-contain"
           />
           <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-6xl space-y-6">
