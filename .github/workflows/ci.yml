@@ -1,5 +1,18 @@
 name: CI
 
+# Founder, 2026-12-07: "i dont need 12 or 10 CI pipelines". Three jobs and the traceability table:
+#   Checks       what changed, format, lint, typecheck and the dependency audit (about 2 minutes);
+#   Tests        unit and integration tests on real PostgreSQL with RLS, the tenant app's tests and
+#                web export, and, when a pull request touches them, the infrastructure tests and
+#                the backup and restore check, one after another on one runner;
+#   End-to-end   the Playwright suites against the container images and, when a pull request
+#                touches them, the Lighthouse budgets and the image scan;
+#   Traceability every MVP requirement ID has a passing test (seconds).
+# Tests and End-to-end wait for format, lint and typecheck, so a push that does not compile never
+# starts them. A pull request runs a conditional check only when its diff touches what that check
+# covers (scripts/ci-changes.mjs); main always runs everything, and deploys follow only a green
+# main. The speed check at 5,000 units runs weekly in scheduled.yml.
+
 on:
   # Branches are checked through their pull requests, so a pull request is not checked twice.
   push:
@@ -21,55 +34,48 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
 
 jobs:
-  changes:
-    # Whether this run needs the test jobs (scripts/ci-changes.mjs). A push to a pull request
-    # that changes only docs/ or Markdown, on top of a commit whose run passed in full, skips them:
-    # a skipped job counts as passed, and the commit's code was already tested. Every other run,
-    # and every run on main, checks everything. The static checks and the audit always run.
-    name: What changed
+  checks:
+    name: Checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read
     outputs:
+      # What changed (scripts/ci-changes.mjs). code=false: a push to a pull request that changes
+      # only docs/ or Markdown, on top of a commit whose run passed in full; the test jobs skip (a
+      # skipped job counts as passed, and the commit's code was already tested). The area outputs
+      # say whether the pull request touches what each conditional check covers.
       code: ${{ steps.changes.outputs.code }}
+      images: ${{ steps.changes.outputs.images }}
+      restore: ${{ steps.changes.outputs.restore }}
+      infra: ${{ steps.changes.outputs.infra }}
+      lighthouse: ${{ steps.changes.outputs.lighthouse }}
+      # Set only when format, lint and typecheck pass; the test jobs wait for it.
+      compiles: ${{ steps.compiles.outputs.ok }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          sparse-checkout: scripts
-      - id: changes
+      # A wrong path list would skip a check silently, so its tests gate the answer. The runner's
+      # own Node runs both; neither has dependencies.
+      - name: The change detector's own tests
+        run: node --test scripts/ci-changes.test.mjs
+      - name: What changed
+        id: changes
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci-changes.mjs
-
-  static:
-    name: Format, lint and typecheck
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-
-  audit:
-    # M11 decision 6: known advisories in the dependencies. Production dependencies (what the api,
-    # worker, web, links and tenant app ship) fail the build on a high or critical advisory. Dev
-    # dependencies (build and test tools, which run only here and on developers' machines, with no
-    # production data or secrets) are audited too, but only reported: an advisory in a test tool
-    # should not block unrelated work. Revisit that when M12's deploy pipeline holds credentials.
-    name: Dependency audit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - name: Enable Corepack
-        run: corepack enable
+      - name: Format, lint and typecheck passed
+        id: compiles
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+      # M11 decision 6: known advisories in the dependencies. Production dependencies (what the
+      # api, worker, web, links and tenant app ship) fail the build on a high or critical advisory.
+      # Dev dependencies (build and test tools, which run only here and on developers' machines,
+      # with no production data or secrets) are audited too, but only reported. Last, so a new
+      # advisory, which is rarely the pull request's doing, does not stop its tests.
       # Ignored, approved by the founder on 2026-11-10 (M11 plan section 9, Operations):
       # GHSA-mrhx-c7xc-m3w5, zod 3.25.76 inside @expo/cli, a build-time CLI that never ships in the
       # app bundle; zod 3 has no fixed release. Drop the ignore when Expo moves to zod 4.
@@ -87,45 +93,17 @@ jobs:
         continue-on-error: true
         run: pnpm audit --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m --ignore GHSA-m6qr-m48x-3xhh --ignore GHSA-w3gc-668g-rf8f
 
-  unit:
-    name: Unit tests
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+  tests:
+    # Every package's `test` runs its unit tests too, so there is no separate unit-test run. The
+    # suites run one after another, never side by side: the tenant app's Jest renders (M3), the CDK
+    # synthesis (M12 report, verification item 6) and the domain property tests (P25, 2026-12-07)
+    # all ran past their time limits when they shared the CPUs with the database suites.
+    # Each suite runs even when the one before it failed, so one failure hides no other.
+    name: Tests
+    needs: checks
+    if: ${{ !cancelled() && needs.checks.outputs.code == 'true' && needs.checks.outputs.compiles == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm test:unit
-
-  infrastructure:
-    # M12 decision 2 and section 6: the CDK app (infra/, ADR-015). Its tests check both
-    # environments' synthesised templates against what the plan promises and run cdk-nag's AWS
-    # Solutions pack; then a full `cdk synth`, which runs cdk-nag again and must need no AWS access
-    # (this job has no credentials). Also the region latency test page (tools/latency-test).
-    name: Infrastructure
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - name: Infrastructure tests (synthesised templates and cdk-nag)
-        run: pnpm --filter @rent/infra test
-      - name: cdk synth with cdk-nag, offline
-        run: pnpm --filter @rent/infra synth
-      - name: What M12b still has to fill in (reported, not failing)
-        run: pnpm --filter @rent/infra placeholders || true
-      - name: Latency test page
-        run: pnpm --filter @rent/latency-test test
-
-  integration:
-    name: Integration tests
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -133,33 +111,53 @@ jobs:
       # M11 decision 6: the real ClamAV for the malware-scanning tests (the EICAR file), from
       # Compose's `scan` profile: clamav/clamav:1.5.4-debian on 3310, with its own health check.
       # Started first, without waiting: clamd loads its signatures (a minute or more) while the job
-      # sets up, and the step before the tests waits for it. The tests find it on localhost:3310,
-      # their default (CLAMAV_HOST, CLAMAV_PORT).
+      # sets up, and the step before the database suites waits for it. The tests find it on
+      # localhost:3310, their default (CLAMAV_HOST, CLAMAV_PORT).
       - name: Start ClamAV
         run: docker compose --profile scan up -d clamav
       - run: docker compose up -d --wait postgres seaweedfs mailpit
       - run: pnpm db:migrate
-      - name: Install Chromium's headless shell for the PDF renderer tests
+      - name: Install Chromium's headless shell for the PDF renderer tests and the seed
+        id: ready
         run: pnpm exec playwright install --with-deps --only-shell chromium
+      # The pure business rules first, on the runner's every core (no database).
+      - name: Domain tests (money, posting, allocation, paid-until, tax, dates)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          pnpm exec turbo run test --filter=@rent/domain -- \
+            --reporter=default --reporter=json --outputFile.json=test-results/vitest.json
       - name: Wait for ClamAV to load its signatures
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: docker compose --profile scan up -d --wait --wait-timeout 600 clamav
-      # What `pnpm test` does, with a JSON report per package for the traceability table (M11 plan
-      # 4.10): the rest of Compose (fake-providers) first, then every package's Vitest run, unit and
-      # integration projects both. --continue, so one failing package does not stop the others. The
-      # arguments after `--` reach each package's `vitest run`; the report lands in its gitignored
-      # test-results/. The tenant app's Jest suites run in the Expo job, on a runner of their own:
-      # here they shared the CPUs with every database suite, and a first render took past their
-      # 60 s timeout (M3).
-      # The infrastructure tests run in their own job (Infrastructure). Synthesising the CDK stacks
-      # is CPU-heavy, and alongside every other package on a two-core runner it slowed a domain
-      # property test past its 30 s limit (M12 report, verification item 6). The traceability
-      # table reads only apps/* and packages/* reports, so nothing is lost.
-      - name: Unit and integration tests
+      # What `pnpm test` does for every other package, with a JSON report per package for the
+      # traceability table (M11 plan 4.10): the rest of Compose (fake-providers) first, then each
+      # package's Vitest run, unit and integration projects both. --continue, so one failing
+      # package does not stop the others. The arguments after `--` reach each `vitest run`; the
+      # report lands in the package's gitignored test-results/.
+      - name: Unit and integration tests (real PostgreSQL, RLS on)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: |
           docker compose up -d --wait
-          pnpm exec turbo run test --continue --filter='!@rent/tenant' --filter='!@rent/infra' -- \
+          pnpm exec turbo run test --continue \
+            --filter='!@rent/domain' --filter='!@rent/tenant' --filter='!@rent/infra' -- \
             --reporter=default --reporter=json --outputFile.json=test-results/vitest.json
-      - name: Keep the test reports for the traceability table
+      # Those tests skip when clamd is unreachable; here a skip is a failure.
+      - name: The real ClamAV tests ran
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          node scripts/ci-assert-ran.mjs --title 'the real ClamAV' --min 3 \
+            packages/integrations/test-results/vitest.json packages/server/test-results/vitest.json
+      # The `test` script (jest --ci), with Jest's JSON report for the traceability table. Jest
+      # writes the report whether the tests pass or fail, but does not create its folder.
+      - name: Tenant app tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          mkdir -p apps/tenant/test-results
+          pnpm --filter @rent/tenant exec jest --ci --json --outputFile=test-results/jest.json
+      - name: Tenant app web export
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm --filter @rent/tenant build
+      - name: Keep the Vitest reports for the traceability table
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
@@ -169,52 +167,64 @@ jobs:
             packages/*/test-results/vitest.json
           if-no-files-found: warn
           retention-days: 30
-      # Those tests skip when clamd is unreachable; here a skip is a failure.
-      - name: The real ClamAV tests ran
-        if: ${{ !cancelled() }}
+      - name: Keep the Jest report for the traceability table
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-jest
+          path: apps/tenant/test-results/jest.json
+          # Jest writes it in every case, so a missing report is an error, never hidden.
+          if-no-files-found: error
+          retention-days: 30
+      # M12 decision 2 and section 6: the CDK app (infra/, ADR-015). Its tests check both
+      # environments' synthesised templates against what the plan promises and run cdk-nag's AWS
+      # Solutions pack; then a full `cdk synth`, which runs cdk-nag again and must need no AWS
+      # access (this job has no credentials). On a pull request, only when it touches infra/,
+      # tools/latency-test/ or packages/config/. The latency test page's own tests run above.
+      - name: Infrastructure tests (synthesised templates and cdk-nag)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && needs.checks.outputs.infra == 'true' }}
+        run: pnpm --filter @rent/infra test
+      - name: cdk synth with cdk-nag, offline
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && needs.checks.outputs.infra == 'true' }}
+        run: pnpm --filter @rent/infra synth
+      - name: What M12b still has to fill in (reported, not failing)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && needs.checks.outputs.infra == 'true' }}
+        run: pnpm --filter @rent/infra placeholders || true
+      # NFR-BACKUP: dump a seeded database, restore it and verify every audit chain in the copy. On
+      # a pull request, only when it touches the migrations, the database's roles or the backup and
+      # restore scripts; the monthly drills restore too. On a database of its own, as the drills
+      # do; the seed takes its demo payments through the fake payment provider (M4b).
+      - name: Backup and restore
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && needs.checks.outputs.restore == 'true' }}
         run: |
-          node scripts/ci-assert-ran.mjs --title 'the real ClamAV' --min 3 \
-            packages/integrations/test-results/vitest.json packages/server/test-results/vitest.json
+          docker compose up -d --wait postgres seaweedfs mailpit fake-providers
+          db=rent_restore_source
+          docker compose exec -T postgres psql --username=postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE $db OWNER rent_owner" \
+            -c "REVOKE ALL ON DATABASE $db FROM PUBLIC" \
+            -c "GRANT CONNECT ON DATABASE $db TO rent_app"
+          export DATABASE_URL="$(grep '^DATABASE_URL=' .env | cut -d= -f2- | sed "s#/rent\$#/$db#")"
+          export DATABASE_OWNER_URL="$(grep '^DATABASE_OWNER_URL=' .env | cut -d= -f2- | sed "s#/rent\$#/$db#")"
+          pnpm db:migrate
+          pnpm db:seed
+          BACKUP_SOURCE_DB="$db" bash scripts/ci-restore-check.sh
       - name: Show service logs
         if: failure()
         run: docker compose --profile scan logs --no-color
 
-  speed:
-    # M9 plan section 6: the dashboard, the rollup and the Excel export at 5,000 units. Advisory:
-    # a slow or failed run never fails the build. A job of its own, because building the fixture
-    # through the services takes about 15 minutes, which the integration job's 30 cannot spare.
-    name: Speed check at 5,000 units (advisory)
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    # Two test files each build the 5,000-unit fixture (about 15 minutes each, side by side).
-    timeout-minutes: 75
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: cp .env.example .env
-      - run: docker compose up -d --wait postgres seaweedfs mailpit
-      - run: pnpm db:migrate
-      - name: Dashboard and statement speed at 5,000 units
-        env:
-          RENT_SPEED: '1'
-        run: pnpm --filter @rent/server exec vitest run --project integration test/dashboard-speed.int.test.ts test/statement-speed.int.test.ts --silent=false
-
   e2e:
-    # M12 plan 4.3 and section 6: the suites run against the container images, built here from the
-    # Dockerfiles the Images job scans (for this runner's architecture; the Images job builds
-    # Fargate's), not against `pnpm start`. scripts/e2e-images.sh does what this job used to do
-    # step by step: a fresh throwaway database, migrations and the demo seed run from the images,
-    # the images started with the e2e settings (AUTH_RATE_LIMITS=off, E2E_TEST_CONTROLS=on, the
-    # owner URL for the cooling-off control, all refused in production), and the tenant web build
-    # served on 4091. See docker-compose.images.yml for the ports and addresses.
-    name: End-to-end tests
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    # M12 plan 4.3 and section 6: the suites run against the container images, built here from
+    # the Dockerfiles, not against `pnpm start`. scripts/e2e-images.sh does the set-up: a fresh
+    # throwaway database, migrations and the demo seed run from the images, the images started
+    # with the e2e settings (AUTH_RATE_LIMITS=off, E2E_TEST_CONTROLS=on, the owner URL for the
+    # cooling-off control, all refused in production), and the tenant web build served on 4091.
+    # See docker-compose.images.yml for the ports and addresses.
+    name: End-to-end
+    needs: checks
+    if: ${{ !cancelled() && needs.checks.outputs.code == 'true' && needs.checks.outputs.compiles == 'true' }}
     runs-on: ubuntu-24.04
-    # 45 for the specs, 10 to 15 for the Lighthouse budgets' 16 runs (M11), and about 15 for
-    # building the four images.
+    # 45 for the specs, 10 to 15 for the Lighthouse budgets' 16 runs (M11), about 15 for building
+    # the four images, and a few for the scan.
     timeout-minutes: 90
     env:
       E2E_IMAGES_REPORTS: ${{ github.workspace }}/test-reports
@@ -252,15 +262,16 @@ jobs:
       # M11 decision 8: Lighthouse budgets for every links page and the tenant web app's screens,
       # over the 3G profile with a 4x slower CPU, against the images started above (apps/links/
       # lighthouse). A missed error-level budget fails the job. It runs even when a spec failed,
-      # so both results are seen.
+      # so both results are seen. On a pull request, only when it touches those pages or what they
+      # are built from (about 6 minutes); main always runs it.
       - name: Lighthouse budgets
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.checks.outputs.lighthouse == 'true' }}
         run: bash scripts/e2e-images.sh test lighthouse
       - name: Show the Lighthouse table in the run summary
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.checks.outputs.lighthouse == 'true' }}
         run: cat apps/links/lighthouse/.results/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Keep the Lighthouse reports
-        if: always()
+        if: ${{ always() && needs.checks.outputs.lighthouse == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: lighthouse
@@ -280,6 +291,20 @@ jobs:
       - name: Stop the images and keep their logs
         if: always()
         run: bash scripts/e2e-images.sh down
+      # M12 plan 4.3: the four images the services run, scanned; a high or critical finding with a
+      # fix fails the job. The scanner runs from its own container image pinned by digest
+      # (scripts/scan-images.sh). These are the images built above, for this runner; Fargate's
+      # linux/arm64 builds are built and scanned again by the deploy workflow before any release.
+      # On a pull request, only when it touches a Dockerfile, the dependencies or the scan's
+      # exceptions; always on main.
+      - name: Image sizes
+        if: ${{ !cancelled() && needs.checks.outputs.images == 'true' }}
+        run: |
+          docker images --filter reference='rent/*:e2e' --format '| {{.Repository}}:{{.Tag}} | {{.Size}} |' |
+            { echo '| Image | Size |'; echo '| --- | ---: |'; cat; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Scan the images for high and critical vulnerabilities with a fix
+        if: ${{ !cancelled() && needs.checks.outputs.images == 'true' }}
+        run: bash scripts/scan-images.sh rent/api:e2e rent/worker:e2e rent/web:e2e rent/links:e2e
       - name: Upload app logs and Playwright results
         if: failure()
         uses: actions/upload-artifact@v7
@@ -292,83 +317,14 @@ jobs:
             ${{ runner.temp }}/rent-e2e-images/html
           retention-days: 7
 
-  images:
-    # M12 plan 4.3: the four images Fargate runs, built natively for linux/arm64 on an arm64
-    # runner, and scanned. A high or critical finding with a fix fails the job. The scanner runs
-    # from its own container image pinned by digest; scripts/scan-images.sh says why and how it
-    # was chosen. The e2e job builds the same Dockerfiles for its own runner.
-    name: Images
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build the api, worker, web and links images for linux/arm64
-        run: |
-          for app in api worker web links; do
-            docker build --file "apps/$app/Dockerfile" --tag "rent/$app:ci" .
-          done
-      - name: Image sizes
-        run: |
-          docker images 'rent/*' --format '| {{.Repository}}:{{.Tag}} | {{.Size}} |' |
-            { echo '| Image | Size |'; echo '| --- | ---: |'; cat; } | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Scan the images for high and critical vulnerabilities with a fix
-        run: bash scripts/scan-images.sh rent/api:ci rent/worker:ci rent/web:ci rent/links:ci
-
-  expo:
-    name: Expo tests and web export
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      # The `test` script (jest --ci), with Jest's JSON report for the traceability table. Jest
-      # writes the report whether the tests pass or fail, but does not create its folder.
-      - name: Tenant app tests
-        run: |
-          mkdir -p apps/tenant/test-results
-          pnpm --filter @rent/tenant exec jest --ci --json --outputFile=test-results/jest.json
-      - name: Keep the test report for the traceability table
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-reports-jest
-          path: apps/tenant/test-results/jest.json
-          # Jest writes it in every case, so a missing report is an error, never hidden.
-          if-no-files-found: error
-          retention-days: 30
-      - run: pnpm --filter @rent/tenant build
-
-  backup:
-    name: Backup and restore
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: cp .env.example .env
-      # The seed takes its demo payments through the fake payment provider (M4b), so it runs too.
-      - run: docker compose up -d --wait postgres seaweedfs mailpit fake-providers
-      - run: pnpm db:migrate
-      - name: Install Chromium's headless shell for the seed's notice PDFs
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: pnpm db:seed
-      - name: Restore a dump and verify its audit chains
-        run: bash scripts/ci-restore-check.sh
-
   traceability:
     # M11 plan 4.10: every MVP requirement ID has a passing test. Reads the reports the test jobs
     # kept, writes the table (an artifact; docs/traceability.md is committed from the final green
     # run) and fails when an MVP ID has no passing test. It runs even when a test job failed, so the
     # table shows what that failure cost.
     name: Traceability
-    needs: [changes, integration, e2e, expo]
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    needs: [checks, tests, e2e]
+    if: ${{ !cancelled() && needs.checks.outputs.code == 'true' && needs.checks.outputs.compiles == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

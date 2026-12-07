@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Scans container images for known vulnerabilities (M12 plan 4.3 and section 6), as CI's Images job
-# does: fails when any image has a high or critical finding that has a fix.
+# Scans container images for known vulnerabilities (M12 plan 4.3 and section 6), as CI's End-to-end
+# job and the deploy workflow do: fails when any image has a high or critical finding that has a fix.
 #
 #   scripts/scan-images.sh rent/api:ci rent/worker:ci rent/web:ci rent/links:ci
 #
