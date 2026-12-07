@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, isHexColour, parseHex, textOn } from './colour';
+import { contrastRatio, inkOnWhite, isHexColour, parseHex, textOn, type Rgb } from './colour';
 
 describe('AD-01 branding colours', () => {
   it('accepts only six-digit hex colours, as the API does', () => {
@@ -36,6 +36,45 @@ describe('AD-01 branding colours', () => {
       const text = parseHex(textOn(hex));
       return !text || contrastRatio(rgb, text) < 4.5;
     });
+    expect(failures).toEqual([]);
+  });
+});
+
+describe('M13 4.4 NFR-A the menu’s mark for the current page, in any brand colour', () => {
+  const WHITE: Rgb = [255, 255, 255];
+  const LABEL: Rgb = [17, 17, 17];
+  /** Tailwind's `bg-brand-ink/10` on the white sidebar: a tenth of the colour over white. */
+  const tint = (rgb: Rgb): Rgb => [
+    rgb[0] * 0.1 + 255 * 0.9,
+    rgb[1] * 0.1 + 255 * 0.9,
+    rgb[2] * 0.1 + 255 * 0.9,
+  ];
+
+  it('keeps a colour that already reads on white, and only darkens a light one', () => {
+    expect(inkOnWhite('#0F766E')).toBe('#0f766e');
+    expect(inkOnWhite('#1D4ED8')).toBe('#1d4ed8');
+    const amber = parseHex('#F59E0B');
+    const ink = parseHex(inkOnWhite('#F59E0B'));
+    if (!amber || !ink) throw new Error('unparsable colour');
+    expect(ink).not.toEqual(amber);
+    expect(ink.every((channel, i) => channel <= amber[i]!)).toBe(true);
+  });
+
+  it('reaches 4.5:1 on white and 3:1 on its own tint, with the label 4.5:1 on the tint', () => {
+    const failures: string[] = [];
+    for (let r = 0; r <= 255; r += 17)
+      for (let g = 0; g <= 255; g += 17)
+        for (let b = 0; b <= 255; b += 17) {
+          const hex = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+          const ink = parseHex(inkOnWhite(hex));
+          if (
+            !ink ||
+            contrastRatio(ink, WHITE) < 4.5 ||
+            contrastRatio(ink, tint(ink)) < 3 ||
+            contrastRatio(LABEL, tint(ink)) < 4.5
+          )
+            failures.push(hex);
+        }
     expect(failures).toEqual([]);
   });
 });

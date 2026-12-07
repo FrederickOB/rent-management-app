@@ -47,3 +47,29 @@ export function textOn(hex: string): string {
   if (Math.max(light, dark) < MIN_CONTRAST) return BLACK_TEXT;
   return light >= dark ? LIGHT_TEXT : DARK_TEXT;
 }
+
+const WHITE_RGB: Rgb = [255, 255, 255];
+
+const toHex = (rgb: Rgb): string =>
+  `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+
+/**
+ * A company's brand colour as a mark on white (M13 plan 4.4): the menu's bar and icon for the
+ * current page. The colour itself when it reaches 4.5:1 on white; a lighter one (the platform's
+ * amber, a yellow) is darkened just enough, keeping its hue. At 4.5:1 on white it also keeps 3:1
+ * against the pale tint of itself the menu puts behind the current page (WCAG 2.2, 1.4.11).
+ */
+export function inkOnWhite(hex: string): string {
+  const rgb = parseHex(hex);
+  if (!rgb) return DARK_TEXT;
+  // Whole percentages and integer channels: a step darker at a time, from the colour itself.
+  for (let keep = 100; keep >= 0; keep -= 1) {
+    const darker: Rgb = [
+      Math.floor((rgb[0] * keep) / 100),
+      Math.floor((rgb[1] * keep) / 100),
+      Math.floor((rgb[2] * keep) / 100),
+    ];
+    if (contrastRatio(darker, WHITE_RGB) >= MIN_CONTRAST) return toHex(darker);
+  }
+  return BLACK_TEXT;
+}

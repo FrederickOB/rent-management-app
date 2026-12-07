@@ -96,6 +96,12 @@
   --color-brand-contrast: var(--brand-on-primary);
   --color-brand-accent: var(--brand-accent);
   --color-brand-accent-contrast: var(--brand-on-accent);
+  /*
+   * The brand colour darkened, where it must be, to read on white (lib/colour inkOnWhite): the
+   * menu's mark for the current page. The shell sets it from the company's colour; it is derived,
+   * not a design token, so :root does not declare it.
+   */
+  --color-brand-ink: var(--brand-ink, var(--brand-primary));
 
   --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -135,5 +141,15 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  /*
+   * From md up the shell's header stays on screen (M13 plan 4.4). The shell measures it, and the
+   * browser then keeps a focused field or a link's target clear of it (WCAG 2.2, 2.4.11).
+   */
+  @media (width >= 48rem) {
+    html {
+      scroll-padding-top: var(--shell-header-height, 0px);
+    }
   }
 }
