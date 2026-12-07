@@ -3,6 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    // M13: the tab bar's screens moved into the route group app/(tabs)/; the tests import them by
+    // their old paths (jest.config.js maps them the same way).
+    "rootDirs": ["./app", "./app/(tabs)"],
     "types": ["jest"]
   },
   "include": ["app", "src", "__tests__", "e2e", "playwright.config.ts", "app.config.ts"]

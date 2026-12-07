@@ -24,4 +24,18 @@ describe('AD-01 branding colours', () => {
       expect(contrastRatio(background, text)).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it('NFR-A reaches 4.5:1, AA for small text, on every brand colour', () => {
+    // #CB39D5 is the colour a random AD-01 branding run left behind when the M13 axe specs failed
+    // (2026-12-07): white and the ink colour both stay under 4.5:1 on it.
+    const colours: [number, number, number][] = [[203, 57, 213]];
+    for (let r = 0; r <= 255; r += 5)
+      for (let g = 0; g <= 255; g += 5) for (let b = 0; b <= 255; b += 5) colours.push([r, g, b]);
+    const failures = colours.filter((rgb) => {
+      const hex = `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+      const text = parseHex(textOn(hex));
+      return !text || contrastRatio(rgb, text) < 4.5;
+    });
+    expect(failures).toEqual([]);
+  });
 });

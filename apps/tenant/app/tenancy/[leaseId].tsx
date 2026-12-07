@@ -22,13 +22,13 @@ import {
 import { openFetchedUrl } from '../../src/open-url';
 import { toProblem } from '../../src/problems';
 import { useSession } from '../../src/session';
+import { colours, space } from '../../src/theme';
 import {
   BackLink,
   Badge,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
   Fact,
   Heading,
@@ -447,6 +447,11 @@ function NoticeRow({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16 },
-  notice: { gap: 4, borderTopWidth: 1, borderTopColor: colours.line, paddingTop: 10 },
+  stack: { gap: space(4) },
+  notice: {
+    gap: space(1),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
+  },
 });

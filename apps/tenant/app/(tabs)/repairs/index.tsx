@@ -3,10 +3,10 @@ import { MAINTENANCE_CATEGORY_LABELS } from '@rent/domain/maintenance';
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { api } from '../../src/api';
-import { formatTime, zoneOf } from '../../src/format';
-import { openFetchedUrl } from '../../src/open-url';
-import { toProblem } from '../../src/problems';
+import { api } from '../../../src/api';
+import { formatTime, zoneOf } from '../../../src/format';
+import { openFetchedUrl } from '../../../src/open-url';
+import { toProblem } from '../../../src/problems';
 import {
   discardRepair,
   flushRepairs,
@@ -14,27 +14,29 @@ import {
   useRepairQueue,
   useSentRepairs,
   type QueuedRepair,
-} from '../../src/repair-queue';
-import { stepLabel } from '../../src/repair-rules';
-import { useSession } from '../../src/session';
+} from '../../../src/repair-queue';
+import { stepLabel } from '../../../src/repair-rules';
+import { useSession } from '../../../src/session';
+import { colours, space } from '../../../src/theme';
 import {
   BackLink,
   Badge,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
   Field,
   Heading,
   Loading,
   Notice,
+  OfflineBanner,
   Screen,
   Small,
-} from '../../src/ui';
-import { useWhenBackOnline } from '../../src/use-back-online';
-import { useCachedLoad } from '../../src/use-cached-load';
-import { useReloadOnReturn } from '../../src/use-load';
+  textStyles,
+} from '../../../src/ui';
+import { useWhenBackOnline } from '../../../src/use-back-online';
+import { useCachedLoad } from '../../../src/use-cached-load';
+import { useReloadOnReturn } from '../../../src/use-load';
 
 type Group = { companyId: string; name: string; timeZone: string };
 
@@ -106,10 +108,10 @@ export default function Repairs() {
         </View>
       ) : null}
       {view.status === 'ready' && view.offline ? (
-        <Notice testID="offline">
+        <OfflineBanner testID="offline">
           You are offline. These are the repairs we last fetched, at {formatTime(view.fetchedAt)},
           so they may be out of date.
-        </Notice>
+        </OfflineBanner>
       ) : null}
       {view.status === 'ready' && groups.length === 0 ? (
         <Body testID="no-repairs">
@@ -403,17 +405,22 @@ function RepairRow({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
-  row: { borderTopWidth: 1, borderTopColor: colours.line, paddingTop: 12, gap: 6 },
+  stack: { gap: space(3) },
+  row: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
+    gap: space(2),
+  },
   rowTop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: space(2),
   },
-  title: { fontSize: 17, fontWeight: '700', color: colours.ink },
-  steps: { gap: 2 },
-  answer: { gap: 8 },
-  problem: { color: colours.danger, fontSize: 14 },
+  title: textStyles.bodyStrong,
+  steps: { gap: space(1) },
+  answer: { gap: space(2) },
+  problem: textStyles.problem,
 });

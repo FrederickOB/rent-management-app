@@ -188,12 +188,16 @@ export function SheetScreen({
                 {sheet.actions.accept ? (
                   <form method="post" action={`${base}/respond`}>
                     <input type="hidden" name="response" value="accepted" />
-                    <button type="submit">Accept the job</button>
+                    <button className="wide" type="submit">
+                      Accept the job
+                    </button>
                   </form>
                 ) : null}
                 {sheet.actions.decline ? (
                   <p className="small">
-                    <a href={`${base}?step=decline#act`}>I cannot take this job</a>
+                    <a className="action" href={`${base}?step=decline#act`}>
+                      I cannot take this job
+                    </a>
                   </p>
                 ) : null}
               </>
@@ -209,7 +213,9 @@ export function SheetScreen({
               <PhotoField id="before" label="A photo from before you start" />
               <label htmlFor="beforePhotoReason">No photo? Say why</label>
               <textarea id="beforePhotoReason" name="beforePhotoReason" rows={2} maxLength={500} />
-              <button type="submit">Start the work</button>
+              <button className="wide" type="submit">
+                Start the work
+              </button>
             </form>
           </>
         ) : null}
@@ -229,7 +235,7 @@ export function SheetScreen({
                   To send the finished work, you need a 6-digit code. We will send it by SMS
                   {code ? ` to ${code.destinationMasked}` : ' to your phone'}.
                 </p>
-                <button type="submit" disabled={code?.sendsLeft === 0}>
+                <button className="wide" type="submit" disabled={code?.sendsLeft === 0}>
                   Send me a code
                 </button>
               </form>
@@ -280,7 +286,9 @@ export function SheetScreen({
                     maxLength={6}
                     required
                   />
-                  <button type="submit">Send the finished work</button>
+                  <button className="wide" type="submit">
+                    Send the finished work
+                  </button>
                 </form>
                 <form method="post" action={`${base}/code`}>
                   <FormId />

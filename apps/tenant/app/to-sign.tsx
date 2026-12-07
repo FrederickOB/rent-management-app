@@ -13,19 +13,20 @@ import {
   noticeDates,
   noticeStatement,
 } from '../src/signing-items';
+import { colours, space } from '../src/theme';
 import {
   BackLink,
   Badge,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
   Heading,
   Loading,
   Notice,
   Screen,
   Small,
+  textStyles,
 } from '../src/ui';
 import { useLoad, useReloadOnReturn } from '../src/use-load';
 
@@ -297,11 +298,16 @@ function NoticeItem({ item, busy, onReview }: { item: Item; busy: boolean; onRev
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16 },
-  own: { gap: 6 },
-  ownLabel: { fontSize: 13, fontWeight: '600', color: colours.muted, textTransform: 'uppercase' },
-  others: { gap: 8 },
-  signer: { gap: 2 },
-  signerName: { fontSize: 16, color: colours.ink },
-  signerRole: { fontSize: 14, color: colours.muted },
+  stack: { gap: space(4) },
+  own: {
+    gap: space(2),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
+  },
+  ownLabel: textStyles.label,
+  others: { gap: space(2) },
+  signer: { gap: 0 },
+  signerName: textStyles.body,
+  signerRole: textStyles.small,
 });

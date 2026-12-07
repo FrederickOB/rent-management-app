@@ -1,27 +1,29 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
-import { api } from '../src/api';
-import { authClient } from '../src/auth-client';
-import { toProblem } from '../src/problems';
-import { usePush } from '../src/push-context';
-import { markPromptAnswered } from '../src/push-prompt';
-import type { PushConsent } from '../src/push-registration';
-import { useSession } from '../src/session';
+import { api } from '../../src/api';
+import { authClient } from '../../src/auth-client';
+import { toProblem } from '../../src/problems';
+import { usePush } from '../../src/push-context';
+import { markPromptAnswered } from '../../src/push-prompt';
+import type { PushConsent } from '../../src/push-registration';
+import { useSession } from '../../src/session';
+import { colours, space } from '../../src/theme';
 import {
   BackLink,
   Badge,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
+  Group,
   Heading,
   Loading,
   Notice,
   Screen,
-} from '../src/ui';
-import { useLoad } from '../src/use-load';
+  textStyles,
+} from '../../src/ui';
+import { useLoad } from '../../src/use-load';
 
 interface DeviceSession {
   readonly id: string;
@@ -92,6 +94,7 @@ export default function Profile() {
 
   if (!loading && !me) return <Redirect href="/sign-in" />;
 
+  const shown = devices.status === 'ready' ? thisDeviceFirst(devices.list, devices.current) : [];
   // A visible way back, as on the other screens: an iPhone has no back button of its own.
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -116,35 +119,37 @@ export default function Profile() {
           />
         </View>
       ) : null}
-      {(devices.status === 'ready' ? thisDeviceFirst(devices.list, devices.current) : []).map(
-        (device) => {
-          const here = devices.status === 'ready' && device.id === devices.current;
-          return (
-            <View key={device.id} style={styles.device} testID={here ? 'this-device' : 'device'}>
-              <Text style={{ fontSize: 15, color: colours.ink }}>
-                {device.userAgent || 'Unknown device'}
-              </Text>
-              {here ? <Badge label="This device" tone="ok" testID="this-device-badge" /> : null}
-              <Text style={{ fontSize: 13, color: colours.muted }}>
-                Signed in {new Date(device.createdAt).toUTCString()}
-              </Text>
-              {here ? (
-                // Signing out here also removes this phone's notifications and what the app keeps
-                // on it, which only Sign out does.
-                <Text style={{ fontSize: 13, color: colours.muted }}>
-                  You are using this device now. To sign out here, use Sign out below.
+      {shown.length > 0 ? (
+        <Group>
+          {shown.map((device) => {
+            const here = devices.status === 'ready' && device.id === devices.current;
+            return (
+              <View key={device.id} style={styles.device} testID={here ? 'this-device' : 'device'}>
+                <Text style={textStyles.body}>{device.userAgent || 'Unknown device'}</Text>
+                {here ? <Badge label="This device" tone="ok" testID="this-device-badge" /> : null}
+                <Text style={textStyles.small}>
+                  Signed in {new Date(device.createdAt).toUTCString()}
                 </Text>
-              ) : (
-                <Button
-                  label="Sign out this device"
-                  variant="quiet"
-                  onPress={() => void authClient.revokeSession({ token: device.token }).then(load)}
-                />
-              )}
-            </View>
-          );
-        },
-      )}
+                {here ? (
+                  // Signing out here also removes this phone's notifications and what the app keeps
+                  // on it, which only Sign out does.
+                  <Text style={textStyles.small}>
+                    You are using this device now. To sign out here, use Sign out below.
+                  </Text>
+                ) : (
+                  <Button
+                    label="Sign out this device"
+                    variant="quiet"
+                    onPress={() =>
+                      void authClient.revokeSession({ token: device.token }).then(load)
+                    }
+                  />
+                )}
+              </View>
+            );
+          })}
+        </Group>
+      ) : null}
       <Button
         label="Sign out"
         testID="sign-out"
@@ -260,7 +265,7 @@ function Notifications() {
             value={landlord.granted && reaching}
             disabled={busy !== null || blocked || noToken}
             onValueChange={(on) => toggle(landlord.companyId, on)}
-            trackColor={{ true: colours.brand, false: colours.line }}
+            trackColor={{ true: colours.success, false: colours.input }}
           />
         </View>
       ))}
@@ -270,22 +275,17 @@ function Notifications() {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 8 },
-  device: {
-    borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 10,
-    padding: 12,
-    gap: 4,
-  },
+  stack: { gap: space(2) },
+  device: { padding: space(4), gap: space(1) },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: colours.line,
-    paddingTop: 10,
+    gap: space(3),
+    minHeight: space(12),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
   },
-  label: { flex: 1, fontSize: 16, color: colours.ink },
+  label: { ...StyleSheet.flatten(textStyles.body), flex: 1 },
 });

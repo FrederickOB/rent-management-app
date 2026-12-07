@@ -1,23 +1,26 @@
 import type { TenantConversation } from '@rent/contracts';
 import { Redirect, useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatTime } from '../../src/format';
-import { conversationsForCache, loadConversations, unreadLabel } from '../../src/messages';
-import { useSession } from '../../src/session';
+import { formatTime } from '../../../src/format';
+import { conversationsForCache, loadConversations, unreadLabel } from '../../../src/messages';
+import { useSession } from '../../../src/session';
+import { colours, pressed as pressedFill, radius, space } from '../../../src/theme';
 import {
   BackLink,
   Badge,
   Body,
   Button,
-  colours,
+  Chevron,
   ErrorText,
   Loading,
   Notice,
+  OfflineBanner,
   Screen,
   Small,
-} from '../../src/ui';
-import { useCachedLoad } from '../../src/use-cached-load';
-import { useReloadOnReturn } from '../../src/use-load';
+  textStyles,
+} from '../../../src/ui';
+import { useCachedLoad } from '../../../src/use-cached-load';
+import { useReloadOnReturn } from '../../../src/use-load';
 
 /**
  * Messages (CM-05; M6 plan 4.10): one conversation with each landlord the tenant rents from, never
@@ -51,10 +54,10 @@ export default function Messages() {
       {view.status === 'ready' ? (
         <View style={styles.stack}>
           {view.offline ? (
-            <Notice testID="offline">
+            <OfflineBanner testID="offline">
               You are offline. This is the list we last fetched, at {formatTime(view.fetchedAt)}, so
               there may be newer messages.
-            </Notice>
+            </OfflineBanner>
           ) : null}
           {view.refreshProblem && view.refreshProblem.status !== 401 ? (
             <Notice testID="refresh-problem">
@@ -101,42 +104,54 @@ function ConversationRow({
       }
       testID="conversation-row"
       onPress={onOpen}
+      android_ripple={
+        Platform.OS === 'android' ? { color: pressedFill.row, foreground: true } : undefined
+      }
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={styles.rowTop}>
-        <Text style={styles.name}>{conversation.landlordName}</Text>
-        {unread > 0 ? <Badge label={unreadLabel(unread)} tone="ok" testID="unread" /> : null}
+      <View style={styles.content}>
+        <View style={styles.rowTop}>
+          <Text style={styles.name}>{conversation.landlordName}</Text>
+          {unread > 0 ? <Badge label={unreadLabel(unread)} tone="ok" testID="unread" /> : null}
+        </View>
+        {conversation.lastMessagePreview ? (
+          <Text style={styles.preview} numberOfLines={2}>
+            {conversation.lastMessagePreview}
+          </Text>
+        ) : (
+          <Small>No messages yet. Write to {conversation.landlordName}.</Small>
+        )}
+        {conversation.lastMessageAt ? (
+          <Small>{formatTime(conversation.lastMessageAt)}</Small>
+        ) : null}
       </View>
-      {conversation.lastMessagePreview ? (
-        <Text style={styles.preview} numberOfLines={2}>
-          {conversation.lastMessagePreview}
-        </Text>
-      ) : (
-        <Small>No messages yet. Write to {conversation.landlordName}.</Small>
-      )}
-      {conversation.lastMessageAt ? <Small>{formatTime(conversation.lastMessageAt)}</Small> : null}
+      <Chevron />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16 },
+  stack: { gap: space(4) },
   row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space(3),
     borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 12,
-    padding: 14,
-    gap: 6,
-    backgroundColor: colours.surface,
+    borderColor: colours.border,
+    borderRadius: radius.card,
+    padding: space(4),
+    backgroundColor: colours.card,
+    overflow: 'hidden',
   },
-  pressed: { opacity: 0.7 },
+  pressed: { backgroundColor: pressedFill.row },
+  content: { flex: 1, gap: space(1) },
   rowTop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: space(2),
   },
-  name: { fontSize: 17, fontWeight: '700', color: colours.ink },
-  preview: { fontSize: 16, lineHeight: 22, color: colours.ink },
+  name: textStyles.bodyStrong,
+  preview: textStyles.body,
 });

@@ -79,4 +79,14 @@ test.describe('M13 4.4 NFR-DEV the shell on a phone', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Payments');
     await expectNoSidewaysScroll(page);
   });
+
+  test('Home, once its figures have loaded, does not scroll sideways either', async ({ page }) => {
+    // The figures load after the page, so the check above can run before they arrive. On
+    // 2026-12-07 it once ran after, and found Home 74 pixels too wide (the arrears list and the
+    // leases-ending table).
+    await signIn(page, PEOPLE.managerOne.email);
+    await expect(page.getByTestId('figure-arrears')).toBeVisible();
+    await expect(page.getByTestId('figure-expiries')).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  });
 });

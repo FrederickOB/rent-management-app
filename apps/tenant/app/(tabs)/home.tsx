@@ -2,33 +2,43 @@ import type { TenancyGroupView, TenantSigningView } from '@rent/contracts';
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { api } from '../src/api';
-import { cachedTenancyCounts } from '../src/cache-peek';
-import { formatTime, leaseStatusLabel, leaseStatusTone, rentLabel, termLabel } from '../src/format';
-import { conversationsForCache, loadConversations } from '../src/messages';
-import { loadRepairs } from '../src/repair-queue';
-import { toProblem } from '../src/problems';
-import { usePush } from '../src/push-context';
-import { landlordList, markPromptAnswered, promptAnswered } from '../src/push-prompt';
-import type { TurnOn } from '../src/push-registration';
-import { useSession } from '../src/session';
-import { toSignSummary } from '../src/signing-items';
-import { isBilled, TenancyMoney } from '../src/tenancy-money';
+import { api } from '../../src/api';
+import { cachedTenancyCounts } from '../../src/cache-peek';
+import {
+  formatTime,
+  leaseStatusLabel,
+  leaseStatusTone,
+  rentLabel,
+  termLabel,
+} from '../../src/format';
+import { conversationsForCache, loadConversations } from '../../src/messages';
+import { loadRepairs } from '../../src/repair-queue';
+import { toProblem } from '../../src/problems';
+import { usePush } from '../../src/push-context';
+import { landlordList, markPromptAnswered, promptAnswered } from '../../src/push-prompt';
+import type { TurnOn } from '../../src/push-registration';
+import { useSession } from '../../src/session';
+import { toSignSummary } from '../../src/signing-items';
+import { isBilled, TenancyMoney } from '../../src/tenancy-money';
+import { colours, pressed as pressedFill, space } from '../../src/theme';
 import {
   Badge,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
+  Group,
   Heading,
   Loading,
   Notice,
+  OfflineBanner,
+  Row,
   Screen,
   Small,
-} from '../src/ui';
-import { useCachedLoad, type CachedView } from '../src/use-cached-load';
-import { useLoad, useReloadOnReturn, type LoadState } from '../src/use-load';
+  textStyles,
+} from '../../src/ui';
+import { useCachedLoad, type CachedView } from '../../src/use-cached-load';
+import { useLoad, useReloadOnReturn, type LoadState } from '../../src/use-load';
 
 type Tenancy = TenancyGroupView['tenancies'][number];
 
@@ -89,26 +99,29 @@ export default function Home() {
         onOpen={(leaseId) => router.push(`/tenancy/${leaseId}`)}
       />
       {me && tenancies.view.status === 'ready' ? <PushPrompt personId={me.personId} /> : null}
-      <MessagesEntry newMessages={newMessages} onOpen={() => router.push('/messages')} />
-      <RepairsEntry
-        waiting={
-          repairs.view.status === 'ready' &&
-          repairs.view.data.some((group) => group.repairs.some((repair) => repair.awaitingResponse))
-        }
-        onOpen={() => router.push('/repairs')}
-      />
-      <Button
-        label="Payments and receipts"
-        variant="quiet"
-        testID="open-payments"
-        onPress={() => router.push('/payments')}
-      />
-      <Button
-        label="Profile and devices"
-        variant="quiet"
-        testID="open-profile"
-        onPress={() => router.push('/profile')}
-      />
+      {/* The ways in (M13 plan 4.7): the same places as the tab bar, kept here as a grouped list. */}
+      <Group>
+        <MessagesEntry newMessages={newMessages} onOpen={() => router.push('/messages')} />
+        <RepairsEntry
+          waiting={
+            repairs.view.status === 'ready' &&
+            repairs.view.data.some((group) =>
+              group.repairs.some((repair) => repair.awaitingResponse),
+            )
+          }
+          onOpen={() => router.push('/repairs')}
+        />
+        <Row
+          label="Payments and receipts"
+          testID="open-payments"
+          onPress={() => router.push('/payments')}
+        />
+        <Row
+          label="Profile and devices"
+          testID="open-profile"
+          onPress={() => router.push('/profile')}
+        />
+      </Group>
     </Screen>
   );
 }
@@ -120,16 +133,13 @@ export default function Home() {
  */
 function MessagesEntry({ newMessages, onOpen }: { newMessages: boolean; onOpen: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Row
+      label="Messages"
       accessibilityLabel={newMessages ? 'Messages, new messages' : 'Messages'}
       testID="open-messages"
       onPress={onOpen}
-      style={({ pressed }) => [styles.entry, pressed && styles.pressed]}
-    >
-      <Text style={styles.entryText}>Messages</Text>
-      {newMessages ? <Badge label="New" tone="ok" testID="new-messages" /> : null}
-    </Pressable>
+      trailing={newMessages ? <Badge label="New" tone="ok" testID="new-messages" /> : null}
+    />
   );
 }
 
@@ -139,16 +149,15 @@ function MessagesEntry({ newMessages, onOpen }: { newMessages: boolean; onOpen: 
  */
 function RepairsEntry({ waiting, onOpen }: { waiting: boolean; onOpen: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Row
+      label="Repairs"
       accessibilityLabel={waiting ? 'Repairs, waiting for you' : 'Repairs'}
       testID="open-repairs"
       onPress={onOpen}
-      style={({ pressed }) => [styles.entry, pressed && styles.pressed]}
-    >
-      <Text style={styles.entryText}>Repairs</Text>
-      {waiting ? <Badge label="Waiting for you" tone="waiting" testID="repairs-waiting" /> : null}
-    </Pressable>
+      trailing={
+        waiting ? <Badge label="Waiting for you" tone="waiting" testID="repairs-waiting" /> : null
+      }
+    />
   );
 }
 
@@ -344,11 +353,11 @@ function Tenancies({
   return (
     <View style={styles.stack}>
       {view.offline ? (
-        <View style={styles.stack}>
-          <Notice testID="offline">
+        <View style={styles.offline}>
+          <OfflineBanner testID="offline">
             You are offline. This is what we last fetched, at {formatTime(view.fetchedAt)}, so it
             may be out of date.
-          </Notice>
+          </OfflineBanner>
           <Button label="Try again" variant="quiet" testID="retry-offline" onPress={onReload} />
         </View>
       ) : null}
@@ -398,7 +407,10 @@ function LandlordGroup({
   );
 }
 
-/** A tenancy: its terms, which open the lease, then its money and Pay beside them. */
+/**
+ * A tenancy: first what matters now, its money and Pay (M13 plan 4.7: Home leads with what is
+ * due); then its terms, a row that opens the lease.
+ */
 function TenancyRow({
   tenancy,
   moneyTick,
@@ -410,22 +422,6 @@ function TenancyRow({
 }) {
   return (
     <View style={styles.row} testID="tenancy-row">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Opens the lease terms"
-        testID="tenancy-card"
-        onPress={() => onOpen(tenancy.leaseId)}
-        style={({ pressed }) => [styles.terms, pressed && styles.pressed]}
-      >
-        <View style={styles.rowTop}>
-          <Text style={styles.unit}>{tenancy.unitCode}</Text>
-          <Badge label={leaseStatusLabel(tenancy.status)} tone={leaseStatusTone(tenancy.status)} />
-        </View>
-        <Text style={styles.property}>{tenancy.propertyName}</Text>
-        <Small>{rentLabel(tenancy.monthlyRentMinor, tenancy.cycle)}</Small>
-        <Small>{termLabel(tenancy.startDate, tenancy.endDate)}</Small>
-        <Text style={styles.more}>See the lease ›</Text>
-      </Pressable>
       {isBilled(tenancy.status) ? (
         <TenancyMoney
           leaseId={tenancy.leaseId}
@@ -434,19 +430,39 @@ function TenancyRow({
           refreshTick={moneyTick}
         />
       ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Opens the lease terms"
+        testID="tenancy-card"
+        onPress={() => onOpen(tenancy.leaseId)}
+        style={({ pressed }) => [
+          styles.terms,
+          isBilled(tenancy.status) && styles.termsBelow,
+          pressed && styles.termsPressed,
+        ]}
+      >
+        <View style={styles.rowTop}>
+          <Text style={textStyles.bodyStrong}>{tenancy.unitCode}</Text>
+          <Badge label={leaseStatusLabel(tenancy.status)} tone={leaseStatusTone(tenancy.status)} />
+        </View>
+        <Text style={textStyles.body}>{tenancy.propertyName}</Text>
+        <Small>{rentLabel(tenancy.monthlyRentMinor, tenancy.cycle)}</Small>
+        <Small>{termLabel(tenancy.startDate, tenancy.endDate)}</Small>
+        <Text style={textStyles.bodyStrong}>See the lease ›</Text>
+      </Pressable>
     </View>
   );
 }
 
 /**
- * A landlord's card with one tenancy, on a phone: 446 points with rent due, about 411 with nothing
- * due, and 425 while its figures load, their place held (src/tenancy-money.tsx). Each further
- * tenancy in the card adds about 300 while loading, and cards stand 16 apart. Measured on the e2e
- * stack at 360 and 393 wide (M11 review).
+ * A landlord's card with one tenancy, on a phone, while its figures load with their place held
+ * (src/tenancy-money.tsx): about 490 points. Each further tenancy in the card adds about 405, and
+ * cards stand 16 apart. Worked out from the M13 styles at 360 and 393 wide (one line per figure),
+ * not yet measured on the e2e stack as M11's were.
  */
-const ONE_CARD_HEIGHT = 425;
-const FURTHER_TENANCY_HEIGHT = 300;
-const CARD_GAP = 16;
+const ONE_CARD_HEIGHT = 490;
+const FURTHER_TENANCY_HEIGHT = 405;
+const CARD_GAP = space(4);
 
 /**
  * The tenancies' place while they load: one card each landlord and one block each tenancy, as
@@ -466,33 +482,26 @@ function placeholderHeight(counts: readonly number[] | null): number {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16 },
+  stack: { gap: space(4) },
+  offline: { gap: space(2) },
   row: {
-    borderTopWidth: 1,
-    borderTopColor: colours.line,
-    paddingTop: 12,
-    gap: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
+    gap: space(3),
   },
-  terms: { gap: 4 },
-  pressed: { opacity: 0.7 },
+  terms: { gap: space(1) },
+  termsBelow: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
+  },
+  termsPressed: { backgroundColor: pressedFill.row },
   rowTop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: space(2),
   },
-  unit: { fontSize: 17, fontWeight: '700', color: colours.ink },
-  property: { fontSize: 16, color: colours.ink },
-  more: { fontSize: 15, fontWeight: '600', color: colours.brand, marginTop: 4 },
-  entry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 50,
-    borderRadius: 10,
-    paddingVertical: 14,
-  },
-  entryText: { color: colours.brand, fontSize: 16, fontWeight: '600' },
 });

@@ -245,7 +245,9 @@ export function DashboardView({
               className: BUCKET_COLOURS[i] ?? 'bg-destructive',
             }))}
           />
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          {/* One column on a phone: two side by side ("Over 90 days … GH₵1,400.00") ran past a
+              360-pixel screen once the figures loaded. */}
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
             {bucketsOf(data.arrears.byBucket).map((b, i) => (
               <div
                 key={b.bucket}
@@ -314,39 +316,42 @@ export function DashboardView({
           }
         />
         <CardBody>
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Leases ending within 3, 6 and 12 months</caption>
-            <thead>
-              <tr className="text-muted-foreground">
-                <th scope="col" className="py-1 pr-3 font-medium">
-                  Within
-                </th>
-                <th scope="col" className="py-1 pr-3 text-right font-medium">
-                  Leases
-                </th>
-                <th scope="col" className="py-1 pr-3 text-right font-medium">
-                  Renewal offered
-                </th>
-                <th scope="col" className="py-1 pr-3 text-right font-medium">
-                  Renewed
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  Nothing yet
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {expiryRows(data.expiries).map((row) => (
-                <tr key={row.withinMonths} data-testid={`expiry-${row.withinMonths}`}>
-                  <td className="py-2 pr-3">{row.withinMonths} months</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{row.leases}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{row.renewalOffered}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{row.renewed}</td>
-                  <td className="py-2 text-right tabular-nums">{row.notOffered}</td>
+          {/* Scrolls inside the card on a phone, as the shared Table does, rather than widening the page. */}
+          <div className="relative overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Leases ending within 3, 6 and 12 months</caption>
+              <thead>
+                <tr className="text-muted-foreground">
+                  <th scope="col" className="py-1 pr-3 font-medium">
+                    Within
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium">
+                    Leases
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium">
+                    Renewal offered
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium">
+                    Renewed
+                  </th>
+                  <th scope="col" className="py-1 text-right font-medium">
+                    Nothing yet
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {expiryRows(data.expiries).map((row) => (
+                  <tr key={row.withinMonths} data-testid={`expiry-${row.withinMonths}`}>
+                    <td className="py-2 pr-3">{row.withinMonths} months</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{row.leases}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{row.renewalOffered}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{row.renewed}</td>
+                    <td className="py-2 text-right tabular-nums">{row.notOffered}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </CardBody>
       </Card>
 
@@ -426,8 +431,17 @@ export function Gate1Card({ gate1, title }: { readonly gate1: Gate1; readonly ti
         {gate1Targets(gate1).length > 0 ? (
           <ul className="flex flex-wrap gap-2" data-testid="gate1-targets">
             {gate1Targets(gate1).map((target) => (
-              <li key={target.key} data-testid={`gate1-target-${target.key}`}>
-                <Badge tone={TARGET_TONES[target.state]}>{`${target.label}: ${target.text}`}</Badge>
+              // Each badge holds a sentence (the target, the figure and the verdict), about 390
+              // pixels on one line: it wraps, as a short badge never needs to, so a 360-pixel
+              // phone does not scroll sideways (NFR-DEV; found by CI on 2026-12-07).
+              <li
+                key={target.key}
+                className="max-w-full"
+                data-testid={`gate1-target-${target.key}`}
+              >
+                <Badge tone={TARGET_TONES[target.state]} className="whitespace-normal">
+                  {`${target.label}: ${target.text}`}
+                </Badge>
               </li>
             ))}
           </ul>

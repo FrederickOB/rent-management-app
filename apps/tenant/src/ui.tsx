@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { Children, createContext, Fragment, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,29 +12,42 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Tone } from './format';
+import {
+  colours,
+  figures,
+  fontFamily,
+  fontWeight,
+  MIN_TOUCH_TARGET,
+  offline,
+  pressed as pressedFill,
+  radius,
+  space,
+  text,
+  tones,
+} from './theme';
 
-export const colours = {
-  ink: '#111827',
-  muted: '#4B5563',
-  line: '#D1D5DB',
-  brand: '#0F766E',
-  brandInk: '#FFFFFF',
-  danger: '#B91C1C',
-  surface: '#FFFFFF',
-  page: '#F9FAFB',
-  okInk: '#065F46',
-  okFill: '#D1FAE5',
-  waitInk: '#92400E',
-  waitFill: '#FEF3C7',
-  pastInk: '#374151',
-  pastFill: '#E5E7EB',
-};
+/**
+ * The tenant app's primitives (M13 plan 4.7), on the shared tokens through `src/theme.ts`: ink for
+ * the main action, the phone's own font, 44-point targets, grouped inset lists. Every screen builds
+ * from these, so their names and props stay as they were; what a screen reader hears (roles,
+ * names, test ids and words) does not change with the look.
+ */
+export { colours } from './theme';
 
-const TONES: Record<Tone, { readonly ink: string; readonly fill: string }> = {
-  ok: { ink: colours.okInk, fill: colours.okFill },
-  waiting: { ink: colours.waitInk, fill: colours.waitFill },
-  past: { ink: colours.pastInk, fill: colours.pastFill },
-};
+/** Android's touch feedback; iOS and the web show a pressed fill instead. */
+const ripple = (color: string) =>
+  Platform.OS === 'android' ? { color, foreground: true } : undefined;
+
+/**
+ * True inside one of the tab bar's places (app/(tabs)/_layout.tsx provides it). The tab bar keeps
+ * clear of the phone's home indicator itself, so a place leaves the bottom edge to it: kept here
+ * too, it left a blank band the height of the indicator between the content and the bar (device
+ * run, M13c). A screen pushed on top has no tab bar and keeps all four edges.
+ */
+export const InTabBar = createContext(false);
+
+const EVERY_EDGE = ['top', 'right', 'bottom', 'left'] as const;
+const ABOVE_THE_TAB_BAR = ['top', 'right', 'left'] as const;
 
 /** A screen with its title. `scroll` for screens whose content can outgrow a 5-inch phone. */
 export function Screen({
@@ -48,6 +62,7 @@ export function Screen({
   /** Shown above the title, such as a Back link. */
   top?: ReactNode;
 }) {
+  const edges = useContext(InTabBar) ? ABOVE_THE_TAB_BAR : EVERY_EDGE;
   const heading = (
     <Text accessibilityRole="header" style={styles.title}>
       {title}
@@ -55,7 +70,7 @@ export function Screen({
   );
   if (!scroll) {
     return (
-      <SafeAreaView style={styles.page}>
+      <SafeAreaView style={styles.page} edges={edges}>
         <View style={styles.body}>
           {top}
           {heading}
@@ -65,7 +80,7 @@ export function Screen({
     );
   }
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeAreaView style={styles.page} edges={edges}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
         {top}
         {heading}
@@ -106,8 +121,8 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={colours.muted}
-        style={styles.input}
+        placeholderTextColor={colours.mutedForeground}
+        style={[styles.input, input.multiline && styles.inputMultiline]}
         {...input}
       />
     </View>
@@ -137,14 +152,17 @@ export function Button({
       disabled={busy}
       onPress={onPress}
       testID={testID}
+      android_ripple={ripple(primary ? pressedFill.primary : pressedFill.quiet)}
       style={({ pressed }) => [
         styles.button,
         primary ? styles.primary : styles.quiet,
-        pressed && styles.pressed,
+        pressed && (primary ? styles.primaryPressed : styles.quietPressed),
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={primary ? colours.brandInk : colours.brand} />
+        <ActivityIndicator
+          color={primary ? colours.primaryForeground : colours.secondaryForeground}
+        />
       ) : (
         <Text style={primary ? styles.primaryText : styles.quietText}>{label}</Text>
       )}
@@ -161,9 +179,11 @@ export function BackLink({ onPress, label = 'Back' }: { onPress: () => void; lab
       onPress={onPress}
       testID="back"
       hitSlop={12}
-      style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+      style={styles.back}
     >
-      <Text style={styles.quietText}>‹ {label}</Text>
+      {({ pressed }) => (
+        <Text style={[styles.backText, pressed && styles.backTextPressed]}>‹ {label}</Text>
+      )}
     </Pressable>
   );
 }
@@ -208,7 +228,7 @@ export function Card({
 }
 
 export function Badge({ label, tone, testID }: { label: string; tone: Tone; testID?: string }) {
-  const colour = TONES[tone];
+  const colour = tones[tone];
   return (
     <View style={[styles.badge, { backgroundColor: colour.fill }]} testID={testID}>
       <Text style={[styles.badgeText, { color: colour.ink }]}>{label}</Text>
@@ -221,18 +241,21 @@ export function Fact({
   label,
   value,
   testID,
+  emphasis,
 }: {
   label: string;
   /** One line, or one line each. */
   value: string | readonly string[];
   testID?: string;
+  /** The figure a screen leads with, such as what is due now: shown large. */
+  emphasis?: boolean;
 }) {
   const lines = typeof value === 'string' ? [value] : value;
   return (
     <View style={styles.fact} testID={testID}>
       <Text style={styles.factLabel}>{label}</Text>
       {lines.map((line, index) => (
-        <Text key={index} style={styles.factValue}>
+        <Text key={index} style={[styles.factValue, emphasis && styles.factValueLarge]}>
           {line}
         </Text>
       ))}
@@ -250,7 +273,7 @@ export function Notice({
   testID?: string;
   tone?: Tone;
 }) {
-  const colour = TONES[tone];
+  const colour = tones[tone];
   return (
     <View
       accessibilityRole="alert"
@@ -262,71 +285,274 @@ export function Notice({
   );
 }
 
-export function Loading({ label = 'Loading' }: { label?: string }) {
+/**
+ * The one banner for being offline (M13 plan 4.7): figures or a list last fetched on this phone,
+ * or a request saved here to send later. It reads as a Notice does (an alert), with one look on
+ * every screen.
+ */
+export function OfflineBanner({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
-    <View style={styles.loading} testID="loading">
-      <ActivityIndicator accessibilityLabel={label} color={colours.brand} />
+    <View accessibilityRole="alert" testID={testID} style={styles.offline}>
+      <Text style={styles.offlineText}>{children}</Text>
     </View>
   );
 }
 
+export function Loading({ label = 'Loading' }: { label?: string }) {
+  return (
+    <View style={styles.loading} testID="loading">
+      <ActivityIndicator accessibilityLabel={label} color={colours.mutedForeground} />
+    </View>
+  );
+}
+
+/**
+ * A grouped inset list (Apple's grouped lists): rows on one rounded surface, with a hairline
+ * between them. Rows that render nothing leave no line behind.
+ */
+export function Group({ children }: { children: ReactNode }) {
+  const rows = Children.toArray(children);
+  return (
+    <View style={styles.group}>
+      {rows.map((row, index) => (
+        <Fragment key={index}>
+          {index > 0 ? <View style={styles.separator} /> : null}
+          {row}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * A row in a grouped list that opens somewhere: its words, anything beside them (a badge), and a
+ * chevron. Its name is `accessibilityLabel` when that says more than the words do.
+ */
+export function Row({
+  label,
+  onPress,
+  testID,
+  accessibilityLabel,
+  trailing,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  trailing?: ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
+      onPress={onPress}
+      android_ripple={ripple(pressedFill.row)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <Text style={styles.rowText}>{label}</Text>
+      {trailing}
+      <Chevron />
+    </Pressable>
+  );
+}
+
+/** The "opens another screen" mark at a row's end: drawn, so no screen reader reads it. */
+export function Chevron() {
+  return <View style={styles.chevron} />;
+}
+
+/** One line of a row inside a card: a hairline above it, then its own content. */
+export function Divider() {
+  return <View style={styles.divider} />;
+}
+
+/** The text styles a screen's own words share, for the few that are not a primitive. */
+export const textStyles = StyleSheet.create({
+  body: { ...text.bodyLarge, fontFamily, color: colours.foreground },
+  bodyStrong: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
+  small: { ...text.body, fontFamily, color: colours.mutedForeground },
+  caption: { ...text.caption, fontFamily, color: colours.mutedForeground },
+  label: {
+    ...text.body,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.mutedForeground,
+  },
+  figure: {
+    ...text.heading,
+    ...figures,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
+  problem: { ...text.body, fontFamily, color: colours.destructive },
+});
+
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colours.page },
-  body: { flex: 1, padding: 20, gap: 16, maxWidth: 480, width: '100%', alignSelf: 'center' },
-  scroll: { flex: 1 },
-  scrollBody: {
-    padding: 20,
-    paddingBottom: 40,
-    gap: 16,
+  page: { flex: 1, backgroundColor: colours.background },
+  body: {
+    flex: 1,
+    paddingHorizontal: space(4),
+    paddingTop: space(2),
+    paddingBottom: space(4),
+    gap: space(4),
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
   },
-  title: { fontSize: 26, fontWeight: '700', color: colours.ink, marginTop: 12 },
-  heading: { fontSize: 18, fontWeight: '700', color: colours.ink },
-  text: { fontSize: 16, lineHeight: 24, color: colours.muted },
-  small: { fontSize: 14, lineHeight: 20, color: colours.muted },
-  field: { gap: 6 },
-  label: { fontSize: 15, fontWeight: '600', color: colours.ink },
-  input: {
-    borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 18,
-    color: colours.ink,
-    backgroundColor: colours.surface,
+  scroll: { flex: 1 },
+  scrollBody: {
+    paddingHorizontal: space(4),
+    paddingTop: space(2),
+    paddingBottom: space(10),
+    gap: space(4),
+    maxWidth: 480,
+    width: '100%',
+    alignSelf: 'center',
   },
+  title: {
+    ...text.display,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+    marginTop: space(2),
+  },
+  heading: {
+    ...text.heading,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
+  text: { ...text.bodyLarge, fontFamily, color: colours.foreground },
+  small: { ...text.body, fontFamily, color: colours.mutedForeground },
+  field: { gap: space(2) },
+  label: {
+    ...text.body,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
+  input: {
+    ...text.bodyLarge,
+    fontFamily,
+    minHeight: space(12),
+    borderWidth: 1,
+    borderColor: colours.input,
+    borderRadius: radius.control,
+    paddingHorizontal: space(3),
+    paddingVertical: space(3),
+    color: colours.foreground,
+    backgroundColor: colours.card,
+  },
+  inputMultiline: { minHeight: space(24), textAlignVertical: 'top' },
   button: {
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.control,
+    paddingVertical: space(3),
+    paddingHorizontal: space(4),
     alignItems: 'center',
-    minHeight: 50,
+    justifyContent: 'center',
+    minHeight: space(12),
+    overflow: 'hidden',
+  },
+  primary: { backgroundColor: colours.primary },
+  primaryPressed: { backgroundColor: pressedFill.primary },
+  quiet: { backgroundColor: colours.secondary },
+  quietPressed: { backgroundColor: pressedFill.quiet },
+  primaryText: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.primaryForeground,
+    textAlign: 'center',
+  },
+  quietText: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.secondaryForeground,
+    textAlign: 'center',
+  },
+  back: {
+    alignSelf: 'flex-start',
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
     justifyContent: 'center',
   },
-  primary: { backgroundColor: colours.brand },
-  quiet: { backgroundColor: 'transparent' },
-  pressed: { opacity: 0.85 },
-  primaryText: { color: colours.brandInk, fontSize: 17, fontWeight: '600' },
-  quietText: { color: colours.brand, fontSize: 16, fontWeight: '600' },
-  back: { alignSelf: 'flex-start', paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
-  error: { color: colours.danger, fontSize: 15 },
+  backText: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
+  backTextPressed: { color: colours.mutedForeground },
+  error: { ...text.body, fontFamily, color: colours.destructive },
   card: {
     borderWidth: 1,
-    borderColor: colours.line,
-    borderRadius: 12,
-    padding: 14,
-    gap: 10,
-    backgroundColor: colours.surface,
+    borderColor: colours.border,
+    borderRadius: radius.card,
+    padding: space(4),
+    gap: space(3),
+    backgroundColor: colours.card,
   },
-  cardHighlight: { borderColor: colours.brand, borderWidth: 2 },
-  badge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  badgeText: { fontSize: 13, fontWeight: '600' },
-  fact: { gap: 2 },
-  factLabel: { fontSize: 13, fontWeight: '600', color: colours.muted, textTransform: 'uppercase' },
-  factValue: { fontSize: 16, lineHeight: 22, color: colours.ink },
-  notice: { borderRadius: 10, padding: 12 },
-  noticeText: { fontSize: 15, lineHeight: 21 },
-  loading: { paddingVertical: 24, alignItems: 'center' },
+  cardHighlight: { borderColor: colours.primary, borderWidth: 2 },
+  badge: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.pill,
+    paddingHorizontal: space(2),
+    paddingVertical: space(1),
+  },
+  badgeText: { ...text.caption, fontFamily, fontWeight: fontWeight.semibold },
+  fact: { gap: 0 },
+  factLabel: { ...text.body, fontFamily, color: colours.mutedForeground },
+  factValue: { ...text.bodyLarge, ...figures, fontFamily, color: colours.foreground },
+  factValueLarge: { ...text.title, fontWeight: fontWeight.semibold },
+  notice: { borderRadius: radius.card, padding: space(3) },
+  noticeText: { ...text.bodyLarge, fontFamily },
+  offline: {
+    borderRadius: radius.card,
+    padding: space(3),
+    borderLeftWidth: space(1),
+    borderLeftColor: offline.edge,
+    backgroundColor: offline.fill,
+  },
+  offlineText: { ...text.bodyLarge, fontFamily, color: offline.ink },
+  loading: { paddingVertical: space(6), alignItems: 'center' },
+  group: {
+    borderWidth: 1,
+    borderColor: colours.border,
+    borderRadius: radius.card,
+    backgroundColor: colours.card,
+    overflow: 'hidden',
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colours.border,
+    marginLeft: space(4),
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space(2),
+    minHeight: space(12),
+    paddingHorizontal: space(4),
+    paddingVertical: space(3),
+  },
+  rowPressed: { backgroundColor: pressedFill.row },
+  rowText: { ...text.bodyLarge, fontFamily, color: colours.foreground, flex: 1 },
+  chevron: {
+    width: space(2),
+    height: space(2),
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderColor: colours.mutedForeground,
+    transform: [{ rotate: '45deg' }],
+    marginRight: space(1),
+  },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colours.border },
 });

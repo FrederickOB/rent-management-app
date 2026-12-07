@@ -33,6 +33,7 @@ FROM deps AS build
 COPY packages/config packages/config
 COPY packages/contracts packages/contracts
 COPY packages/domain packages/domain
+COPY packages/tokens packages/tokens
 COPY apps/links apps/links
 # NEXT_STANDALONE selects the standalone output (next.config.ts); local and CI builds leave it unset.
 ENV NODE_ENV=production \

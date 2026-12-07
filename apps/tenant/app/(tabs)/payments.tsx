@@ -1,28 +1,30 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { api } from '../src/api';
-import { formatDate, formatMoney, formatTime, paymentMethodLabel } from '../src/format';
-import { openFetchedUrl } from '../src/open-url';
-import { byLandlord, unitsOf, type LandlordPayments, type Payment } from '../src/payment-groups';
-import { toProblem } from '../src/problems';
-import { useSession } from '../src/session';
+import { api } from '../../src/api';
+import { formatDate, formatMoney, formatTime, paymentMethodLabel } from '../../src/format';
+import { openFetchedUrl } from '../../src/open-url';
+import { byLandlord, unitsOf, type LandlordPayments, type Payment } from '../../src/payment-groups';
+import { toProblem } from '../../src/problems';
+import { useSession } from '../../src/session';
+import { colours, space } from '../../src/theme';
 import {
   BackLink,
   Badge,
   Body,
   Button,
   Card,
-  colours,
   ErrorText,
   Heading,
   Loading,
   Notice,
+  OfflineBanner,
   Screen,
   Small,
-} from '../src/ui';
-import { useCachedLoad } from '../src/use-cached-load';
-import { useReloadOnReturn } from '../src/use-load';
+  textStyles,
+} from '../../src/ui';
+import { useCachedLoad } from '../../src/use-cached-load';
+import { useReloadOnReturn } from '../../src/use-load';
 
 const loadPayments = async () => api.tenantMoney.payments();
 const loadTenancies = async () => api.tenantApp.tenancies();
@@ -63,10 +65,10 @@ export default function Payments() {
       {view.status === 'ready' ? (
         <View style={styles.stack}>
           {view.offline ? (
-            <Notice testID="offline">
+            <OfflineBanner testID="offline">
               You are offline. This is the list we last fetched, at {formatTime(view.fetchedAt)}, so
               it may be out of date. Receipts download once you are back online.
-            </Notice>
+            </OfflineBanner>
           ) : null}
           {view.refreshProblem && view.refreshProblem.status !== 401 ? (
             <Notice testID="refresh-problem">
@@ -142,7 +144,7 @@ function PaymentRow({ payment, unitCode }: { payment: Payment; unitCode: string 
   return (
     <View style={styles.row} testID="payment-row">
       <View style={styles.rowTop}>
-        <Text style={[styles.amount, reversed && styles.struck]}>
+        <Text style={[textStyles.figure, reversed && styles.struck]}>
           {formatMoney(payment.amountMinor)}
         </Text>
         <Badge label={reversed ? 'Reversed' : 'Received'} tone={reversed ? 'past' : 'ok'} />
@@ -174,15 +176,19 @@ function PaymentRow({ payment, unitCode }: { payment: Payment; unitCode: string 
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 16 },
-  row: { borderTopWidth: 1, borderTopColor: colours.line, paddingTop: 12, gap: 4 },
+  stack: { gap: space(4) },
+  row: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colours.border,
+    paddingTop: space(3),
+    gap: space(2),
+  },
   rowTop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: space(2),
   },
-  amount: { fontSize: 17, fontWeight: '700', color: colours.ink },
-  struck: { textDecorationLine: 'line-through', color: colours.muted },
+  struck: { textDecorationLine: 'line-through', color: colours.mutedForeground },
 });
