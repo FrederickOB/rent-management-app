@@ -738,12 +738,12 @@
         },
         {
           "file": "packages/server/test/dashboard-speed.int.test.ts",
-          "runBy": ".github/workflows/ci.yml, job speed (advisory, every pull request, RENT_SPEED=1)",
+          "runBy": ".github/workflows/scheduled.yml, job speed (weekly, and on demand, RENT_SPEED=1)",
           "what": "the dashboard and rollup at 5,000 units"
         },
         {
           "file": "packages/server/test/statement-speed.int.test.ts",
-          "runBy": ".github/workflows/ci.yml, job speed (advisory, every pull request, RENT_SPEED=1)",
+          "runBy": ".github/workflows/scheduled.yml, job speed (weekly, and on demand, RENT_SPEED=1)",
           "what": "owner statements at 5,000 units"
         }
       ]

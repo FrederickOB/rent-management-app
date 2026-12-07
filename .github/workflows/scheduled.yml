@@ -1,22 +1,24 @@
-name: Scheduled drills and load test
+name: Scheduled drills, load test and speed check
 
 # M11 decisions 7 and 10 (plan 4.6 and 4.8): the restore and point-in-time recovery drills monthly
 # (the NFR asks for quarterly), and the month-end load test weekly, on a profile cut to fit a runner
 # in about an hour. Never on pull requests. Results are kept as artifacts; CI's runners are small,
 # so the load numbers are a regression check, not capacity (production is measured in M12).
+# The speed check at 5,000 units (M9 plan section 6) runs weekly with the load test; until
+# 2026-12-07 it ran on every pull request (founder: only the checks a change needs).
 on:
   schedule:
     # 03:00 UTC on the 1st of each month: the drills.
     - cron: '0 3 1 * *'
-    # 04:00 UTC every Sunday: the load test.
+    # 04:00 UTC every Sunday: the load test and the speed check.
     - cron: '0 4 * * 0'
   workflow_dispatch:
     inputs:
       run:
         description: What to run
         type: choice
-        options: [both, drills, load]
-        default: both
+        options: [all, drills, load, speed]
+        default: all
       load_profile:
         description: 'Load profile: ci (about an hour), full (decision 7: 5,000 units, a 60-minute peak hour), smoke (minutes)'
         type: choice
@@ -40,7 +42,7 @@ jobs:
     name: Restore and point-in-time recovery drills
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '0 3 1 * *') ||
-      (github.event_name == 'workflow_dispatch' && inputs.run != 'load')
+      (github.event_name == 'workflow_dispatch' && (inputs.run == 'all' || inputs.run == 'drills'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -97,7 +99,7 @@ jobs:
     name: Month-end load test
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') ||
-      (github.event_name == 'workflow_dispatch' && inputs.run != 'drills')
+      (github.event_name == 'workflow_dispatch' && (inputs.run == 'all' || inputs.run == 'load'))
     runs-on: ubuntu-24.04
     # The ci profile: about 10 minutes of fixture, 30 of run, up to 15 of drain. The full profile
     # needs longer, and a bigger runner to mean much.
@@ -135,3 +137,26 @@ jobs:
           name: load-month-end-${{ env.LOAD_PROFILE }}
           path: ${{ runner.temp }}/load
           retention-days: 90
+
+  speed:
+    # M9 plan section 6: the dashboard, the rollup and owner statements at 5,000 units, single-user,
+    # through the services (the load test covers concurrency). Moved here from CI on 2026-12-07.
+    # Not advisory any more: nothing waits on this run, so a slow or failed check shows as a failed
+    # run instead of passing unseen.
+    name: Speed check at 5,000 units
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.run == 'all' || inputs.run == 'speed'))
+    runs-on: ubuntu-24.04
+    # Two test files each build the 5,000-unit fixture (about 15 minutes each, side by side).
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait postgres seaweedfs mailpit
+      - run: pnpm db:migrate
+      - name: Dashboard and statement speed at 5,000 units
+        env:
+          RENT_SPEED: '1'
+        run: pnpm --filter @rent/server exec vitest run --project integration test/dashboard-speed.int.test.ts test/statement-speed.int.test.ts --silent=false

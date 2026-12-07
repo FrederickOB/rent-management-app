@@ -26,6 +26,10 @@ jobs:
     # that changes only docs/ or Markdown, on top of a commit whose run passed in full, skips them:
     # a skipped job counts as passed, and the commit's code was already tested. Every other run,
     # and every run on main, checks everything. The static checks and the audit always run.
+    # Founder, 2026-12-07: a pull request runs only the checks its changes need. Images, Backup and
+    # restore, Infrastructure and the Lighthouse budgets run when the pull request touches what they
+    # check (the area outputs); integration, end-to-end and Expo run on every code change. Main
+    # always runs everything, and deploys follow only a green main.
     name: What changed
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -34,10 +38,18 @@ jobs:
       contents: read
     outputs:
       code: ${{ steps.changes.outputs.code }}
+      images: ${{ steps.changes.outputs.images }}
+      restore: ${{ steps.changes.outputs.restore }}
+      infra: ${{ steps.changes.outputs.infra }}
+      lighthouse: ${{ steps.changes.outputs.lighthouse }}
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: scripts
+      # A wrong path list would skip a job silently, so its tests gate the answer. The runner's own
+      # Node runs both (no dependencies), which keeps this job, which every test job waits for, short.
+      - name: The change detector's own tests
+        run: node --test scripts/ci-changes.test.mjs
       - id: changes
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -87,25 +99,18 @@ jobs:
         continue-on-error: true
         run: pnpm audit --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m --ignore GHSA-m6qr-m48x-3xhh --ignore GHSA-w3gc-668g-rf8f
 
-  unit:
-    name: Unit tests
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm test:unit
+  # No separate unit-test job (founder, 2026-12-07): every package's `test` script runs its unit
+  # tests too, and the integration, Expo and Infrastructure jobs run every package's `test`.
 
   infrastructure:
     # M12 decision 2 and section 6: the CDK app (infra/, ADR-015). Its tests check both
     # environments' synthesised templates against what the plan promises and run cdk-nag's AWS
     # Solutions pack; then a full `cdk synth`, which runs cdk-nag again and must need no AWS access
     # (this job has no credentials). Also the region latency test page (tools/latency-test).
+    # On a pull request, only when it touches infra/, tools/latency-test/ or packages/config/.
     name: Infrastructure
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.infra == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -179,27 +184,8 @@ jobs:
         if: failure()
         run: docker compose --profile scan logs --no-color
 
-  speed:
-    # M9 plan section 6: the dashboard, the rollup and the Excel export at 5,000 units. Advisory:
-    # a slow or failed run never fails the build. A job of its own, because building the fixture
-    # through the services takes about 15 minutes, which the integration job's 30 cannot spare.
-    name: Speed check at 5,000 units (advisory)
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
-    # Two test files each build the 5,000-unit fixture (about 15 minutes each, side by side).
-    timeout-minutes: 75
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: cp .env.example .env
-      - run: docker compose up -d --wait postgres seaweedfs mailpit
-      - run: pnpm db:migrate
-      - name: Dashboard and statement speed at 5,000 units
-        env:
-          RENT_SPEED: '1'
-        run: pnpm --filter @rent/server exec vitest run --project integration test/dashboard-speed.int.test.ts test/statement-speed.int.test.ts --silent=false
+  # The speed check at 5,000 units (M9, advisory) runs weekly and on demand in scheduled.yml
+  # (founder, 2026-12-07): it could never fail a build, and took 17 to 29 runner minutes a push.
 
   e2e:
     # M12 plan 4.3 and section 6: the suites run against the container images, built here from the
@@ -252,15 +238,16 @@ jobs:
       # M11 decision 8: Lighthouse budgets for every links page and the tenant web app's screens,
       # over the 3G profile with a 4x slower CPU, against the images started above (apps/links/
       # lighthouse). A missed error-level budget fails the job. It runs even when a spec failed,
-      # so both results are seen.
+      # so both results are seen. On a pull request, only when it touches those pages or what they
+      # are built from (about 6 minutes; founder, 2026-12-07); main always runs it.
       - name: Lighthouse budgets
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.lighthouse == 'true' }}
         run: bash scripts/e2e-images.sh test lighthouse
       - name: Show the Lighthouse table in the run summary
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.lighthouse == 'true' }}
         run: cat apps/links/lighthouse/.results/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Keep the Lighthouse reports
-        if: always()
+        if: ${{ always() && needs.changes.outputs.lighthouse == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: lighthouse
@@ -296,10 +283,13 @@ jobs:
     # M12 plan 4.3: the four images Fargate runs, built natively for linux/arm64 on an arm64
     # runner, and scanned. A high or critical finding with a fix fails the job. The scanner runs
     # from its own container image pinned by digest; scripts/scan-images.sh says why and how it
-    # was chosen. The e2e job builds the same Dockerfiles for its own runner.
+    # was chosen. The e2e job builds the same Dockerfiles for its own runner, so a broken build
+    # fails there on every pull request. This job runs on a pull request only when it touches a
+    # Dockerfile, the dependencies or the scan's exceptions (founder, 2026-12-07); always on main,
+    # and the deploy workflow builds and scans again before any release.
     name: Images
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.images == 'true' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
@@ -343,9 +333,12 @@ jobs:
       - run: pnpm --filter @rent/tenant build
 
   backup:
+    # NFR-BACKUP: dump the seeded database, restore it and verify every audit chain in the copy.
+    # On a pull request, only when it touches the migrations, the database's roles or the backup
+    # and restore scripts (founder, 2026-12-07); always on main. The monthly drills restore too.
     name: Backup and restore
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.restore == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
