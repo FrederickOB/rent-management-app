@@ -1,4 +1,4 @@
-// CI's `changes` job: which of the test jobs does this run need?
+// CI's Checks job, "What changed": which tests does this run need?
 //
 // `code` answers "docs only" (code=false) for a push to a pull request when both hold:
 //   1. every file the push changed is documentation: under docs/, or a Markdown file anywhere
@@ -7,16 +7,18 @@
 // Condition 2 keeps the chain honest: a code push whose run was cancelled by the docs push that
 // followed it, or that failed, is never covered by a skipped run. A skipped run succeeds only when
 // the run before it did, so every green run stands on a commit whose code was tested.
-// With code=false every test job skips.
+// With code=false the Tests, End-to-end and Traceability jobs skip.
 //
 // The area outputs (`images`, `restore`, `infra`, `lighthouse`; founder, 2026-12-07: only the
-// checks a change needs) say whether a pull request touches what that job checks. They look at the
-// pull request's whole diff against its base, not only the latest push, so a job whose run was
-// cancelled by a later push still runs on the next one. Every area also counts as touched when CI
+// checks a change needs) say whether a pull request touches what each conditional check covers:
+// the image scan, the backup and restore check, the infrastructure tests and the Lighthouse
+// budgets, steps of the Tests and End-to-end jobs. They look at the pull request's whole diff
+// against its base, not only the latest push, so a check whose run was cancelled by a later push
+// still runs on the next one. Every area also counts as touched when CI
 // itself, the lockfile or the Node version changes.
 //
 // Anything else (a push to main, a comparison too large to list, an API error) answers true for
-// every output, and every job runs. Deploys follow only main, which always runs everything.
+// every output, and every check runs. Deploys follow only main, which always runs everything.
 //
 // Inputs from the workflow: GITHUB_TOKEN (actions: read, contents: read), GITHUB_REPOSITORY,
 // GITHUB_EVENT_NAME, GITHUB_EVENT_PATH, GITHUB_WORKFLOW_REF, GITHUB_OUTPUT.
