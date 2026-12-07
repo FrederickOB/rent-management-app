@@ -26,3 +26,18 @@ export function jobErrorSummary(output: unknown): string | null {
         : '';
   return (message ? `${code}: ${message}` : code).slice(0, 200);
 }
+
+/**
+ * PostgreSQL's codes for a connection the server ended: 57P01 admin_shutdown (pg_terminate_backend,
+ * a fast shutdown, a failover), 57P02 crash_shutdown and 57P03 cannot_connect_now (starting up).
+ * The server sends them in place of the statement's result, so the statement never ran (or rolled
+ * back with its connection), and sending it again on a fresh connection cannot write it twice.
+ */
+const CONNECTION_ENDED = new Set(['57P01', '57P02', '57P03']);
+
+/** Whether `error` says the database ended the connection before the statement could run. */
+export function connectionEndedBeforeItRan(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code } = error as { code?: unknown };
+  return typeof code === 'string' && CONNECTION_ENDED.has(code);
+}
