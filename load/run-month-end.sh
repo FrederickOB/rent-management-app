@@ -158,17 +158,23 @@ tsx_server scripts/load-fixture.ts functions --out "$out/functions-before.json"
   >"$logs/sampler.log" 2>&1 &
 sampler=$!
 pids+=("$sampler")
+# On Linux, k6 runs as the user running this script. The fixture is written mode 0600 (it holds
+# session cookies and pay-link tokens), and the k6 image's own user could neither read it nor write
+# its summary into "$out": the first scheduled run failed on "open /out/fixture.json: permission
+# denied". Docker Desktop on a Mac does not enforce the bind mount's owner, which is why it ran there.
 if [[ "$(uname -s)" == "Linux" ]]; then
   network=(--network host)
   host=127.0.0.1
+  as_user=(--user "$(id -u):$(id -g)")
 else
   network=()
   host=host.docker.internal
+  as_user=()
 fi
 run_started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 t_run=$(now_ms)
 set +e
-docker run --rm --name "rent-load-k6-$$" ${network[@]+"${network[@]}"} \
+docker run --rm --name "rent-load-k6-$$" ${network[@]+"${network[@]}"} ${as_user[@]+"${as_user[@]}"} \
   -v "$root/load:/scripts:ro" -v "$out:/out" \
   -e API_URL="http://$host:$api_port" -e LINKS_URL="http://$host:$links_port" \
   -e FAKE_URL="http://$host:$fake_port" -e OUT=/out -e FIXTURE=/out/fixture.json \

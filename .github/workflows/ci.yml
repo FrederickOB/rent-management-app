@@ -75,15 +75,17 @@ jobs:
       # app bundle; zod 3 has no fixed release. Drop the ignore when Expo moves to zod 4.
       # The exception covers one zod version through two build-time tools only (M11 review B11).
       # Also ignored, approved by the founder on 2026-12-01 (M12 plan section 9): GHSA-ghv9-86vm-4v8m,
-      # cross-spawn 7.0.x on Windows only, until its fix is two weeks old. The check below fails
-      # from 2026-12-13 while the exception is still listed.
+      # cross-spawn 7.0.x on Windows only, until its fix is two weeks old; and, approved on
+      # 2026-12-07 with the same end, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, two more
+      # Windows-only cross-spawn advisories cleared by the same upgrade. The check below fails
+      # from 2026-12-13 while any of the three is still listed.
       - name: The audit exceptions still hold (zod 3.25.76 through two build tools; cross-spawn until 2026-12-13)
         run: node scripts/ci-check-audit-exception.mjs
       - name: Production dependencies, failing on high and critical
-        run: pnpm audit --prod --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m
+        run: pnpm audit --prod --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m --ignore GHSA-m6qr-m48x-3xhh --ignore GHSA-w3gc-668g-rf8f
       - name: Every dependency, dev included (advisory)
         continue-on-error: true
-        run: pnpm audit --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m
+        run: pnpm audit --audit-level high --ignore GHSA-mrhx-c7xc-m3w5 --ignore GHSA-ghv9-86vm-4v8m --ignore GHSA-m6qr-m48x-3xhh --ignore GHSA-w3gc-668g-rf8f
 
   unit:
     name: Unit tests
