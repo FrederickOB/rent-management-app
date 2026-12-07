@@ -431,8 +431,17 @@ export function Gate1Card({ gate1, title }: { readonly gate1: Gate1; readonly ti
         {gate1Targets(gate1).length > 0 ? (
           <ul className="flex flex-wrap gap-2" data-testid="gate1-targets">
             {gate1Targets(gate1).map((target) => (
-              <li key={target.key} data-testid={`gate1-target-${target.key}`}>
-                <Badge tone={TARGET_TONES[target.state]}>{`${target.label}: ${target.text}`}</Badge>
+              // Each badge holds a sentence (the target, the figure and the verdict), about 390
+              // pixels on one line: it wraps, as a short badge never needs to, so a 360-pixel
+              // phone does not scroll sideways (NFR-DEV; found by CI on 2026-12-07).
+              <li
+                key={target.key}
+                className="max-w-full"
+                data-testid={`gate1-target-${target.key}`}
+              >
+                <Badge tone={TARGET_TONES[target.state]} className="whitespace-normal">
+                  {`${target.label}: ${target.text}`}
+                </Badge>
               </li>
             ))}
           </ul>
