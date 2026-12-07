@@ -7,3 +7,12 @@ vulnerabilities:
   - id: CVE-2026-137199
     expired_at: 2026-12-13
     statement: Windows only; upgrade to cross-spawn 7.1.2 or later once it is two weeks old.
+  # Two more Windows-only injections in cross-spawn, published after 2026-12-02 (GHSA-w3gc-668g-rf8f
+  # and GHSA-m6qr-m48x-3xhh in the audit). Founder, 2026-12-07: the same exception with the same
+  # end date; the same upgrade to 7.1.2 clears them.
+  - id: CVE-2026-137197
+    expired_at: 2026-12-13
+    statement: Windows only; upgrade to cross-spawn 7.1.2 or later once it is two weeks old.
+  - id: CVE-2026-137198
+    expired_at: 2026-12-13
+    statement: Windows only; upgrade to cross-spawn 7.1.2 or later once it is two weeks old.

@@ -110,8 +110,12 @@ auditConfig:
     # cross-spawn 7.0.6, command injection on Windows only; nothing of ours runs on Windows. The
     # fix (7.1.x) came out on 2026-11-28. Founder, 2026-12-01: ignored until it is two weeks old,
     # then upgraded. scripts/ci-check-audit-exception.mjs fails the audit from 2026-12-13 while
-    # this line is still here.
+    # any of these three lines is still here. The other two, published after 2026-12-02, are more
+    # Windows-only injections in cross-spawn (fixed in 7.1.0 and 7.1.1); founder, 2026-12-07: the
+    # same exception with the same end, cleared by the same upgrade to 7.1.2.
     - GHSA-ghv9-86vm-4v8m
+    - GHSA-m6qr-m48x-3xhh
+    - GHSA-w3gc-668g-rf8f
 
 # Security fixes inside a dependency's own major version, which its dependents' ranges already
 # allow but the lockfile had not picked up.
