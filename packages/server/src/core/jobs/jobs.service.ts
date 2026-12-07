@@ -4,7 +4,7 @@ import { fromDrizzle, PgBoss, type Job } from 'pg-boss';
 import { z } from 'zod';
 import type { AppLogger } from '../logging/logger';
 import { DEAD_LETTER_QUEUE, SCHEDULE_TIME_ZONE, type JobContext, type JobDefinition } from './job';
-import { jobErrorSummary } from './job-error';
+import { connectionEndedBeforeItRan, jobErrorSummary } from './job-error';
 
 const companyPayload = z.object({ companyId: z.string().uuid() }).passthrough();
 
@@ -141,21 +141,40 @@ export class JobsService {
     }
   }
 
-  /** Enqueues a job, inside `tx` when given, so it commits or rolls back with the caller's work. */
+  /**
+   * Enqueues a job, inside `tx` when given, so it commits or rolls back with the caller's work.
+   *
+   * NFR-AVAIL (M11): after a database restart or failover, pg-boss's pool can hand out a
+   * connection the server has already ended, and the send fails with 57P01. That send never ran,
+   * so it is made once more, on a fresh connection (the pool drops the ended one). Never inside a
+   * caller's transaction: that transaction ended with its connection, and the caller's work, the
+   * job with it, is the caller's to retry.
+   */
   async send(
     name: string,
     payload: Record<string, unknown>,
     options: { singletonKey?: string; tx?: Tx; startAfter?: Date } = {},
   ): Promise<void> {
-    await this.boss.send(
-      name,
-      { ...payload, __job: name },
-      {
-        ...(options.singletonKey ? { singletonKey: options.singletonKey } : {}),
-        ...(options.startAfter ? { startAfter: options.startAfter } : {}),
-        ...(options.tx ? { db: fromDrizzle(options.tx, sql) } : {}),
-      },
-    );
+    const send = () =>
+      this.boss.send(
+        name,
+        { ...payload, __job: name },
+        {
+          ...(options.singletonKey ? { singletonKey: options.singletonKey } : {}),
+          ...(options.startAfter ? { startAfter: options.startAfter } : {}),
+          ...(options.tx ? { db: fromDrizzle(options.tx, sql) } : {}),
+        },
+      );
+    try {
+      await send();
+    } catch (error) {
+      if (options.tx || !connectionEndedBeforeItRan(error)) throw error;
+      this.logger.warn(
+        { job: name, errorCode: (error as { code: string }).code },
+        'job send met an ended database connection; sending again',
+      );
+      await send();
+    }
   }
 
   private async run<T>(
