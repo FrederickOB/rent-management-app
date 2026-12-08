@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, PEOPLE, ready, signIn } from './helpers';
+import { nav, openEveryMenuGroup, PEOPLE, ready, signIn } from './helpers';
 import { newSmsCode, smsIds } from './register-helpers';
 
 /** Abena looks after ACC-OSU only (the seed); the pharmacy rents ACC-OSU-G-01 there. */
@@ -14,6 +14,7 @@ test.describe('TL-01 and plan 4.14 the caretaker view of tenants', () => {
   }) => {
     const staff = await browser.newContext({ baseURL });
     const field = await browser.newContext({ baseURL });
+    await openEveryMenuGroup(field, baseURL);
     try {
       // A manager finds the ids the caretaker should and should not reach.
       const manager = await staff.newPage();

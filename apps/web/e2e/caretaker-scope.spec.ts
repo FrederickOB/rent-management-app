@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, PEOPLE, ready, signIn, unique } from './helpers';
+import { nav, openEveryMenuGroup, PEOPLE, ready, signIn, unique } from './helpers';
 import {
   CARETAKER_LEGON,
   fixture,
@@ -23,6 +23,7 @@ test.describe('AD-06 caretaker phone sign-in, and AD-02 caretaker scope', () => 
     const plan = `Site plan ${tag}`;
     const staff = await browser.newContext({ baseURL });
     const field = await browser.newContext({ baseURL });
+    await openEveryMenuGroup(field, baseURL);
     const manager = await staff.newPage();
     let legonId: string | null = null;
     try {

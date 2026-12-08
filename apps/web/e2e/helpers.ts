@@ -150,6 +150,7 @@ export async function freshDemoCode(email: string): Promise<string> {
  * devices or sign-out themselves. Starts from a context with no session, as a new browser does.
  */
 export async function signInFresh(page: Page, email: string): Promise<void> {
+  await openEveryMenuGroup(page.context());
   await enterPassword(page, email);
   await expect(page).toHaveURL(/\/sign-in\/verify$/);
   const response = await enterCode(page, () => freshDemoCode(email));
