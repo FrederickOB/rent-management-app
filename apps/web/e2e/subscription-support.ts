@@ -8,7 +8,15 @@ import {
   type Page,
 } from '@playwright/test';
 import type { SubscriptionTier } from '@rent/domain/settings';
-import { codeFor, DEMO_PASSWORD, ready, signIn, submitAuth, unique } from './helpers';
+import {
+  codeFor,
+  DEMO_PASSWORD,
+  openEveryMenuGroup,
+  ready,
+  signIn,
+  submitAuth,
+  unique,
+} from './helpers';
 import { fixture, freePropertyPart } from './register-helpers';
 import { freshPhone, newTenant, recordPaperLease, today } from './tenancy-helpers';
 
@@ -128,6 +136,7 @@ export async function firstAdmin(
 ): Promise<{ context: BrowserContext; page: Page; secret: string }> {
   const token = await invitationToken(company.adminEmail);
   const context = await browser.newContext({ baseURL });
+  await openEveryMenuGroup(context, baseURL);
   const page = await context.newPage();
   await page.goto(`/accept-invite?token=${encodeURIComponent(token)}`);
   await ready(page, 'Set password');

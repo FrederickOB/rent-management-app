@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MENU_COOKIE } from '../lib/menu-groups';
 import { nav, PEOPLE, signIn } from './helpers';
 
 // M13 plan 4.4: the redesigned shell. The menu under headings, the command palette and the phone's
@@ -23,6 +24,49 @@ test.describe('M13 4.4 the menu under headings', () => {
       'aria-current',
       'page',
     );
+  });
+});
+
+test.describe('M13 4.4 the menu folds its groups', () => {
+  test('opens only the current page’s group, keeps a group opened by hand, and closes one on request', async ({
+    page,
+  }) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    // Signing in opens every group for the other specs (helpers.ts); start from a new browser's.
+    await page.context().clearCookies({ name: MENU_COOKIE });
+    await page.goto('/');
+    const menu = nav(page);
+    const moneyIn = menu.getByRole('button', { name: 'Money in', exact: true });
+    const arrears = menu.getByRole('link', { name: 'Arrears', exact: true });
+    // Home is in the group without a heading, which never folds; every heading starts closed.
+    await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(moneyIn).toHaveAttribute('aria-expanded', 'false');
+    await expect(arrears).toBeHidden();
+
+    await moneyIn.click();
+    await expect(moneyIn).toHaveAttribute('aria-expanded', 'true');
+    await arrears.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arrears');
+
+    // A page in another group, loaded afresh: its own group opens by itself, the group opened by
+    // hand is still open, and a group never opened stays closed.
+    await page.goto('/settings/security');
+    const settings = menu.getByRole('button', { name: 'Settings', exact: true });
+    await expect(settings).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu.getByRole('link', { name: 'My security', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(moneyIn).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu.getByRole('button', { name: 'Tenancies', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    // The current page's group closes when asked.
+    await settings.click();
+    await expect(settings).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu.getByRole('link', { name: 'My security', exact: true })).toBeHidden();
   });
 });
 

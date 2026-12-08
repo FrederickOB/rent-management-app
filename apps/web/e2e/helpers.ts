@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test, type BrowserContext, type Page, type Response } from '@playwright/test';
 import { generate } from 'otplib';
+import { FOLDING_GROUPS, MENU_COOKIE } from '../lib/menu-groups';
 
 /** Seeded demo accounts (pnpm db:seed; packages/server/scripts/seed.ts). */
 export const DEMO_PASSWORD = 'demo-password-2026';
@@ -181,6 +182,7 @@ async function sessionPerson(context: BrowserContext): Promise<string | null> {
 async function newSession(page: Page, email: string): Promise<void> {
   const context = page.context();
   await context.clearCookies();
+  await openEveryMenuGroup(context);
   await enterPassword(page, email);
   await expect(page).toHaveURL(/\/sign-in\/verify$/);
   let response = await enterCode(page, () => freshDemoCode(email));
@@ -207,6 +209,7 @@ export async function signIn(page: Page, email: string): Promise<void> {
       cookies: Parameters<BrowserContext['addCookies']>[0];
     };
     await page.context().addCookies(cookies);
+    await openEveryMenuGroup(page.context());
     if ((await sessionPerson(page.context())) === personId) {
       await page.goto('/');
       await expect(page.getByTestId('app-header')).toBeVisible();
@@ -214,6 +217,19 @@ export async function signIn(page: Page, email: string): Promise<void> {
     }
   }
   await newSession(page, email);
+}
+
+/**
+ * Opens every menu group on this context (lib/menu-groups; founder, 2026-12-07: groups fold). The
+ * specs click links in any group, and a check that the menu leaves a link out (policy, plan) must
+ * not pass only because its group is closed. m13-shell.spec.ts tests the folding itself.
+ */
+export async function openEveryMenuGroup(
+  context: BrowserContext,
+  baseURL = test.info().project.use.baseURL,
+): Promise<void> {
+  if (!baseURL) throw new Error('openEveryMenuGroup needs the base URL');
+  await context.addCookies([{ name: MENU_COOKIE, value: FOLDING_GROUPS.join('.'), url: baseURL }]);
 }
 
 /** The main navigation, so links are not confused with the same links on the home page. */
