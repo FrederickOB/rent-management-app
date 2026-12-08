@@ -166,7 +166,12 @@ export function statusTabs(counts: PaymentStatusCounts | null): StatusTab[] {
   ];
 }
 
-/** A tab's name for assistive technology: "Reversed, 2 payments". */
-export function statusTabName(tab: StatusTab): string {
-  return tab.count === null ? tab.label : `${tab.label}, ${paymentsText(tab.count).toLowerCase()}`;
+/**
+ * The word a screen reader hears after a tab's count: "Reversed 2 payments". The tab is named by
+ * what it shows, its label and its count, so the words seen are the words heard (WCAG 2.5.3);
+ * this word is added for the ear only. Null when the tab shows no count.
+ */
+export function statusTabUnit(tab: StatusTab): string | null {
+  if (tab.count === null) return null;
+  return tab.count === 1 ? 'payment' : 'payments';
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CompanyProfile, Me, WorkCounts } from '@rent/contracts';
+import type { CompanyProfile, Me } from '@rent/contracts';
 import { DEFAULT_TIME_ZONE } from '@rent/domain/dates';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -29,6 +30,7 @@ import {
 import { activeNavHref } from '@/lib/nav-match';
 import { companyFeatures } from '@/lib/plan';
 import { allowed } from '@/lib/policy';
+import { createWorkCountsStore } from '@/lib/work-counts-store';
 import { AppProvider } from './app-context';
 import { CommandPalette } from './command-palette';
 import { navFor, navSections, type NavSection } from './nav';
@@ -36,6 +38,9 @@ import { navIcon } from './nav-icons';
 import { SignOutButton } from './sign-out-button';
 import { SubscriptionBanner } from './subscription-banner';
 import { Dialog, DialogTitle, DialogTrigger, SheetContent } from './ui/dialog';
+
+/** What the server sends for the counts: none, as on a first render in the browser. */
+const noCounts = (): null => null;
 
 /** The menu entries that carry a count (M14d). */
 const COUNTED_PAGES: readonly string[] = ['/approvals', '/tasks', '/payments/unmatched'];
@@ -230,34 +235,39 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
   const wantsCounts =
     items.some((item) => COUNTED_PAGES.includes(item.href)) &&
     COUNT_ACTIONS.some((action) => allowed(me, action));
-  const [workCounts, setWorkCounts] = useState<WorkCounts | null>(null);
+  //
+  // They are kept in a store, not in the app's context: a context value that changed a moment
+  // after every page load would re-render every page, and make React draw again any part of
+  // one the server is still sending (lib/work-counts-store).
+  const [countsStore] = useState(createWorkCountsStore);
   useEffect(() => {
-    if (!wantsCounts) return;
+    if (!wantsCounts) {
+      countsStore.set(null);
+      return;
+    }
     let current = true;
     api()
       .me.workCounts()
       .then(
         (counts) => {
-          if (current) setWorkCounts(counts);
+          if (current) countsStore.set(counts);
         },
         () => undefined,
       );
     return () => {
       current = false;
     };
-  }, [wantsCounts, pathname, me.activeCompanyId]);
-  const pills = useMemo(
-    () => (wantsCounts ? countPills(workCounts) : {}),
-    [wantsCounts, workCounts],
-  );
+  }, [wantsCounts, pathname, me.activeCompanyId, countsStore]);
+  const workCounts = useSyncExternalStore(countsStore.subscribe, countsStore.get, noCounts);
+  const pills = useMemo(() => countPills(workCounts), [workCounts]);
   const context = useMemo(
     () => ({
       me,
       company,
       timeZone: company?.timeZone ?? DEFAULT_TIME_ZONE,
-      workCounts: wantsCounts ? workCounts : null,
+      workCountsStore: countsStore,
     }),
-    [me, company, wantsCounts, workCounts],
+    [me, company, countsStore],
   );
 
   const sections = useMemo(() => navSections(items), [items]);

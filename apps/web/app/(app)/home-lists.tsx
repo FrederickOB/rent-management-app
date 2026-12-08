@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StackBar } from '@/components/bars';
 import { textLink } from '@/components/link-styles';
 import { MethodIcon } from '@/components/method-icon';
-import { useApp } from '@/components/app-context';
+import { useApp, useWorkCounts } from '@/components/app-context';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -108,7 +108,7 @@ function LatestReceipts() {
   const { data, problem } = useList<Payments>(readPayments);
   // M14d (P23): how many receipts wait in the unmatched queue and what they add up to, as the
   // API counted them for the menu. Shown to whoever the API gave them to.
-  const unmatched = unmatchedTotalText(useApp().workCounts?.unmatched);
+  const unmatched = unmatchedTotalText(useWorkCounts()?.unmatched);
   return (
     <Panel
       testId="home-latest-receipts"

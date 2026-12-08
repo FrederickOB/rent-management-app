@@ -21,7 +21,7 @@ import { Table, Td, Th } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/billing-format';
 import { cn } from '@/lib/cn';
-import { statusTabName, statusTabs } from '@/lib/figures';
+import { statusTabUnit, statusTabs } from '@/lib/figures';
 import { formatBusinessDate } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
 import { useRequestGate } from '@/lib/request-gate';
@@ -141,7 +141,6 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
               key={tab.value || 'all'}
               type="button"
               aria-pressed={status === tab.value}
-              aria-label={statusTabName(tab)}
               onClick={() => setStatus(tab.value)}
               data-testid={`payment-status-tab-${tab.value || 'all'}`}
               className={cn(
@@ -151,19 +150,27 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                   : 'border-input bg-card text-foreground hover:bg-accent',
               )}
             >
-              {tab.label}
+              {/*
+               * Named by what it shows, the label and the count, with one more word for a screen
+               * reader ("Reversed 2 payments"): no aria-label, so the name always holds the words
+               * on the button (WCAG 2.5.3).
+               */}
+              <span>{tab.label}</span>
               {tab.count === null ? null : (
-                <span
-                  className={cn(
-                    'rounded-pill px-1.5 py-0.5 text-xs font-semibold tabular-nums',
-                    status === tab.value
-                      ? 'bg-card text-foreground'
-                      : 'bg-primary-soft text-primary-soft-foreground',
-                  )}
-                  data-testid="payment-status-count"
-                >
-                  {tab.count.toLocaleString('en-GB')}
-                </span>
+                <>
+                  <span
+                    className={cn(
+                      'rounded-pill px-1.5 py-0.5 text-xs font-semibold tabular-nums',
+                      status === tab.value
+                        ? 'bg-card text-foreground'
+                        : 'bg-primary-soft text-primary-soft-foreground',
+                    )}
+                    data-testid="payment-status-count"
+                  >
+                    {tab.count.toLocaleString('en-GB')}
+                  </span>
+                  <span className="sr-only">{statusTabUnit(tab)}</span>
+                </>
               )}
             </button>
           ))}

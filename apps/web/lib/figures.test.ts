@@ -8,7 +8,7 @@ import {
   receivedRows,
   receivedSpanText,
   SQUARES_CAP,
-  statusTabName,
+  statusTabUnit,
   statusTabs,
   UNIT_SQUARES,
   unitSquares,
@@ -223,26 +223,22 @@ describe('P21 P23 the payments list’s status tabs', () => {
       { value: 'unmatched', label: 'Not matched to a lease', count: 1 },
       { value: 'reversed', label: 'Reversed', count: 1 },
     ]);
-    expect(tabs.map(statusTabName)).toEqual([
-      'All, 10 payments',
-      'Received, 8 payments',
-      'Not matched to a lease, 1 payment',
-      'Reversed, 1 payment',
-    ]);
+    // Heard after each count: "All 10 payments", "Reversed 1 payment".
+    expect(tabs.map(statusTabUnit)).toEqual(['payments', 'payments', 'payment', 'payment']);
   });
 
   it('keeps every tab, without a number, when the counts could not be read', () => {
     const tabs = statusTabs(null);
     expect(tabs.map((t) => t.value)).toEqual(['', 'confirmed', 'unmatched', 'reversed']);
     expect(tabs.every((t) => t.count === null)).toBe(true);
-    expect(tabs.map(statusTabName)).toEqual([
+    expect(tabs.map((t) => t.label)).toEqual([
       'All',
       'Received',
       'Not matched to a lease',
       'Reversed',
     ]);
-    expect(statusTabName({ value: 'reversed', label: 'Reversed', count: 0 })).toBe(
-      'Reversed, no payment',
-    );
+    // With no count shown there is no word for one.
+    expect(tabs.map(statusTabUnit)).toEqual([null, null, null, null]);
+    expect(statusTabUnit({ value: 'reversed', label: 'Reversed', count: 0 })).toBe('payments');
   });
 });

@@ -30,7 +30,11 @@ test.describe('M14d AD-05 CF-06 P23 the menu’s count pills', () => {
       // Exact: the link is still named by its label alone, with or without a pill.
       const link = menu.getByRole('link', { name, exact: true });
       const offered = await link.count();
-      const pill = menu.getByRole('listitem').filter({ has: link }).getByTestId('nav-count');
+      // `has` is looked for inside each list item, so it is named from the page, not the menu.
+      const pill = menu
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('link', { name, exact: true }) })
+        .getByTestId('nav-count');
       if (offered && count) {
         pills += 1;
         await expect(pill).toHaveText(`${count > 99 ? '99+' : count}${count} ${words}`);
