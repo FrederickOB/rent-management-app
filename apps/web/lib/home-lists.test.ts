@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_LIST_ROWS, longestOverdue } from './home-lists';
+import { HOME_LIST_ROWS, longestOverdue, NEEDS_YOU_ROWS, waitingFirstYours } from './home-lists';
 
 const row = (label: string, oldestDueDate: string, totalMinor: number) => ({
   label,
@@ -29,5 +29,31 @@ describe('M14 home lists: longest overdue picks the API’s rows, oldest first',
 
   it('gives an empty list for no rows', () => {
     expect(longestOverdue([])).toEqual([]);
+  });
+});
+
+describe('M14 home lists: "Needs you" puts the requests this person can act on first', () => {
+  const rows = ['a', 'B', 'c', 'D', 'E'];
+  const upper = (row: string) => row === row.toUpperCase();
+
+  it('lists the ones to act on first, then the rest, each in the API’s order', () => {
+    expect(waitingFirstYours(rows, upper, 5)).toEqual([
+      { row: 'B', yours: true },
+      { row: 'D', yours: true },
+      { row: 'E', yours: true },
+      { row: 'a', yours: false },
+      { row: 'c', yours: false },
+    ]);
+  });
+
+  it('takes three by default and leaves the list it was given alone', () => {
+    const picked = waitingFirstYours(rows, () => false);
+    expect(picked).toHaveLength(NEEDS_YOU_ROWS);
+    expect(picked.map((p) => p.row)).toEqual(['a', 'B', 'c']);
+    expect(rows).toEqual(['a', 'B', 'c', 'D', 'E']);
+  });
+
+  it('gives an empty list for no rows', () => {
+    expect(waitingFirstYours([], () => true)).toEqual([]);
   });
 });

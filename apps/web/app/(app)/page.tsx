@@ -21,7 +21,7 @@ import {
 } from '@/lib/server/session';
 import { daysLeftLabel, leaseStatusLabel } from '@/lib/tenancy-format';
 import { DashboardView } from './dashboard-view';
-import { HomeLists } from './home-lists';
+import { HomeLists, NeedsYou } from './home-lists';
 
 export default async function HomePage() {
   // The layout has already checked the session; these calls are cached for this request.
@@ -55,8 +55,15 @@ export default async function HomePage() {
     expiries: openable.has('/leases') ? '/leases/expiring' : null,
   };
 
+  // "Needs you" reads a company's requests; a platform admin's own are on the Approvals page.
   const homeLists = (
-    <HomeLists payments={openable.has('/payments')} arrears={openable.has('/arrears')} />
+    <>
+      <NeedsYou
+        approvals={openable.has('/approvals') && allowed(me, 'approval.view')}
+        tasks={openable.has('/tasks')}
+      />
+      <HomeLists payments={openable.has('/payments')} arrears={openable.has('/arrears')} />
+    </>
   );
 
   return (
@@ -116,7 +123,7 @@ export default async function HomePage() {
                 <li key={status}>
                   <Link
                     href={`/portfolio?status=${status}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-sm underline-offset-2 hover:underline"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-sm underline-offset-2 hover:underline"
                   >
                     <Badge tone={STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
                     <span className="font-semibold tabular-nums">{register.counts[status]}</span>
