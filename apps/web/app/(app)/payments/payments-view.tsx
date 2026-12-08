@@ -1,6 +1,11 @@
 'use client';
 
-import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentRow } from '@rent/contracts';
+import {
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  type PaymentRow,
+  type PaymentStatusCounts,
+} from '@rent/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PaymentStatusBadge } from '@/components/billing-badges';
@@ -15,6 +20,8 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { Table, Td, Th } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/billing-format';
+import { cn } from '@/lib/cn';
+import { statusTabName, statusTabs } from '@/lib/figures';
 import { formatBusinessDate } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
 import { useRequestGate } from '@/lib/request-gate';
@@ -33,7 +40,10 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
   const [to, setTo] = useState('');
   const [rows, setRows] = useState<readonly PaymentRow[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // M14d (P21, P23): how many payments the other filters select, in all and by status.
+  const [counts, setCounts] = useState<PaymentStatusCounts | null>(null);
   const gate = useRequestGate();
+  const countsGate = useRequestGate();
 
   const load = useCallback(async () => {
     const current = gate.begin();
@@ -60,6 +70,29 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
     void load();
     return gate.cancel;
   }, [gate, load]);
+
+  // The counts follow every filter but the status itself, so choosing a tab never changes them.
+  // They are a help, not the list: when they cannot be read the tabs show without numbers.
+  const loadCounts = useCallback(async () => {
+    const current = countsGate.begin();
+    try {
+      const chosenMethod = PAYMENT_METHODS.find((m) => m === method);
+      const next = await api().payments.statusCounts({
+        ...(leaseId ? { leaseId } : {}),
+        ...(chosenMethod ? { method: chosenMethod } : {}),
+        ...(ISO_DATE.test(from) ? { from } : {}),
+        ...(ISO_DATE.test(to) ? { to } : {}),
+      });
+      if (current()) setCounts(next);
+    } catch {
+      if (current()) setCounts(null);
+    }
+  }, [countsGate, leaseId, method, from, to]);
+
+  useEffect(() => {
+    void loadCounts();
+    return countsGate.cancel;
+  }, [countsGate, loadCounts]);
 
   return (
     <Card className="overflow-hidden">
@@ -96,6 +129,45 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
         />
       </FilterBar>
       <CardBody>
+        {/* The same choice as the Status filter above, with how many each holds. */}
+        <div
+          role="group"
+          aria-label="Which payments"
+          className="flex flex-wrap gap-2"
+          data-testid="payment-status-tabs"
+        >
+          {statusTabs(counts).map((tab) => (
+            <button
+              key={tab.value || 'all'}
+              type="button"
+              aria-pressed={status === tab.value}
+              aria-label={statusTabName(tab)}
+              onClick={() => setStatus(tab.value)}
+              data-testid={`payment-status-tab-${tab.value || 'all'}`}
+              className={cn(
+                'inline-flex min-h-11 items-center gap-2 rounded-control border px-4 py-2 text-sm font-medium',
+                status === tab.value
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-input bg-card text-foreground hover:bg-accent',
+              )}
+            >
+              {tab.label}
+              {tab.count === null ? null : (
+                <span
+                  className={cn(
+                    'rounded-pill px-1.5 py-0.5 text-xs font-semibold tabular-nums',
+                    status === tab.value
+                      ? 'bg-card text-foreground'
+                      : 'bg-primary-soft text-primary-soft-foreground',
+                  )}
+                  data-testid="payment-status-count"
+                >
+                  {tab.count.toLocaleString('en-GB')}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
         {leaseId ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge tone="blue">Showing one lease</Badge>

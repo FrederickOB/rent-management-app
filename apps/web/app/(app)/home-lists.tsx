@@ -14,6 +14,7 @@ import { approvalActionLabel, approvalMoves, type ApprovalRow } from '@/lib/appr
 import { PAYMENT_METHOD_LABELS } from '@/lib/billing-format';
 import { formatBusinessDate } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
+import { unmatchedTotalText } from '@/lib/figures';
 import { formatTime } from '@/lib/format';
 import {
   HOME_LIST_ROWS,
@@ -105,6 +106,9 @@ const readArrears = () => api().arrears.get({ by: 'tenant' });
 /** The newest payments, as the Payments list orders them. */
 function LatestReceipts() {
   const { data, problem } = useList<Payments>(readPayments);
+  // M14d (P23): how many receipts wait in the unmatched queue and what they add up to, as the
+  // API counted them for the menu. Shown to whoever the API gave them to.
+  const unmatched = unmatchedTotalText(useApp().workCounts?.unmatched);
   return (
     <Panel
       testId="home-latest-receipts"
@@ -146,6 +150,17 @@ function LatestReceipts() {
             </li>
           ))}
         </ul>
+      ) : null}
+      {unmatched ? (
+        <p
+          className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-3 text-sm"
+          data-testid="home-unmatched"
+        >
+          <span className="font-medium text-foreground">{unmatched}</span>
+          <Link href="/payments/unmatched" className={textLink}>
+            Match them
+          </Link>
+        </p>
       ) : null}
     </Panel>
   );

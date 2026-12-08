@@ -1,6 +1,6 @@
 'use client';
 
-import type { CompanyProfile, Me } from '@rent/contracts';
+import type { CompanyProfile, Me, WorkCounts } from '@rent/contracts';
 import { createContext, useContext, type ReactNode } from 'react';
 
 export interface AppContextValue {
@@ -9,6 +9,12 @@ export interface AppContextValue {
   readonly company: CompanyProfile | null;
   /** The company's time zone; every time on screen is shown in it, with its name (DO-04). */
   readonly timeZone: string;
+  /**
+   * M14d: the menu's counts (open approvals, my open tasks, unmatched receipts), read by the shell
+   * when a page loads. Null until they arrive, when they could not be read, and for a session
+   * that has none (a platform admin).
+   */
+  readonly workCounts?: WorkCounts | null;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
