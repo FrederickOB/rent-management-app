@@ -1,5 +1,5 @@
 /**
- * The colour tokens (ADR-017; M13 plan 4.2). One set of names for the web app, the no-login pages
+ * The colour tokens (ADR-017, amended by ADR-018; M13 plan 4.2, M14 plan 4.1). One set of names for the web app, the no-login pages
  * and the tenant app, in a light and a dark mode. The names follow shadcn's convention, so its
  * components read them unchanged; the status colours and the brand pair are this product's own.
  *
@@ -7,7 +7,7 @@
  * WCAG 2.2 AA, so a change that makes text hard to read fails there.
  */
 export interface ColourTokens {
-  /** The page behind everything. */
+  /** The page behind everything: a tint the content sheet sits on (ADR-018). */
   readonly background: string;
   /** Body text on the page. */
   readonly foreground: string;
@@ -17,9 +17,12 @@ export interface ColourTokens {
   /** A floating surface: menus, popovers, dialogs. */
   readonly popover: string;
   readonly popoverForeground: string;
-  /** The main action on a screen. Ink, not the company's colour (M13 decision 3). */
+  /** The main action on a screen. Evergreen, the same in every company (ADR-018). */
   readonly primary: string;
   readonly primaryForeground: string;
+  /** A tint of the main colour: the chosen tab, a quiet tile behind an icon. */
+  readonly primarySoft: string;
+  readonly primarySoftForeground: string;
   /** A quieter action beside the main one. */
   readonly secondary: string;
   readonly secondaryForeground: string;
@@ -65,6 +68,36 @@ export interface ColourTokens {
   readonly neutralSoft: string;
   readonly neutralSoftForeground: string;
 
+  /** The lead surface of a screen: collected this month, rent due (ADR-018). */
+  readonly hero: string;
+  readonly heroForeground: string;
+  /** Labels and quieter lines on a hero. */
+  readonly heroMutedForeground: string;
+  /** The empty part of a bar drawn on a hero. Never behind text. */
+  readonly heroTrack: string;
+  /** The one action on a hero, and a hero's progress. */
+  readonly highlight: string;
+  readonly highlightForeground: string;
+
+  /**
+   * Arrears by age, youngest to oldest. Fills only; each step is darker than the last, so the bar
+   * reads without colour vision, and its figures are always written beside it.
+   */
+  readonly ageing1: string;
+  readonly ageing2: string;
+  readonly ageing3: string;
+  readonly ageing4: string;
+
+  /** Four tints behind a person's initials. Decoration: the name is always written beside them. */
+  readonly avatarMint: string;
+  readonly avatarMintForeground: string;
+  readonly avatarSand: string;
+  readonly avatarSandForeground: string;
+  readonly avatarSky: string;
+  readonly avatarSkyForeground: string;
+  readonly avatarRose: string;
+  readonly avatarRoseForeground: string;
+
   /**
    * The platform's own brand colours. A company's colours replace them at run time (AD-01), with
    * the text colour computed for whatever the company picked, so these are only the defaults.
@@ -79,22 +112,24 @@ export type Mode = 'light' | 'dark';
 
 export const colours: Readonly<Record<Mode, ColourTokens>> = {
   light: {
-    background: '#FAFAFA',
-    foreground: '#111111',
+    background: '#EEF1EC',
+    foreground: '#0E1B18',
     card: '#FFFFFF',
-    cardForeground: '#111111',
+    cardForeground: '#0E1B18',
     popover: '#FFFFFF',
-    popoverForeground: '#111111',
-    primary: '#111111',
+    popoverForeground: '#0E1B18',
+    primary: '#0F6B5C',
     primaryForeground: '#FFFFFF',
-    secondary: '#F4F4F5',
-    secondaryForeground: '#111111',
-    muted: '#F4F4F5',
-    mutedForeground: '#5F5F68',
-    accent: '#F4F4F5',
-    accentForeground: '#111111',
-    border: '#E4E4E7',
-    input: '#8A8A93',
+    primarySoft: '#DDF0EA',
+    primarySoftForeground: '#0B4A3F',
+    secondary: '#F6F8F5',
+    secondaryForeground: '#0E1B18',
+    muted: '#F6F8F5',
+    mutedForeground: '#4A5A55',
+    accent: '#F0F4F1',
+    accentForeground: '#0E1B18',
+    border: '#E4E9E3',
+    input: '#788680',
     ring: '#0369A1',
 
     destructive: '#B91C1C',
@@ -104,12 +139,12 @@ export const colours: Readonly<Record<Mode, ColourTokens>> = {
 
     success: '#15803D',
     successForeground: '#FFFFFF',
-    successSoft: '#DCFCE7',
-    successSoftForeground: '#14532D',
+    successSoft: '#DDF0EA',
+    successSoftForeground: '#0B4A3F',
 
     warning: '#B45309',
     warningForeground: '#FFFFFF',
-    warningSoft: '#FEF3C7',
+    warningSoft: '#FDF1D3',
     warningSoftForeground: '#7A4A06',
 
     info: '#0369A1',
@@ -117,8 +152,29 @@ export const colours: Readonly<Record<Mode, ColourTokens>> = {
     infoSoft: '#E0F2FE',
     infoSoftForeground: '#0C4A6E',
 
-    neutralSoft: '#F4F4F5',
-    neutralSoftForeground: '#3F3F46',
+    neutralSoft: '#F0F3EF',
+    neutralSoftForeground: '#3A4743',
+
+    hero: '#0B3B33',
+    heroForeground: '#FFFFFF',
+    heroMutedForeground: '#A9D9CC',
+    heroTrack: '#16574B',
+    highlight: '#F2B441',
+    highlightForeground: '#2A1A00',
+
+    ageing1: '#F6D9A8',
+    ageing2: '#EFA63A',
+    ageing3: '#C8501A',
+    ageing4: '#7C1D12',
+
+    avatarMint: '#DDF0EA',
+    avatarMintForeground: '#0B4A3F',
+    avatarSand: '#F6E9CF',
+    avatarSandForeground: '#6B4A0A',
+    avatarSky: '#E3EEF9',
+    avatarSkyForeground: '#1D4E89',
+    avatarRose: '#FBE6E0',
+    avatarRoseForeground: '#8A2A12',
 
     brand: '#0F766E',
     brandForeground: '#FFFFFF',
@@ -126,22 +182,24 @@ export const colours: Readonly<Record<Mode, ColourTokens>> = {
     brandAccentForeground: '#111827',
   },
   dark: {
-    background: '#0B0B0C',
-    foreground: '#F4F4F5',
-    card: '#161618',
-    cardForeground: '#F4F4F5',
-    popover: '#161618',
-    popoverForeground: '#F4F4F5',
-    primary: '#F4F4F5',
-    primaryForeground: '#111111',
-    secondary: '#26262B',
-    secondaryForeground: '#F4F4F5',
-    muted: '#1F1F23',
-    mutedForeground: '#A1A1AA',
-    accent: '#26262B',
-    accentForeground: '#F4F4F5',
-    border: '#2E2E33',
-    input: '#6B6B76',
+    background: '#0A1210',
+    foreground: '#ECF2EF',
+    card: '#121C19',
+    cardForeground: '#ECF2EF',
+    popover: '#121C19',
+    popoverForeground: '#ECF2EF',
+    primary: '#7FD1BC',
+    primaryForeground: '#06231D',
+    primarySoft: '#123A32',
+    primarySoftForeground: '#A9D9CC',
+    secondary: '#1B2925',
+    secondaryForeground: '#ECF2EF',
+    muted: '#16221F',
+    mutedForeground: '#9DB0AA',
+    accent: '#1B2925',
+    accentForeground: '#ECF2EF',
+    border: '#25332F',
+    input: '#6C827B',
     ring: '#38BDF8',
 
     destructive: '#DC2626',
@@ -164,8 +222,29 @@ export const colours: Readonly<Record<Mode, ColourTokens>> = {
     infoSoft: '#082F49',
     infoSoftForeground: '#7DD3FC',
 
-    neutralSoft: '#26262B',
-    neutralSoftForeground: '#D4D4D8',
+    neutralSoft: '#1B2925',
+    neutralSoftForeground: '#D0DAD6',
+
+    hero: '#0F4A40',
+    heroForeground: '#FFFFFF',
+    heroMutedForeground: '#A9D9CC',
+    heroTrack: '#1B6355',
+    highlight: '#F2B441',
+    highlightForeground: '#2A1A00',
+
+    ageing1: '#F6D9A8',
+    ageing2: '#EFA63A',
+    ageing3: '#C8501A',
+    ageing4: '#7C1D12',
+
+    avatarMint: '#123A32',
+    avatarMintForeground: '#A9D9CC',
+    avatarSand: '#3D2E0C',
+    avatarSandForeground: '#F2D48F',
+    avatarSky: '#132B45',
+    avatarSkyForeground: '#A9CBEF',
+    avatarRose: '#45190F',
+    avatarRoseForeground: '#F3B5A4',
 
     brand: '#0F766E',
     brandForeground: '#FFFFFF',
@@ -185,6 +264,11 @@ export const TEXT_PAIRS: readonly (readonly [
   ['cardForeground', 'card'],
   ['popoverForeground', 'popover'],
   ['primaryForeground', 'primary'],
+  // Links and quiet buttons are written in the main colour on the page, a card and a quiet fill.
+  ['primary', 'background'],
+  ['primary', 'card'],
+  ['primary', 'muted'],
+  ['primarySoftForeground', 'primarySoft'],
   ['secondaryForeground', 'secondary'],
   ['mutedForeground', 'background'],
   ['mutedForeground', 'card'],
@@ -199,6 +283,16 @@ export const TEXT_PAIRS: readonly (readonly [
   ['infoForeground', 'info'],
   ['infoSoftForeground', 'infoSoft'],
   ['neutralSoftForeground', 'neutralSoft'],
+  ['heroForeground', 'hero'],
+  ['heroMutedForeground', 'hero'],
+  ['heroForeground', 'heroTrack'],
+  ['highlightForeground', 'highlight'],
+  // The gold figure and progress label on a hero.
+  ['highlight', 'hero'],
+  ['avatarMintForeground', 'avatarMint'],
+  ['avatarSandForeground', 'avatarSand'],
+  ['avatarSkyForeground', 'avatarSky'],
+  ['avatarRoseForeground', 'avatarRose'],
   ['brandForeground', 'brand'],
   ['brandAccentForeground', 'brandAccent'],
 ];

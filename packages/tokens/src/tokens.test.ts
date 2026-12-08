@@ -6,8 +6,9 @@ import {
   cssDeclarations,
   cssName,
   cssRadiusVariables,
+  cssShadowVariables,
 } from './css';
-import { MIN_TOUCH_TARGET, radius, space, SPACE_UNIT, type, weight } from './scale';
+import { MIN_TOUCH_TARGET, radius, shadow, space, SPACE_UNIT, type, weight } from './scale';
 
 describe('M13 tokens: one set of colours in two modes', () => {
   it('names the same tokens in light and dark, in the same order', () => {
@@ -69,16 +70,16 @@ describe('M13 tokens: CSS custom properties, named as shadcn reads them', () => 
 
   it('writes declarations one per line', () => {
     expect(cssDeclarations(cssRadiusVariables())).toBe(
-      '  --radius-control: 6px;\n  --radius-card: 10px;\n  --radius-pill: 999px;',
+      '  --radius-control: 10px;\n  --radius-card: 16px;\n  --radius-sheet: 20px;\n  --radius-pill: 999px;',
     );
     expect(cssDeclarations([['--background', '#FAFAFA']], '')).toBe('--background: #FAFAFA;');
   });
 });
 
 describe('M13 tokens: type, space, corners and targets', () => {
-  it('has six type sizes, each with a line height on the 4-pixel grid', () => {
+  it('has eight type sizes, each with a line height on the 4-pixel grid', () => {
     const steps = Object.values(type);
-    expect(steps.map((step) => step.size)).toEqual([12, 14, 16, 20, 24, 30]);
+    expect(steps.map((step) => step.size)).toEqual([12, 14, 16, 20, 24, 30, 36, 48]);
     for (const step of steps) {
       expect(step.lineHeight).toBeGreaterThan(step.size);
       expect(step.lineHeight % 2).toBe(0);
@@ -96,6 +97,25 @@ describe('M13 tokens: type, space, corners and targets', () => {
 
   it('NFR-DEV: a touch target is at least 44 pixels', () => {
     expect(MIN_TOUCH_TARGET).toBeGreaterThanOrEqual(44);
-    expect(radius).toEqual({ control: 6, card: 10, pill: 999 });
+    expect(radius).toEqual({ control: 10, card: 16, sheet: 20, pill: 999 });
+  });
+});
+
+describe('M14 tokens: depth in three places (ADR-018)', () => {
+  it('has two shadows, each with a CSS value and React Native’s', () => {
+    expect(Object.keys(shadow)).toEqual(['sheet', 'raised']);
+    for (const step of Object.values(shadow)) {
+      expect(step.css).toMatch(/^0 \d+px \d+px rgb\(/);
+      expect(step.native.colour).toMatch(/^#[0-9A-F]{6}$/);
+      expect(step.native.opacity).toBeGreaterThan(0);
+      expect(step.native.opacity).toBeLessThanOrEqual(0.12);
+    }
+  });
+
+  it('writes them as custom properties', () => {
+    expect(cssShadowVariables()).toEqual([
+      ['--shadow-sheet', shadow.sheet.css],
+      ['--shadow-raised', shadow.raised.css],
+    ]);
   });
 });
