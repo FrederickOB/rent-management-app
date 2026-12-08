@@ -7,7 +7,8 @@
 //   3. Report: `lhci upload --target=filesystem` writes the HTML reports, and a summary table goes
 //      to .results/summary.md.
 //
-// It fails when collection fails or any error-level budget is missed.
+// It fails when collection fails or any error-level budget is missed. A page whose trace
+// Lighthouse lost is measured once more (retry.ts); the summary names it.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -73,8 +74,15 @@ if (existsSync(file)) {
         `| ${r.group} | ${r.name} | ${decimals(0).format(r.bytes / 1000)} kB | ${decimals(2).format(r.lcpMs / 1000)} s | ${decimals(3).format(r.cls)} | ${decimals(0).format(r.tbtMs)} ms |`,
     ),
   ].join('\n');
-  writeFileSync(path.join(results, 'summary.md'), `${table}\n`);
-  console.log(`\n${table}\n`);
+  // A page measured twice is said, so a lost trace never passes unseen (retry.ts).
+  const again = rows.filter((r) => r.retriedAfter);
+  const note = again.length
+    ? `\n\nMeasured twice, because Lighthouse lost the first trace: ${again
+        .map((r) => `${r.group} / ${r.name} (${r.retriedAfter})`)
+        .join('; ')}.`
+    : '';
+  writeFileSync(path.join(results, 'summary.md'), `${table}${note}\n`);
+  console.log(`\n${table}${note}\n`);
 }
 const reports = GROUPS.map((group) => path.join(results, group, 'report')).filter(existsSync);
 for (const dir of reports) console.log(`Reports: ${dir} (${readdirSync(dir).length} files)`);

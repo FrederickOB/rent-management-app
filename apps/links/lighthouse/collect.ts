@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
+import { runWithOneRetry, type RuntimeError } from './retry';
 import { THREE_G_LIGHTHOUSE } from './three-g';
 
 /**
@@ -48,7 +49,7 @@ interface Lhr {
       }
     | undefined
   >;
-  readonly runtimeError?: { readonly message?: string };
+  readonly runtimeError?: RuntimeError;
 }
 type Lighthouse = (
   url: string,
@@ -131,6 +132,8 @@ export interface Measured {
   readonly lcpMs: number;
   readonly cls: number;
   readonly tbtMs: number;
+  /** Set when Lighthouse lost the first run's trace and the page was measured again (retry.ts). */
+  readonly retriedAfter?: string;
 }
 
 let saved = 0;
@@ -152,7 +155,8 @@ export interface Expected {
  * Measures one page. `firstVisit` empties the browser's cache first; `keepStorage` keeps the
  * session (cookies and the app's storage) for the signed-in screens, and for a repeat visit.
  * The page is checked against `expect` first, then the report: the address it ended on, and its
- * document's status.
+ * document's status. A run whose trace Lighthouse lost is made once more (retry.ts); the summary
+ * says so.
  */
 export async function measure(
   browser: MeasuringBrowser,
@@ -174,26 +178,37 @@ export async function measure(
   } catch (error) {
     throw new Error(`${options.name} is not the page to measure`, { cause: error });
   }
-  // Nothing of the check keeps running while Lighthouse measures.
-  await page.goto('about:blank');
-  if (options.firstVisit && options.keepStorage) {
-    const cdp = await browser.context.newCDPSession(page);
-    await cdp.send('Network.clearBrowserCache');
-    await cdp.detach();
-  }
-  const run = await (
-    await lighthouse()
-  )(
-    options.url,
-    {
-      port: browser.port,
-      output: 'json',
-      logLevel: 'error',
-      disableStorageReset: options.keepStorage,
-    },
+  const config =
     status === 200
       ? CONFIG
-      : { ...CONFIG, settings: { ...CONFIG.settings, ignoreStatusCode: true } },
+      : { ...CONFIG, settings: { ...CONFIG.settings, ignoreStatusCode: true } };
+  const once = async () => {
+    // Nothing of the check, or of a run before this one, keeps running while Lighthouse measures.
+    await page.goto('about:blank');
+    if (options.firstVisit && options.keepStorage) {
+      const cdp = await browser.context.newCDPSession(page);
+      await cdp.send('Network.clearBrowserCache');
+      await cdp.detach();
+    }
+    return (await lighthouse())(
+      options.url,
+      {
+        port: browser.port,
+        output: 'json',
+        logLevel: 'error',
+        disableStorageReset: options.keepStorage,
+      },
+      config,
+    );
+  };
+  const { run, retriedAfter } = await runWithOneRetry(
+    once,
+    (result) => result?.lhr.runtimeError,
+    (code) => {
+      console.warn(
+        `Lighthouse lost the trace of ${options.name} (${code}); measuring it once more.`,
+      );
+    },
   );
   if (!run) throw new Error(`Lighthouse returned nothing for ${options.name}`);
   if (run.lhr.runtimeError?.message)
@@ -228,6 +243,7 @@ export async function measure(
     lcpMs: value('largest-contentful-paint'),
     cls: value('cumulative-layout-shift'),
     tbtMs: value('total-blocking-time'),
+    ...(retriedAfter === undefined ? {} : { retriedAfter }),
   };
 }
 
