@@ -380,8 +380,9 @@ export const ALL_NAV_ITEMS: readonly NavItem[] = ITEMS;
 
 /**
  * The menu's groups (M13 plan 4.4), in the order the sidebar shows them. The first has no heading:
- * Home, Approvals and Tasks are what a person checks first. Groups are headings, always open, so
- * no entry is ever hidden behind one.
+ * Home, Approvals and Tasks are what a person checks first, and it never folds. The others fold
+ * under their headings (founder, 2026-12-07); the current page's group opens by itself
+ * (lib/menu-groups), and the command palette reaches every entry, folded or not.
  */
 export const NAV_GROUPS = [
   { key: 'start', label: null },

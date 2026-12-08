@@ -9,7 +9,7 @@ import {
 } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ready } from './helpers';
+import { openEveryMenuGroup, ready } from './helpers';
 import { newSmsCode, smsIds } from './register-helpers';
 
 /**
@@ -33,6 +33,7 @@ export interface PhonePerson {
  * provider and never printed. The API sends at most 3 codes per phone in 15 minutes.
  */
 export async function phoneSignIn(page: Page, person: PhonePerson): Promise<void> {
+  await openEveryMenuGroup(page.context());
   await page.goto('/sign-in/phone');
   await ready(page, 'Send code');
   const seen = await smsIds(page.request, person.phone);

@@ -4,11 +4,26 @@ import type { CompanyProfile, Me } from '@rent/contracts';
 import { DEFAULT_TIME_ZONE } from '@rent/domain/dates';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MenuIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronRightIcon, MenuIcon } from 'lucide-react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { cn } from '@/lib/cn';
 import { inkOnWhite, isHexColour, textOn } from '@/lib/colour';
 import { initials } from '@/lib/format';
+import {
+  groupOpen,
+  isFoldingGroup,
+  openGroupsCookie,
+  toggleGroup,
+  type FoldingGroup,
+} from '@/lib/menu-groups';
 import { activeNavHref } from '@/lib/nav-match';
 import { companyFeatures } from '@/lib/plan';
 import { AppProvider } from './app-context';
@@ -45,6 +60,8 @@ function brandStyle(company: CompanyProfile | null): BrandStyle {
 export interface AppShellProps {
   readonly me: Me;
   readonly company: CompanyProfile | null;
+  /** The menu groups this browser keeps open (lib/menu-groups), read from the cookie by the layout. */
+  readonly openGroups?: readonly FoldingGroup[];
   readonly children: ReactNode;
 }
 
@@ -57,19 +74,28 @@ export interface AppShellProps {
  * the entry's left edge, a pale tint of the company's colour behind it, its icon in that colour and
  * a bold label; and `aria-current` for assistive technology. The bar and icon use the company's
  * colour darkened, where it must be, to read on white (lib/colour inkOnWhite).
+ *
+ * Groups fold (founder, 2026-12-07): each heading is a button that opens and closes its links, and
+ * the group holding the current page opens by itself (lib/menu-groups).
  */
 function MainNav({
   sections,
   activeHref,
+  isOpen,
+  onToggle,
   onNavigate,
   className,
 }: {
   readonly sections: readonly NavSection[];
   readonly activeHref: string | null;
+  readonly isOpen: (group: NavSection['key']) => boolean;
+  readonly onToggle: (group: FoldingGroup) => void;
   readonly onNavigate?: () => void;
   readonly className?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
+  // The sidebar and the sheet each draw the menu, so each needs its own ids for aria-controls.
+  const idPrefix = useId();
 
   // The sidebar scrolls on its own. When a page is opened another way (the command palette, a
   // link on a page) and its entry is out of sight, bring the entry into the middle of the menu.
@@ -87,16 +113,38 @@ function MainNav({
   return (
     <nav ref={ref} aria-label="Main" className={className}>
       {sections.map((section) => {
+        const open = isOpen(section.key);
+        const listId = `${idPrefix}-${section.key}`;
+        const key = section.key;
         return (
-          <div key={section.key} className="mt-5 first:mt-0">
+          <div key={section.key} className={section.label ? 'mt-0.5' : 'mb-3'}>
             {/*
              * Read out before its links, but not used as the list's accessible name: a list named
              * "Owners’ money" would answer a search for a field labelled "Owner".
              */}
-            {section.label ? (
-              <p className="mb-1 px-3 text-xs font-medium text-muted-foreground">{section.label}</p>
+            {section.label && isFoldingGroup(key) ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={listId}
+                onClick={() => onToggle(key)}
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:min-h-8"
+              >
+                <span>{section.label}</span>
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className={cn(
+                    'size-4 shrink-0 transition-transform motion-reduce:transition-none',
+                    open && 'rotate-90',
+                  )}
+                />
+              </button>
             ) : null}
-            <ul className="space-y-0.5">
+            <ul
+              id={listId}
+              hidden={!open}
+              className={cn('space-y-0.5', section.label && 'mt-0.5 mb-2')}
+            >
               {section.items.map((item) => {
                 const current = item.href === activeHref;
                 const Icon = navIcon(item.href);
@@ -142,7 +190,7 @@ function MainNav({
 }
 
 /** The signed-in frame (AD-01): the active company's logo, name and colours, and the person. */
-export function AppShell({ me, company, children }: AppShellProps) {
+export function AppShell({ me, company, openGroups = [], children }: AppShellProps) {
   const pathname = usePathname();
   const items = navFor(me, companyFeatures(company));
   const activeHref = activeNavHref(
@@ -158,6 +206,27 @@ export function AppShell({ me, company, children }: AppShellProps) {
 
   const sections = useMemo(() => navSections(items), [items]);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Which groups are open (lib/menu-groups). Shared by the sidebar and the sheet. A current group
+  // closed by hand stays closed only while its page is open.
+  const currentGroup =
+    sections.find((section) => section.items.some((item) => item.href === activeHref))?.key ?? null;
+  const [savedGroups, setSavedGroups] = useState<readonly FoldingGroup[]>(openGroups);
+  const [shutHere, setShutHere] = useState<{
+    readonly group: FoldingGroup;
+    readonly href: string | null;
+  } | null>(null);
+  const folding = {
+    saved: savedGroups,
+    shut: shutHere && shutHere.href === activeHref ? shutHere.group : null,
+  };
+  const isOpen = (group: NavSection['key']) => groupOpen(group, currentGroup, folding);
+  const toggle = (group: FoldingGroup) => {
+    const next = toggleGroup(group, currentGroup, folding);
+    setSavedGroups(next.saved);
+    setShutHere(next.shut ? { group: next.shut, href: activeHref } : null);
+    document.cookie = openGroupsCookie(next.saved, window.location.protocol === 'https:');
+  };
 
   // From md up the header stays at the top and the sidebar sits below it, as tall as the rest of
   // the window. The header wraps on a narrow window, so its height is measured, onto the document:
@@ -203,6 +272,8 @@ export function AppShell({ me, company, children }: AppShellProps) {
                   <MainNav
                     sections={sections}
                     activeHref={activeHref}
+                    isOpen={isOpen}
+                    onToggle={toggle}
                     onNavigate={() => setMenuOpen(false)}
                     className="px-2 pb-6"
                   />
@@ -256,6 +327,8 @@ export function AppShell({ me, company, children }: AppShellProps) {
           <MainNav
             sections={sections}
             activeHref={activeHref}
+            isOpen={isOpen}
+            onToggle={toggle}
             className="hidden w-64 shrink-0 border-r border-border bg-card px-2 py-4 [scrollbar-width:thin] md:sticky md:top-[var(--shell-header-height,4rem)] md:block md:h-[calc(100dvh-var(--shell-header-height,4rem))] md:self-start md:overflow-y-auto md:overscroll-contain"
           />
           <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
