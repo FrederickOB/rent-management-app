@@ -367,6 +367,38 @@ export function HeroRule() {
   return <View style={styles.heroRule} />;
 }
 
+/**
+ * A strip of months, one mark each (M14 plan 12.5): filled when paid, half filled when partly
+ * paid, an empty track when not. It is a picture only, hidden from screen readers: the words
+ * beside it say the same and more. On a hero it takes the hero's own colours.
+ */
+export function MonthStrip({
+  marks,
+  testID,
+}: {
+  marks: readonly ('paid' | 'part' | 'open')[];
+  testID?: string;
+}) {
+  const onHero = useContext(OnHero);
+  const track = onHero ? styles.monthOnHero : styles.month;
+  const fill = onHero ? styles.monthPaidOnHero : styles.monthPaid;
+  return (
+    <View
+      style={styles.monthStrip}
+      testID={testID}
+      accessible={false}
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {marks.map((mark, index) => (
+        <View key={index} style={[styles.monthMark, track, mark === 'paid' && fill]}>
+          {mark === 'part' ? <View style={[styles.monthPart, fill]} /> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function Badge({ label, tone, testID }: { label: string; tone: Tone; testID?: string }) {
   const colour = tones[tone];
   return (
@@ -677,6 +709,13 @@ const styles = StyleSheet.create({
     color: hero.ink,
   },
   heroRule: { height: StyleSheet.hairlineWidth, backgroundColor: hero.line },
+  monthStrip: { flexDirection: 'row', gap: space(1) },
+  monthMark: { flex: 1, height: space(2), borderRadius: space(1), overflow: 'hidden' },
+  month: { backgroundColor: colours.border },
+  monthOnHero: { backgroundColor: hero.line },
+  monthPaid: { backgroundColor: colours.primary },
+  monthPaidOnHero: { backgroundColor: hero.ink },
+  monthPart: { width: '50%', height: '100%' },
   section: { gap: space(3) },
   sectionHead: { paddingHorizontal: space(1) },
   // The shadow sits on the outer view; the inner one clips its corners (a view that clips its

@@ -12,6 +12,7 @@ import {
   sql,
   withCompany,
   type Database,
+  type SQL,
   type Tx,
 } from '@rent/db';
 import {
@@ -375,6 +376,43 @@ const CASH_STATUS: Record<string, CashRecordView['status']> = {
   cancelled: 'cancelled',
   expired: 'cancelled',
 };
+
+/** The payments list's filters, apart from the status and the row limit. */
+export interface PaymentListFilter {
+  readonly leaseId?: string;
+  readonly tenantId?: string;
+  readonly propertyId?: string;
+  readonly ownerId?: string;
+  readonly method?: PaymentRowView['method'];
+  readonly from?: string;
+  readonly to?: string;
+}
+
+/** M14d: the counts beside the payments list's status tabs. */
+export interface PaymentStatusCountsView {
+  readonly all: number;
+  readonly confirmed: number;
+  readonly unmatched: number;
+  readonly reversed: number;
+}
+
+/** M14d: the unmatched queue as a count and its total. */
+export interface UnmatchedSummaryView {
+  readonly count: number;
+  readonly totalMinor: number;
+}
+
+/**
+ * The unmatched queue (P23): money with no lease, not matched, not reversed and not refunded to
+ * its payer (P31). The queue's list and its summary (M14d) both select by it; the alias is `p`.
+ */
+const UNMATCHED_QUEUE = sql.raw(
+  `p.lease_id is null
+   and not exists (select 1 from payment_match m where m.company_id = p.company_id and m.payment_id = p.id)
+   and not exists (select 1 from payment_reversal r where r.company_id = p.company_id and r.payment_id = p.id)
+   and not exists (select 1 from unmatched_refund f where f.company_id = p.company_id and f.payment_id = p.id
+                   and f.status = 'refunded')`,
+);
 
 /**
  * What staff see of the money (plan 4.12, 4.16, 4.18): invoices, the lease's money card, payments,
@@ -950,17 +988,72 @@ export class BillingReadService {
 
   // Payments and receipts ---------------------------------------------------------------------------
 
+  /**
+   * The payments list's conditions, apart from the status: its own and the status counts' (M14d),
+   * so a count and the list beside it select the same payments.
+   */
+  private paymentConditions(filter: PaymentListFilter): SQL[] {
+    const p = schema.payment;
+    return [
+      filter.leaseId
+        ? sql`(${p.leaseId} = ${filter.leaseId} or exists (select 1 from payment_match m where m.company_id = ${p.companyId} and m.payment_id = ${p.id} and m.lease_id = ${filter.leaseId}))`
+        : undefined,
+      filter.tenantId
+        ? sql`(${p.tenantId} = ${filter.tenantId} or exists (select 1 from payment_match m where m.company_id = ${p.companyId} and m.payment_id = ${p.id} and m.tenant_id = ${filter.tenantId}))`
+        : undefined,
+      filter.propertyId
+        ? sql`(${p.propertyId} = ${filter.propertyId} or exists (select 1 from payment_match m where m.company_id = ${p.companyId} and m.payment_id = ${p.id} and m.property_id = ${filter.propertyId}))`
+        : undefined,
+      filter.ownerId ? eq(p.ownerId, filter.ownerId) : undefined,
+      filter.method ? eq(p.method, filter.method) : undefined,
+      // M11 (P25): opening payments are not money received through the platform: no receipt,
+      // never reversed. The lease's money card shows what they still hold.
+      ne(p.sourceType, 'opening_balance'),
+      filter.from ? gte(p.receivedOn, filter.from) : undefined,
+      filter.to ? lte(p.receivedOn, filter.to) : undefined,
+    ].filter((c) => c !== undefined);
+  }
+
+  /**
+   * M14d (P21, P23): how many payments the filters select, in all and by status, with no row
+   * limit. The status is the list's own rule, written as SQL: reversed once a reversal exists;
+   * else confirmed when the payment has a lease, its own or by a match; else unmatched.
+   */
+  async paymentStatusCounts(
+    actor: Actor | null,
+    filter: PaymentListFilter,
+  ): Promise<PaymentStatusCountsView> {
+    const staff = staffActor(actor);
+    this.policy.assert(staff, 'billing.view');
+    return withCompany(this.database, staffContext(staff), async (tx) => {
+      const p = schema.payment;
+      // Named in full: Drizzle writes a column in a one-table selection without its table, and a
+      // bare `id` inside these subqueries would be the subquery's own.
+      const status = sql<PaymentRowView['status']>`case
+        when exists (select 1 from payment_reversal r where r.company_id = "payment"."company_id" and r.payment_id = "payment"."id") then 'reversed'
+        when "payment"."lease_id" is not null or exists (select 1 from payment_match m where m.company_id = "payment"."company_id" and m.payment_id = "payment"."id") then 'confirmed'
+        else 'unmatched' end`;
+      const conditions = this.paymentConditions(filter);
+      const rows = await tx
+        .select({ status, n: sql<number>`count(*)::int` })
+        .from(p)
+        .where(conditions.length ? and(...conditions) : undefined)
+        .groupBy(sql`1`);
+      const count = (which: PaymentRowView['status']) =>
+        rows.filter((r) => r.status === which).reduce((sum, r) => sum + Number(r.n), 0);
+      const counts = {
+        confirmed: count('confirmed'),
+        unmatched: count('unmatched'),
+        reversed: count('reversed'),
+      };
+      return { all: counts.confirmed + counts.unmatched + counts.reversed, ...counts };
+    });
+  }
+
   async payments(
     actor: Actor | null,
-    filter: {
-      readonly leaseId?: string;
-      readonly tenantId?: string;
-      readonly propertyId?: string;
-      readonly ownerId?: string;
+    filter: PaymentListFilter & {
       readonly status?: PaymentRowView['status'];
-      readonly method?: PaymentRowView['method'];
-      readonly from?: string;
-      readonly to?: string;
       readonly limit?: number;
     },
   ): Promise<PaymentRowView[]> {
@@ -968,24 +1061,7 @@ export class BillingReadService {
     this.policy.assert(staff, 'billing.view');
     return withCompany(this.database, staffContext(staff), async (tx) => {
       const p = schema.payment;
-      const conditions = [
-        filter.leaseId
-          ? sql`(${p.leaseId} = ${filter.leaseId} or exists (select 1 from payment_match m where m.company_id = ${p.companyId} and m.payment_id = ${p.id} and m.lease_id = ${filter.leaseId}))`
-          : undefined,
-        filter.tenantId
-          ? sql`(${p.tenantId} = ${filter.tenantId} or exists (select 1 from payment_match m where m.company_id = ${p.companyId} and m.payment_id = ${p.id} and m.tenant_id = ${filter.tenantId}))`
-          : undefined,
-        filter.propertyId
-          ? sql`(${p.propertyId} = ${filter.propertyId} or exists (select 1 from payment_match m where m.company_id = ${p.companyId} and m.payment_id = ${p.id} and m.property_id = ${filter.propertyId}))`
-          : undefined,
-        filter.ownerId ? eq(p.ownerId, filter.ownerId) : undefined,
-        filter.method ? eq(p.method, filter.method) : undefined,
-        // M11 (P25): opening payments are not money received through the platform: no receipt,
-        // never reversed. The lease's money card shows what they still hold.
-        ne(p.sourceType, 'opening_balance'),
-        filter.from ? gte(p.receivedOn, filter.from) : undefined,
-        filter.to ? lte(p.receivedOn, filter.to) : undefined,
-      ].filter((c) => c !== undefined);
+      const conditions = this.paymentConditions(filter);
       const rows = await tx
         .select({ id: p.id })
         .from(p)
@@ -1550,18 +1626,31 @@ export class BillingReadService {
 
   // Unmatched receipts (P23) -------------------------------------------------------------------------
 
+  /**
+   * M14d (P23): how many receipts wait in the unmatched queue and what they add up to, for the
+   * menu's pill and Home. The same rows as `unmatched`, counted in the database.
+   */
+  async unmatchedSummary(actor: Actor | null): Promise<UnmatchedSummaryView> {
+    const staff = staffActor(actor);
+    this.policy.assert(staff, 'billing.view');
+    return withCompany(this.database, staffContext(staff), async (tx) => {
+      const [row] = (
+        await tx.execute<{ n: number; total_minor: string }>(
+          sql`select count(*)::int as n, coalesce(sum(p.amount_minor), 0)::bigint as total_minor
+              from payment p where ${UNMATCHED_QUEUE}`,
+        )
+      ).rows;
+      return { count: Number(row?.n ?? 0), totalMinor: Number(row?.total_minor ?? 0) };
+    });
+  }
+
   async unmatched(actor: Actor | null): Promise<UnmatchedView[]> {
     const staff = staffActor(actor);
     this.policy.assert(staff, 'billing.view');
     return withCompany(this.database, staffContext(staff), async (tx) => {
       // Money refunded to its payer (P31) has left the queue.
       const rows = await tx.execute<{ id: string }>(
-        sql`select p.id from payment p where p.lease_id is null
-            and not exists (select 1 from payment_match m where m.company_id = p.company_id and m.payment_id = p.id)
-            and not exists (select 1 from payment_reversal r where r.company_id = p.company_id and r.payment_id = p.id)
-            and not exists (select 1 from unmatched_refund f where f.company_id = p.company_id and f.payment_id = p.id
-                            and f.status = 'refunded')
-            order by p.received_on, p.id`,
+        sql`select p.id from payment p where ${UNMATCHED_QUEUE} order by p.received_on, p.id`,
       );
       const payments = await paymentsByIds(
         tx,

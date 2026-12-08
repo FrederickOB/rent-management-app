@@ -307,6 +307,23 @@ export class TasksService {
 
   // Staff ------------------------------------------------------------------------------------------
 
+  /**
+   * M14d (CF-06): how many open tasks are the reader's own, for the menu's pill: the rows of
+   * `list` with `mine` and status `open`, counted with no row limit.
+   */
+  async countMineOpen(actor: Actor | null): Promise<number> {
+    const staff = staffOf(actor);
+    this.policy.assert(staff, 'tasks.read');
+    return withCompany(this.database, staffContext(staff), async (tx) => {
+      const t = schema.task;
+      const [row] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(t)
+        .where(and(eq(t.assigneePersonId, staff.personId), eq(t.status, 'open')));
+      return Number(row?.n ?? 0);
+    });
+  }
+
   async list(
     actor: Actor | null,
     filter: { mine?: boolean; status?: TaskStatus; kind?: TaskKind; propertyId?: string },

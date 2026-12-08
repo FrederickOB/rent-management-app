@@ -21,13 +21,17 @@ import { keptStep } from '@rent/domain/subscription';
 import {
   collectionRateByPeriod,
   COLLECTION_METHODS,
+  monthsEndingAt,
   occupancyOf,
   paidUntilCoverage,
+  receivedByMonth,
   type CoverageUnit,
   type OccupancySummary,
   type PaidUntilCoverage,
   type PeriodCollectionLine,
   type Ratio,
+  type ReceivedMonth,
+  type ReportMonth,
 } from '@rent/domain/reporting';
 import { v7 as uuidv7 } from 'uuid';
 import writeXlsxFile from 'write-excel-file/node';
@@ -97,6 +101,14 @@ export interface DashboardView {
     readonly renewed: number;
   }[];
   readonly gate1: Gate1View | null;
+  /** M14d: money received in each of the last six months (live), oldest first. */
+  readonly receivedByMonth: readonly ReceivedMonth[];
+  /** M14d: units by shown status for each property the reader sees (live). */
+  readonly occupancyByProperty: readonly {
+    readonly propertyId: string;
+    readonly name: string;
+    readonly occupancy: OccupancySummary;
+  }[];
   readonly filterOptions: {
     readonly owners: readonly { readonly id: string; readonly name: string }[];
     readonly properties: readonly { readonly id: string; readonly name: string }[];
@@ -127,6 +139,8 @@ export interface DashboardRow {
 export const DASHBOARD_TEMPLATE = { key: 'reporting.dashboard', version: 2 } as const;
 const DOWNLOAD_MS = 300_000;
 const EXPIRY_MONTHS = [3, 6, 12] as const;
+/** M14d: the chart's months, the current one included. */
+const RECEIVED_MONTHS = 6;
 /** The renewal lease is being prepared or signed (DA-02). */
 const OFFERED = ['draft', 'pending_signatures'];
 /** The renewal lease is signed: the tenancy carries on. */
@@ -377,6 +391,8 @@ export class DashboardService {
       expiries,
       // Company-wide figures: only for people who see the whole company (decision 15).
       gate1: this.policy.scopeFor(staff) === null ? await this.gate1.latestIn(tx, month) : null,
+      receivedByMonth: await this.receivedIn(tx, today, filters),
+      occupancyByProperty: await this.occupancyByPropertyIn(tx, filters),
       filterOptions: await this.filterOptionsIn(tx),
     } satisfies DashboardView;
   }
@@ -407,8 +423,8 @@ export class DashboardService {
     return rows.rows;
   }
 
-  /** Units by their shown status (PR-06), live: occupancy from leases wins (decision 12, choice 14). */
-  private async occupancyIn(tx: Tx, filters: DashboardFilters): Promise<OccupancySummary> {
+  /** The units the dashboard counts: not archived, and within the filters. */
+  private unitWhere(filters: DashboardFilters): SQL[] {
     const where: SQL[] = [sql`u.archived_at is null`, sql`p.archived_at is null`];
     if (filters.ownerId)
       where.push(
@@ -419,14 +435,104 @@ export class DashboardService {
     if (filters.propertyId) where.push(sql`u.property_id = ${filters.propertyId}::uuid`);
     if (filters.region) where.push(sql`p.region = ${filters.region}`);
     if (filters.unitType) where.push(sql`u.unit_type = ${filters.unitType}`);
+    return where;
+  }
+
+  /** Units by their shown status (PR-06), live: occupancy from leases wins (decision 12, choice 14). */
+  private async occupancyIn(tx: Tx, filters: DashboardFilters): Promise<OccupancySummary> {
     const rows = await tx.execute<{ status: DisplayStatus; n: number }>(
       sql`select ${DISPLAY_STATUS_SQL} as status, count(*)::int as n from unit u
           join property p on p.company_id = u.company_id and p.id = u.property_id
-          where ${sql.join(where, sql` and `)} group by 1`,
+          where ${sql.join(this.unitWhere(filters), sql` and `)} group by 1`,
     );
     const counts: Partial<Record<DisplayStatus, number>> = {};
     for (const r of rows.rows) counts[r.status] = (counts[r.status] ?? 0) + Number(r.n);
     return occupancyOf(counts);
+  }
+
+  /**
+   * M14d (DA-01, PR-06): the same count for each property, over the same units, so the properties
+   * add up to `occupancy`. A property with no unit to count is not listed. The largest property
+   * comes first.
+   */
+  private async occupancyByPropertyIn(
+    tx: Tx,
+    filters: DashboardFilters,
+  ): Promise<DashboardView['occupancyByProperty']> {
+    const rows = await tx.execute<{ id: string; name: string; status: DisplayStatus; n: number }>(
+      sql`select p.id, p.name, ${DISPLAY_STATUS_SQL} as status, count(*)::int as n from unit u
+          join property p on p.company_id = u.company_id and p.id = u.property_id
+          where ${sql.join(this.unitWhere(filters), sql` and `)}
+          group by p.id, p.name, 3 order by p.name, p.id`,
+    );
+    const byProperty = new Map<
+      string,
+      { name: string; counts: Partial<Record<DisplayStatus, number>> }
+    >();
+    for (const r of rows.rows) {
+      const entry = byProperty.get(r.id) ?? { name: r.name, counts: {} };
+      entry.counts[r.status] = (entry.counts[r.status] ?? 0) + Number(r.n);
+      byProperty.set(r.id, entry);
+    }
+    // The largest first, then by name: a card that lists only the first few shows the properties
+    // that carry most of the portfolio.
+    return [...byProperty.entries()]
+      .map(([propertyId, entry]) => ({
+        propertyId,
+        name: entry.name,
+        occupancy: occupancyOf(entry.counts),
+      }))
+      .sort(
+        (a, b) =>
+          b.occupancy.units - a.occupancy.units ||
+          a.name.localeCompare(b.name, 'en') ||
+          a.propertyId.localeCompare(b.propertyId),
+      );
+  }
+
+  /**
+   * M14d (DA-01; plan 12.2, decision 1): money received in each of the last six months, by the
+   * day it was received, reversed payments and opening balances left out, as Gate 1's digital
+   * share and the payments list count it. The reader's scope is the payment table's own (RLS).
+   * The property filter is the payments list's (the payment's property, or its match's); the owner
+   * filter also counts money into the agency's account once it is matched to that owner's lease.
+   * A receipt tied to no property is left out when the property, region or unit-type filter is set.
+   */
+  private async receivedIn(
+    tx: Tx,
+    today: string,
+    filters: DashboardFilters,
+  ): Promise<ReceivedMonth[]> {
+    const months = monthsEndingAt(today, RECEIVED_MONTHS);
+    const from = (months[0] as ReportMonth).firstDay;
+    const until = (months[months.length - 1] as ReportMonth).lastDay;
+    const where: SQL[] = [
+      sql`p.received_on between ${from}::date and ${until}::date`,
+      sql`p.source_type <> 'opening_balance'`,
+      sql`not exists (select 1 from payment_reversal r
+                      where r.company_id = p.company_id and r.payment_id = p.id)`,
+    ];
+    // Money into the agency's account names no owner until it is matched: then it is the owner's
+    // whose book the match posted to, which is also how an owner's user comes to see it.
+    if (filters.ownerId)
+      where.push(sql`coalesce(p.owner_id, bk.owner_id) = ${filters.ownerId}::uuid`);
+    if (filters.propertyId)
+      where.push(sql`coalesce(p.property_id, m.property_id) = ${filters.propertyId}::uuid`);
+    if (filters.region) where.push(sql`pr.region = ${filters.region}`);
+    if (filters.unitType) where.push(sql`u.unit_type = ${filters.unitType}`);
+    const rows = await tx.execute<{ received_on: string; amount_minor: number }>(
+      sql`select p.received_on::text as received_on, p.amount_minor from payment p
+          left join payment_match m on m.company_id = p.company_id and m.payment_id = p.id
+          left join book bk on bk.company_id = m.company_id and bk.id = m.book_id
+          left join property pr on pr.company_id = p.company_id
+            and pr.id = coalesce(p.property_id, m.property_id)
+          left join unit u on u.company_id = p.company_id and u.id = coalesce(p.unit_id, m.unit_id)
+          where ${sql.join(where, sql` and `)}`,
+    );
+    return receivedByMonth(
+      rows.rows.map((r) => ({ receivedOn: r.received_on, amountMinor: Number(r.amount_minor) })),
+      months,
+    );
   }
 
   /**

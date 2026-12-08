@@ -4,17 +4,20 @@ import { StyleSheet, View } from 'react-native';
 import { api } from './api';
 import {
   dueNowLabel,
+  formatDate,
   formatMoney,
   formatTime,
+  monthsPaidLabel,
   nextDueLabel,
   paidUntilLabel,
   rentToCome,
+  termStrip,
 } from './format';
 import { openFetchedUrl } from './open-url';
 import { toProblem, type Problem } from './problems';
 import { useSession } from './session';
 import { space } from './theme';
-import { Button, Code, ErrorText, Fact, HeroRule, LeadCard, Small } from './ui';
+import { Button, Code, ErrorText, Fact, HeroRule, LeadCard, MonthStrip, Small } from './ui';
 import { useCachedLoad } from './use-cached-load';
 
 /** Leases that can have money on them: signed, in force, or over with something still owed. */
@@ -34,6 +37,9 @@ function payLinkMessage(problem: Problem): string {
  * pay link and opens the pay page in the app's browser, as To sign does; the link is used once and
  * never kept. The figures reload when the person comes back (`refreshTick`), and, offline, the
  * last copy shows with when it was fetched.
+ *
+ * Under paid-until sits the strip of the term's months and "3 of 12 months paid" (M14 plan 12.5),
+ * when the API sends the term.
  *
  * With rent due the money is an evergreen hero: the figure large, and Pay in gold (M14 plan 4.5).
  * With nothing due it is a plain part of a white card. Which it is comes from the API's own
@@ -125,6 +131,9 @@ export function TenancyMoney({
   }
   const figures = view.data;
   const due = figures.dueNowMinor > 0;
+  // The months of the term (M14 plan 12.5). An API from before part d sends no `term`, and the
+  // card is then as it was.
+  const strip = termStrip(figures.term, figures.partial, figures.fetchedAt);
   const money = (
     <View style={due ? styles.moneyDue : styles.money} testID="tenancy-money">
       <Fact label="Due now" value={dueNowLabel(figures.dueNowMinor)} testID="due-now" emphasis />
@@ -134,6 +143,17 @@ export function TenancyMoney({
         value={paidUntilLabel(figures.paidUntil, figures.partial)}
         testID="paid-until"
       />
+      {strip && figures.term ? (
+        <View style={styles.term} testID="term">
+          <MonthStrip marks={strip.marks} testID="month-strip" />
+          <Small testID="months-paid">
+            {monthsPaidLabel(figures.term)}
+            {strip.from
+              ? `. The strip shows the ${strip.marks.length} months from ${formatDate(strip.from)}.`
+              : ''}
+          </Small>
+        </View>
+      ) : null}
       <Fact
         label="Next payment"
         value={nextDueLabel(figures.nextDue, rentToCome(status, endDate, figures.paidUntil))}
@@ -185,12 +205,15 @@ export function TenancyMoney({
 /**
  * About the figures' height on a phone, less the card's own padding. Measured on the web with
  * the M14 styles: a hero with Pay and a payment reference stands 317 to 329 points tall, and the
- * plain figures with nothing due 244. This holds 297, nearer the hero, where Pay is.
+ * plain figures with nothing due 244. The months strip and its line of words (M14 plan 12.5) add
+ * 44 to the hero and 40 to the plain figures: 8 of strip, a 20-point line, and the gaps. This
+ * holds 337, nearer the hero, where Pay is.
  */
-const FIGURES_HEIGHT = 265;
+const FIGURES_HEIGHT = 305;
 
 const styles = StyleSheet.create({
   money: { gap: space(2) },
   moneyDue: { gap: space(3) },
   moneyLoading: { minHeight: FIGURES_HEIGHT },
+  term: { gap: space(1) },
 });

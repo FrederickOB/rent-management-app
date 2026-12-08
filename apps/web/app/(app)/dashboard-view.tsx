@@ -5,7 +5,7 @@ import { ArrowRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '@/components/app-context';
-import { ShareBar, StackBar } from '@/components/bars';
+import { MonthBars, ShareBar, StackBar, UnitSquares } from '@/components/bars';
 import { LoadFailed, Loading } from '@/components/load-state';
 import { textLink } from '@/components/link-styles';
 import { FilterBar } from '@/components/templates';
@@ -18,6 +18,15 @@ import { api } from '@/lib/api';
 import { startDownload } from '@/lib/browser-files';
 import { formatBusinessDate } from '@/lib/business-dates';
 import { isReadOnlyRefusal, toProblem } from '@/lib/errors';
+import {
+  legendFor,
+  occupancyWords,
+  PROPERTY_ROWS,
+  receivedRows,
+  receivedSpanText,
+  UNIT_SQUARES,
+  unitSquares,
+} from '@/lib/figures';
 import { formatTime } from '@/lib/format';
 import { monthLabel } from '@/lib/rent-tax';
 import {
@@ -135,6 +144,9 @@ export function DashboardView({
     );
 
   const fo = data.filterOptions;
+  // M14d: absent from an API built before part d; the page then stays as part b left it.
+  const received = data.receivedByMonth?.length ? data.receivedByMonth : null;
+  const properties = data.occupancyByProperty ?? null;
   return (
     <section aria-labelledby="dashboard-title" className="space-y-4" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -253,30 +265,60 @@ export function DashboardView({
             </p>
           ) : null}
         </div>
-        <div
-          className="space-y-3 border-t border-hero-track pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10"
-          data-testid="figure-paid-until"
-        >
-          <p className="text-sm font-medium text-hero-muted-foreground">Paid up to date</p>
-          <p
-            className="text-3xl font-semibold tracking-[-0.03em] tabular-nums"
-            data-testid="figure-value"
+        {received ? (
+          // M14d: the six months to today, by the day the money arrived (Gate 1's basis). Every
+          // amount and bar length is the API's.
+          <div
+            className="space-y-3 border-t border-hero-track pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10"
+            data-testid="figure-received"
           >
-            {ratioText(data.paidUntilCoverage.rate)}
-          </p>
-          <ShareBar
-            bps={data.paidUntilCoverage.rate.bps}
-            label="Paid up to date"
-            tone="heroQuiet"
-          />
-          <p className="text-sm text-hero-muted-foreground">
-            {ratioCounts(data.paidUntilCoverage.rate)} occupied units paid until today or later;
-            median {monthsText(data.paidUntilCoverage.medianMonthsPaidAhead)} paid ahead
-          </p>
-        </div>
+            <p className="text-sm font-medium text-hero-muted-foreground" id="received-title">
+              Money received by month
+            </p>
+            <div role="group" aria-labelledby="received-title">
+              <MonthBars rows={receivedRows(received)} />
+            </div>
+            <p className="text-xs text-hero-muted-foreground">
+              {receivedSpanText(received)}, by the day the money arrived; reversed payments left
+              out. {monthLabel(data.collectionRate.month)} runs to today.
+            </p>
+          </div>
+        ) : (
+          <div
+            className="space-y-3 border-t border-hero-track pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10"
+            data-testid="figure-paid-until"
+          >
+            <p className="text-sm font-medium text-hero-muted-foreground">Paid up to date</p>
+            <p
+              className="text-3xl font-semibold tracking-[-0.03em] tabular-nums"
+              data-testid="figure-value"
+            >
+              {ratioText(data.paidUntilCoverage.rate)}
+            </p>
+            <ShareBar
+              bps={data.paidUntilCoverage.rate.bps}
+              label="Paid up to date"
+              tone="heroQuiet"
+            />
+            <p className="text-sm text-hero-muted-foreground">
+              {ratioCounts(data.paidUntilCoverage.rate)} occupied units paid until today or later;
+              median {monthsText(data.paidUntilCoverage.medianMonthsPaidAhead)} paid ahead
+            </p>
+          </div>
+        )}
       </HeroCard>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {received ? (
+          <Figure
+            testId="figure-paid-until"
+            title="Paid up to date"
+            value={ratioText(data.paidUntilCoverage.rate)}
+            detail={`${ratioCounts(data.paidUntilCoverage.rate)} occupied units paid until today or later; median ${monthsText(data.paidUntilCoverage.medianMonthsPaidAhead)} paid ahead`}
+          >
+            <ShareBar bps={data.paidUntilCoverage.rate.bps} label="Paid up to date" />
+          </Figure>
+        ) : null}
         <Figure
           testId="figure-arrears"
           title="Arrears"
@@ -383,6 +425,77 @@ export function DashboardView({
           />
         ) : null}
       </div>
+
+      {properties?.length ? (
+        <Card data-testid="figure-properties">
+          <CardHeader
+            title="Properties"
+            description="Each property’s units by status, live from the register and the leases."
+            actions={
+              links.occupancy ? (
+                <Link href={links.occupancy} className={textLink}>
+                  See the portfolio
+                </Link>
+              ) : null
+            }
+          />
+          <CardBody className="space-y-4">
+            <ul className="divide-y divide-border" aria-label="Properties">
+              {properties.slice(0, PROPERTY_ROWS).map((property) => {
+                const squares = unitSquares(property.occupancy);
+                return (
+                  <li
+                    key={property.propertyId}
+                    className="grid gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] md:items-center"
+                    data-testid="property-occupancy"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {property.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {occupancyWords(property.occupancy)}
+                      </p>
+                    </div>
+                    {squares ? (
+                      <UnitSquares squares={squares} />
+                    ) : (
+                      // More units than squares can show: the same counts as one bar.
+                      <StackBar
+                        label={`${property.name}: ${occupancyWords(property.occupancy)}`}
+                        parts={UNIT_SQUARES.map((s) => ({
+                          key: s.key,
+                          amount: property.occupancy[s.key],
+                          className: s.className,
+                        }))}
+                      />
+                    )}
+                    <p className="text-sm whitespace-nowrap tabular-nums md:text-right">
+                      <span className="font-semibold">{ratioText(property.occupancy.rate)}</span>{' '}
+                      <span className="text-muted-foreground">
+                        occupied, {ratioCounts(property.occupancy.rate)} lettable
+                      </span>
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+            {properties.length > PROPERTY_ROWS ? (
+              <p className="text-sm text-muted-foreground" data-testid="properties-more">
+                Showing the {PROPERTY_ROWS} largest of {properties.length} properties.
+              </p>
+            ) : null}
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {legendFor(properties.slice(0, PROPERTY_ROWS)).map((s) => (
+                <li key={s.key} className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className={`size-2.5 rounded-[3px] ${s.className}`} />
+                  {s.label}
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      ) : null}
 
       {lists}
 

@@ -4,8 +4,12 @@ import { Implement, implement } from '@orpc/nest';
 import { contract, type Me } from '@rent/contracts';
 import { companyOf, roleOf } from '@rent/domain/policy';
 import { invalid } from '@rent/server/core';
-import { MembershipsService } from '@rent/server/companies';
+import { ApprovalsService } from '@rent/server/approvals';
+import { BillingReadService } from '@rent/server/billing';
+import { MembershipsService, staffActor } from '@rent/server/companies';
 import { IdentityService, type ResolvedSession } from '@rent/server/identity';
+import { PolicyService } from '@rent/server/policy';
+import { TasksService } from '@rent/server/tasks';
 import { AllowStates } from '../http/guards';
 import { Ctx, type RequestContext } from '../http/request-context';
 
@@ -41,7 +45,30 @@ export class MeController {
     @Inject(IdentityService) private readonly identity: IdentityService,
     @Inject(ArtisansService) private readonly staffAlerts: ArtisansService,
     @Inject(MembershipsService) private readonly memberships: MembershipsService,
+    @Inject(PolicyService) private readonly policy: PolicyService,
+    @Inject(ApprovalsService) private readonly approvals: ApprovalsService,
+    @Inject(TasksService) private readonly tasks: TasksService,
+    @Inject(BillingReadService) private readonly billing: BillingReadService,
   ) {}
+
+  /**
+   * M14d (plan 12.4): the counts beside the menu's Approvals, Tasks and Unmatched receipts, for
+   * staff. Each comes from its own module's service, which checks its page's permission through
+   * PolicyService; a page the reader may not open is asked nothing and answers null.
+   */
+  @Implement(contract.me.workCounts)
+  workCounts(@Ctx() ctx: RequestContext) {
+    return implement(contract.me.workCounts).handler(async () => {
+      const staff = staffActor(ctx.actor);
+      const may = (action: 'approval.view' | 'tasks.read' | 'billing.view') =>
+        this.policy.can(staff, action).allowed;
+      return {
+        approvalsOpen: may('approval.view') ? await this.approvals.countOpen(staff) : null,
+        tasksMineOpen: may('tasks.read') ? await this.tasks.countMineOpen(staff) : null,
+        unmatched: may('billing.view') ? await this.billing.unmatchedSummary(staff) : null,
+      };
+    });
+  }
 
   /** Founder D2 (M11): invitations waiting for the signed-in person. */
   @AllowStates('company_required', 'ready')

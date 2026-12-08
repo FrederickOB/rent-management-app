@@ -11,11 +11,14 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { inkOnWhite, isHexColour, textOn } from '@/lib/colour';
+import { countPills, type CountPill } from '@/lib/figures';
 import { initials } from '@/lib/format';
 import {
   groupOpen,
@@ -26,6 +29,8 @@ import {
 } from '@/lib/menu-groups';
 import { activeNavHref } from '@/lib/nav-match';
 import { companyFeatures } from '@/lib/plan';
+import { allowed } from '@/lib/policy';
+import { createWorkCountsStore } from '@/lib/work-counts-store';
 import { AppProvider } from './app-context';
 import { CommandPalette } from './command-palette';
 import { navFor, navSections, type NavSection } from './nav';
@@ -33,6 +38,14 @@ import { navIcon } from './nav-icons';
 import { SignOutButton } from './sign-out-button';
 import { SubscriptionBanner } from './subscription-banner';
 import { Dialog, DialogTitle, DialogTrigger, SheetContent } from './ui/dialog';
+
+/** What the server sends for the counts: none, as on a first render in the browser. */
+const noCounts = (): null => null;
+
+/** The menu entries that carry a count (M14d). */
+const COUNTED_PAGES: readonly string[] = ['/approvals', '/tasks', '/payments/unmatched'];
+/** What each count's page needs (the API checks the same, and answers null without it). */
+const COUNT_ACTIONS = ['approval.view', 'tasks.read', 'billing.view'] as const;
 
 const PLATFORM_PRIMARY = '#0F766E';
 const PLATFORM_ACCENT = '#F59E0B';
@@ -86,6 +99,7 @@ function MainNav({
   onToggle,
   onNavigate,
   className,
+  pills = {},
 }: {
   readonly sections: readonly NavSection[];
   readonly activeHref: string | null;
@@ -93,6 +107,8 @@ function MainNav({
   readonly onToggle: (group: FoldingGroup) => void;
   readonly onNavigate?: () => void;
   readonly className?: string;
+  /** M14d: counts beside entries, by the entry's link (lib/figures countPills). */
+  readonly pills?: Readonly<Record<string, CountPill>>;
 }) {
   const ref = useRef<HTMLElement>(null);
   // The sidebar and the sheet each draw the menu, so each needs its own ids for aria-controls.
@@ -149,8 +165,9 @@ function MainNav({
               {section.items.map((item) => {
                 const current = item.href === activeHref;
                 const Icon = navIcon(item.href);
+                const pill = pills[item.href];
                 return (
-                  <li key={`${item.href}-${item.label}`}>
+                  <li key={`${item.href}-${item.label}`} className="relative">
                     <Link
                       href={item.href}
                       aria-current={current ? 'page' : undefined}
@@ -177,8 +194,19 @@ function MainNav({
                             : 'text-muted-foreground group-hover:text-foreground',
                         )}
                       />
-                      <span className="min-w-0">{item.label}</span>
+                      <span className={cn('min-w-0', pill && 'pr-9')}>{item.label}</span>
                     </Link>
+                    {pill ? (
+                      // Beside the link, not inside it: the link keeps its name ("Approvals"), and
+                      // a screen reader hears the count after it.
+                      <span
+                        className="pointer-events-none absolute top-1/2 right-2 inline-flex min-w-6 -translate-y-1/2 items-center justify-center rounded-pill bg-primary-soft px-1.5 py-0.5 text-xs font-semibold tabular-nums text-primary-soft-foreground"
+                        data-testid="nav-count"
+                      >
+                        <span aria-hidden="true">{pill.text}</span>
+                        <span className="sr-only">{pill.words}</span>
+                      </span>
+                    ) : null}
                   </li>
                 );
               })}
@@ -200,9 +228,46 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
   );
   const membership = me.memberships.find((m) => m.companyId === me.activeCompanyId);
   const companyName = company?.displayName ?? membership?.companyName ?? null;
+  // M14d: the menu's counts, read again whenever a page opens. Asked only by someone whose menu
+  // has one of the three pages and whom the policy lets read one of them: a company's staff, so
+  // never the platform console. The menu never waits for them, and a failure leaves it as it
+  // is, without pills.
+  const wantsCounts =
+    items.some((item) => COUNTED_PAGES.includes(item.href)) &&
+    COUNT_ACTIONS.some((action) => allowed(me, action));
+  //
+  // They are kept in a store, not in the app's context: a context value that changed a moment
+  // after every page load would re-render every page, and make React draw again any part of
+  // one the server is still sending (lib/work-counts-store).
+  const [countsStore] = useState(createWorkCountsStore);
+  useEffect(() => {
+    if (!wantsCounts) {
+      countsStore.set(null);
+      return;
+    }
+    let current = true;
+    api()
+      .me.workCounts()
+      .then(
+        (counts) => {
+          if (current) countsStore.set(counts);
+        },
+        () => undefined,
+      );
+    return () => {
+      current = false;
+    };
+  }, [wantsCounts, pathname, me.activeCompanyId, countsStore]);
+  const workCounts = useSyncExternalStore(countsStore.subscribe, countsStore.get, noCounts);
+  const pills = useMemo(() => countPills(workCounts), [workCounts]);
   const context = useMemo(
-    () => ({ me, company, timeZone: company?.timeZone ?? DEFAULT_TIME_ZONE }),
-    [me, company],
+    () => ({
+      me,
+      company,
+      timeZone: company?.timeZone ?? DEFAULT_TIME_ZONE,
+      workCountsStore: countsStore,
+    }),
+    [me, company, countsStore],
   );
 
   const sections = useMemo(() => navSections(items), [items]);
@@ -264,6 +329,7 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
                     activeHref={activeHref}
                     isOpen={isOpen}
                     onToggle={toggle}
+                    pills={pills}
                     onNavigate={() => setMenuOpen(false)}
                     className="px-2 pb-6"
                   />
@@ -309,6 +375,7 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
             activeHref={activeHref}
             isOpen={isOpen}
             onToggle={toggle}
+            pills={pills}
             className="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] md:block"
           />
 
