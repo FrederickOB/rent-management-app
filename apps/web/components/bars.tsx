@@ -3,7 +3,16 @@ import { barParts, bpsText } from '@/lib/reporting';
 
 // Plain bars drawn with flex weights (M9 decision 12: no chart library). The browser shares the
 // width out between the parts, so nothing is divided here, and every bar has its figure in text
-// beside it: the bar is never the only way to read it.
+// beside it: the bar is never the only way to read it. The fills are tokens (ADR-018): a chart
+// never takes a company's colour.
+
+const SHARE_FILLS = {
+  brand: 'bg-primary',
+  amber: 'bg-warning',
+  red: 'bg-destructive',
+  hero: 'bg-highlight',
+  heroQuiet: 'bg-hero-muted-foreground',
+} as const;
 
 /** A share out of the whole, from basis points; "—" with no bar when there is nothing to show. */
 export function ShareBar({
@@ -14,23 +23,25 @@ export function ShareBar({
   readonly bps: number | null;
   /** The accessible name: what the share is of. */
   readonly label: string;
-  readonly tone?: 'brand' | 'amber' | 'red';
+  /** `hero` and `heroQuiet` are for a bar drawn on a hero (ADR-018): gold or mint on its track. */
+  readonly tone?: 'brand' | 'amber' | 'red' | 'hero' | 'heroQuiet';
 }) {
+  const onHero = tone === 'hero' || tone === 'heroQuiet';
   const parts = barParts(bps);
   return (
     <div
       role="img"
       aria-label={`${label}: ${bpsText(bps)}`}
-      className="flex h-3 w-full overflow-hidden rounded-full border border-slate-300 bg-slate-100"
+      className={cn(
+        'flex h-2.5 w-full overflow-hidden rounded-pill',
+        onHero ? 'bg-hero-track' : 'bg-muted ring-1 ring-border ring-inset',
+      )}
       data-testid="share-bar"
     >
       {parts ? (
         <>
           <span
-            className={cn(
-              'block h-full',
-              tone === 'brand' ? 'bg-brand' : tone === 'amber' ? 'bg-amber-500' : 'bg-red-600',
-            )}
+            className={cn('block h-full rounded-pill', SHARE_FILLS[tone])}
             style={{ flexGrow: parts.filled, flexBasis: 0 }}
           />
           <span className="block h-full" style={{ flexGrow: parts.empty, flexBasis: 0 }} />
@@ -60,7 +71,7 @@ export function StackBar({
     <div
       role="img"
       aria-label={label}
-      className="flex h-3 w-full overflow-hidden rounded-full border border-slate-300 bg-slate-100"
+      className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-pill bg-muted"
       data-testid="stack-bar"
     >
       {shown.map((p) => (

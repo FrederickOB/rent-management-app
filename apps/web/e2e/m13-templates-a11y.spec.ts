@@ -74,3 +74,16 @@ test.describe('NFR-A M13 templates, WCAG 2.2 A and AA', () => {
     await expectAccessible(page, testInfo, 'phone menu');
   });
 });
+
+// M14 plan section 6 (ADR-018): the new dashboard. White and mint on the evergreen hero, gold on
+// it, the ageing bar and the two short lists, once their figures have loaded.
+test.describe('NFR-A M14 the dashboard, WCAG 2.2 A and AA', () => {
+  test('Home with the hero, the figures and the two lists', async ({ page }, testInfo) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    await expect(page.getByTestId('figure-collection')).toBeVisible();
+    await expect(page.getByTestId('figure-arrears')).toBeVisible();
+    await expect(page.getByTestId('home-longest-overdue').getByRole('list')).toBeVisible();
+    await expect(page.getByTestId('home-latest-receipts').getByRole('list')).toBeVisible();
+    await expectAccessible(page, testInfo, 'the dashboard');
+  });
+});

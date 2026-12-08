@@ -10,14 +10,17 @@ export {
   cssDeclarations,
   cssName,
   cssRadiusVariables,
+  cssShadowVariables,
 } from './css';
 export {
   font,
   MIN_TOUCH_TARGET,
   radius,
+  shadow,
   space,
   SPACE_UNIT,
   type,
   weight,
+  type ShadowStep,
   type TypeStep,
 } from './scale';

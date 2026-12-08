@@ -71,9 +71,10 @@ export interface AppShellProps {
  * "Main" navigation.
  *
  * The current page is marked four ways, so colour is never the only sign (WCAG 1.4.1): a bar at
- * the entry's left edge, a pale tint of the company's colour behind it, its icon in that colour and
- * a bold label; and `aria-current` for assistive technology. The bar and icon use the company's
- * colour darkened, where it must be, to read on white (lib/colour inkOnWhite).
+ * the entry's left edge, a white pill raised off the tinted page behind it (ADR-018), its icon in
+ * the company's colour and a bold label; and `aria-current` for assistive technology. The bar and
+ * icon use the company's colour darkened, where it must be, to read on white (lib/colour
+ * inkOnWhite).
  *
  * Groups fold (founder, 2026-12-07): each heading is a button that opens and closes its links, and
  * the group holding the current page opens by itself (lib/menu-groups).
@@ -128,7 +129,7 @@ function MainNav({
                 aria-expanded={open}
                 aria-controls={listId}
                 onClick={() => onToggle(key)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:min-h-8"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground md:min-h-8"
               >
                 <span>{section.label}</span>
                 <ChevronRightIcon
@@ -155,16 +156,16 @@ function MainNav({
                       aria-current={current ? 'page' : undefined}
                       onClick={onNavigate}
                       className={cn(
-                        'group relative flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-sm transition-colors md:min-h-8',
+                        'group relative flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-sm transition-colors md:min-h-9',
                         current
-                          ? 'bg-brand-ink/10 font-semibold text-foreground'
-                          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                          ? 'bg-card font-semibold text-foreground shadow-raised ring-1 ring-border/70'
+                          : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
                       )}
                     >
                       {current ? (
                         <span
                           aria-hidden="true"
-                          className="absolute inset-y-2 left-0 w-1 rounded-pill bg-brand-ink"
+                          className="absolute inset-y-2.5 left-0 w-1 rounded-pill bg-brand-ink"
                         />
                       ) : null}
                       <Icon
@@ -228,40 +229,29 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
     document.cookie = openGroupsCookie(next.saved, window.location.protocol === 'https:');
   };
 
-  // From md up the header stays at the top and the sidebar sits below it, as tall as the rest of
-  // the window. The header wraps on a narrow window, so its height is measured, onto the document:
-  // the sidebar reads it, and so does the page's scroll padding (globals.css).
-  const headerRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const header = headerRef.current;
-    if (!header || typeof ResizeObserver === 'undefined') return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() =>
-      root.style.setProperty('--shell-header-height', `${header.offsetHeight}px`),
-    );
-    observer.observe(header);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty('--shell-header-height');
-    };
-  }, []);
-
+  // The frame (ADR-018; M14 plan 4.2). From md up: a side column on the tinted page (the company's
+  // block in its own colour, the palette's field, the menu, the person) and the content on a raised
+  // white sheet. On a phone the same elements stack: the company's block is the top bar, with the
+  // Menu button, and the menu is the sheet. One DOM order serves both, so every test id is on the
+  // page once.
   return (
     <AppProvider value={context}>
-      <div className="flex min-h-screen flex-col" style={brandStyle(company)}>
+      <div
+        className="min-h-dvh md:grid md:grid-cols-[16.5rem_minmax(0,1fr)]"
+        style={brandStyle(company)}
+      >
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2"
         >
           Skip to content
         </a>
-        <header
-          ref={headerRef}
-          data-testid="app-header"
-          className="bg-brand text-brand-contrast md:sticky md:top-0 md:z-30"
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-            <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto">
+        <div className="flex flex-col md:sticky md:top-0 md:h-dvh md:gap-3 md:py-3 md:pl-3">
+          <header
+            data-testid="app-header"
+            className="bg-brand text-brand-contrast md:rounded-card md:shadow-raised"
+          >
+            <div className="flex min-w-0 items-center gap-3 px-4 py-2.5 md:px-3 md:py-3">
               <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
                 <DialogTrigger className="inline-flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-brand-contrast/15 md:hidden">
                   <MenuIcon aria-hidden="true" className="size-5" />
@@ -295,7 +285,10 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
                 </span>
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold" data-testid="shell-company-name">
+                <p
+                  className="truncate text-sm font-semibold tracking-tight"
+                  data-testid="shell-company-name"
+                >
                   {companyName ?? 'No company'}
                 </p>
                 {company ? (
@@ -305,39 +298,53 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
                 ) : null}
               </div>
             </div>
-            <CommandPalette
-              sections={sections}
-              className="order-last w-full sm:order-none sm:w-72"
-            />
-            <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto sm:justify-end">
-              <p className="max-w-48 truncate text-sm font-medium" data-testid="shell-person">
-                {me.name}
-              </p>
-              {me.memberships.length > 1 ? (
-                <Link href="/choose-company" className="text-sm underline underline-offset-2">
-                  Switch company
-                </Link>
-              ) : null}
-              <SignOutButton />
-            </div>
-          </div>
-        </header>
+          </header>
 
-        <div className="flex flex-1">
+          <div className="px-4 pt-3 md:px-0 md:pt-0">
+            <CommandPalette sections={sections} className="w-full" />
+          </div>
+
           <MainNav
             sections={sections}
             activeHref={activeHref}
             isOpen={isOpen}
             onToggle={toggle}
-            className="hidden w-64 shrink-0 border-r border-border bg-card px-2 py-4 [scrollbar-width:thin] md:sticky md:top-[var(--shell-header-height,4rem)] md:block md:h-[calc(100dvh-var(--shell-header-height,4rem))] md:self-start md:overflow-y-auto md:overscroll-contain"
+            className="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] md:block"
           />
-          <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-6xl space-y-6">
-              <SubscriptionBanner company={company} timeZone={context.timeZone} />
-              {children}
+
+          <div className="flex items-center gap-3 px-4 py-3 md:px-2 md:py-1">
+            <span
+              aria-hidden="true"
+              className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary-soft text-xs font-semibold text-primary-soft-foreground"
+            >
+              {initials(me.name) || '·'}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium" data-testid="shell-person">
+                {me.name}
+              </p>
+              {me.memberships.length > 1 ? (
+                <Link
+                  href="/choose-company"
+                  className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground fine:min-h-0"
+                >
+                  Switch company
+                </Link>
+              ) : null}
             </div>
-          </main>
+            <SignOutButton variant="ghost" />
+          </div>
         </div>
+
+        <main
+          id="main"
+          className="min-w-0 rounded-t-sheet bg-card px-4 py-6 shadow-sheet sm:px-6 md:m-2 md:min-h-[calc(100dvh-1rem)] md:rounded-sheet lg:px-8 lg:py-8"
+        >
+          <div className="mx-auto max-w-6xl space-y-6">
+            <SubscriptionBanner company={company} timeZone={context.timeZone} />
+            {children}
+          </div>
+        </main>
       </div>
     </AppProvider>
   );

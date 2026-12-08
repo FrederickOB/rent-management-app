@@ -21,6 +21,7 @@ import {
 } from '@/lib/server/session';
 import { daysLeftLabel, leaseStatusLabel } from '@/lib/tenancy-format';
 import { DashboardView } from './dashboard-view';
+import { HomeLists } from './home-lists';
 
 export default async function HomePage() {
   // The layout has already checked the session; these calls are cached for this request.
@@ -54,6 +55,10 @@ export default async function HomePage() {
     expiries: openable.has('/leases') ? '/leases/expiring' : null,
   };
 
+  const homeLists = (
+    <HomeLists payments={openable.has('/payments')} arrears={openable.has('/arrears')} />
+  );
+
   return (
     <>
       <PageHeader
@@ -77,8 +82,14 @@ export default async function HomePage() {
       <PendingInvitations />
       {/* Refresh is for agency admins, managers and landlords (M9 review), who manage leases. */}
       {dashboard ? (
-        <DashboardView canRefresh={allowed(me, 'lease.manage')} links={figureLinks} />
-      ) : null}
+        <DashboardView
+          canRefresh={allowed(me, 'lease.manage')}
+          links={figureLinks}
+          lists={homeLists}
+        />
+      ) : (
+        homeLists
+      )}
       {register ? (
         <Card data-testid="register-summary">
           <CardHeader
@@ -160,7 +171,9 @@ export default async function HomePage() {
           ) : null}
         </Card>
       ) : null}
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {/* On a phone the menu is behind the Menu button, so the sections are also listed here. From
+          md up the sidebar and the palette already do this job (M14 plan 4.4). */}
+      <ul className="grid gap-3 sm:grid-cols-2 md:hidden" aria-label="Sections">
         {sections.map((item) => (
           <li key={item.href}>
             <Card className="h-full transition-colors hover:border-foreground/30">

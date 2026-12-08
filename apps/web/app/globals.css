@@ -2,29 +2,37 @@
 @import 'tw-animate-css';
 
 /*
- * The design tokens (ADR-017), from packages/tokens. lib/tokens-parity.test.ts fails when a value
+ * A computer with a mouse: buttons and menu rows may be shorter there than a finger needs
+ * (ADR-018). Everywhere else they keep the 44-pixel touch target.
+ */
+@custom-variant fine (@media (width >= 48rem) and (pointer: fine));
+
+/*
+ * The design tokens (ADR-017, amended by ADR-018), from packages/tokens. lib/tokens-parity.test.ts fails when a value
  * here differs from the package, so change a colour there and copy it here, never only here.
  *
  * Company branding arrives at run time (AD-01): the app shell sets --brand-primary and the rest
  * from the company profile. The defaults below are the platform's own colours.
  */
 :root {
-  --background: #fafafa;
-  --foreground: #111111;
+  --background: #eef1ec;
+  --foreground: #0e1b18;
   --card: #ffffff;
-  --card-foreground: #111111;
+  --card-foreground: #0e1b18;
   --popover: #ffffff;
-  --popover-foreground: #111111;
-  --primary: #111111;
+  --popover-foreground: #0e1b18;
+  --primary: #0f6b5c;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #111111;
-  --muted: #f4f4f5;
-  --muted-foreground: #5f5f68;
-  --accent: #f4f4f5;
-  --accent-foreground: #111111;
-  --border: #e4e4e7;
-  --input: #8a8a93;
+  --primary-soft: #ddf0ea;
+  --primary-soft-foreground: #0b4a3f;
+  --secondary: #f6f8f5;
+  --secondary-foreground: #0e1b18;
+  --muted: #f6f8f5;
+  --muted-foreground: #4a5a55;
+  --accent: #f0f4f1;
+  --accent-foreground: #0e1b18;
+  --border: #e4e9e3;
+  --input: #788680;
   --ring: #0369a1;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
@@ -32,20 +40,39 @@
   --destructive-soft-foreground: #7f1d1d;
   --success: #15803d;
   --success-foreground: #ffffff;
-  --success-soft: #dcfce7;
-  --success-soft-foreground: #14532d;
+  --success-soft: #ddf0ea;
+  --success-soft-foreground: #0b4a3f;
   --warning: #b45309;
   --warning-foreground: #ffffff;
-  --warning-soft: #fef3c7;
+  --warning-soft: #fdf1d3;
   --warning-soft-foreground: #7a4a06;
   --info: #0369a1;
   --info-foreground: #ffffff;
   --info-soft: #e0f2fe;
   --info-soft-foreground: #0c4a6e;
-  --neutral-soft: #f4f4f5;
-  --neutral-soft-foreground: #3f3f46;
-  --radius-control: 6px;
-  --radius-card: 10px;
+  --neutral-soft: #f0f3ef;
+  --neutral-soft-foreground: #3a4743;
+  --hero: #0b3b33;
+  --hero-foreground: #ffffff;
+  --hero-muted-foreground: #a9d9cc;
+  --hero-track: #16574b;
+  --highlight: #f2b441;
+  --highlight-foreground: #2a1a00;
+  --ageing1: #f6d9a8;
+  --ageing2: #efa63a;
+  --ageing3: #c8501a;
+  --ageing4: #7c1d12;
+  --avatar-mint: #ddf0ea;
+  --avatar-mint-foreground: #0b4a3f;
+  --avatar-sand: #f6e9cf;
+  --avatar-sand-foreground: #6b4a0a;
+  --avatar-sky: #e3eef9;
+  --avatar-sky-foreground: #1d4e89;
+  --avatar-rose: #fbe6e0;
+  --avatar-rose-foreground: #8a2a12;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
   --radius-pill: 999px;
 
   --brand-primary: #0f766e;
@@ -64,6 +91,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -91,6 +120,24 @@
   --color-info-soft-foreground: var(--info-soft-foreground);
   --color-neutral-soft: var(--neutral-soft);
   --color-neutral-soft-foreground: var(--neutral-soft-foreground);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted-foreground: var(--hero-muted-foreground);
+  --color-hero-track: var(--hero-track);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-ageing1: var(--ageing1);
+  --color-ageing2: var(--ageing2);
+  --color-ageing3: var(--ageing3);
+  --color-ageing4: var(--ageing4);
+  --color-avatar-mint: var(--avatar-mint);
+  --color-avatar-mint-foreground: var(--avatar-mint-foreground);
+  --color-avatar-sand: var(--avatar-sand);
+  --color-avatar-sand-foreground: var(--avatar-sand-foreground);
+  --color-avatar-sky: var(--avatar-sky);
+  --color-avatar-sky-foreground: var(--avatar-sky-foreground);
+  --color-avatar-rose: var(--avatar-rose);
+  --color-avatar-rose-foreground: var(--avatar-rose-foreground);
 
   --color-brand: var(--brand-primary);
   --color-brand-contrast: var(--brand-on-primary);
@@ -104,10 +151,20 @@
   --color-brand-ink: var(--brand-ink, var(--brand-primary));
 
   --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Unit codes, receipt numbers and payment references (ADR-018). */
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-control: var(--radius-control);
   --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
+
+  /*
+   * Depth in three places only (ADR-018): the content sheet, a hero, the current menu entry. The
+   * values are packages/tokens' (lib/tokens-parity.test.ts).
+   */
+  --shadow-sheet: 0 1px 2px rgb(14 27 24 / 0.04), 0 8px 24px rgb(14 27 24 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(14 27 24 / 0.08), 0 2px 6px rgb(14 27 24 / 0.06);
 }
 
 @layer base {
@@ -143,13 +200,10 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 
-  /*
-   * From md up the shell's header stays on screen (M13 plan 4.4). The shell measures it, and the
-   * browser then keeps a focused field or a link's target clear of it (WCAG 2.2, 2.4.11).
-   */
-  @media (width >= 48rem) {
-    html {
-      scroll-padding-top: var(--shell-header-height, 0px);
-    }
+  /* Unit codes, receipt numbers and references (ADR-018): monospace, with the body's figures. */
+  code,
+  .font-mono {
+    font-feature-settings: normal;
+    font-variant-numeric: tabular-nums;
   }
 }

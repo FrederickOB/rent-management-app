@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { BRAND_TOKENS, cssColourVariables, cssName, cssRadiusVariables } from '@rent/tokens';
+import {
+  BRAND_TOKENS,
+  cssColourVariables,
+  cssName,
+  cssRadiusVariables,
+  cssShadowVariables,
+} from '@rent/tokens';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
@@ -45,5 +51,17 @@ describe('M13 tokens parity: the web stylesheet holds packages/tokens’ values 
       '--brand-on-accent',
     ]);
     expect([...declared.keys()].filter((name) => !known.has(name))).toEqual([]);
+  });
+});
+
+describe('M14 tokens parity: depth reaches the web stylesheet (ADR-018)', () => {
+  it.each(cssShadowVariables())('%s is the package’s', (name, value) => {
+    expect(css).toContain(`${name}: ${value};`);
+  });
+
+  it('maps every colour token to a Tailwind colour', () => {
+    const brand = new Set(BRAND_TOKENS.map(cssName));
+    for (const [name] of cssColourVariables('light').filter(([n]) => !brand.has(n)))
+      expect(css, name).toContain(`--color-${name.slice(2)}: var(${name});`);
   });
 });

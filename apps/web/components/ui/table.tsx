@@ -29,7 +29,7 @@ export function Th({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement
     <th
       scope="col"
       className={cn(
-        'bg-muted px-3 py-2 text-xs font-semibold whitespace-nowrap text-muted-foreground',
+        'bg-muted/70 px-4 py-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground',
         className,
       )}
       {...rest}
@@ -38,5 +38,5 @@ export function Th({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement
 }
 
 export function Td({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-3 py-3 align-top text-foreground', className)} {...rest} />;
+  return <td className={cn('px-4 py-3 align-top text-foreground', className)} {...rest} />;
 }

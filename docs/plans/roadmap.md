@@ -34,6 +34,7 @@ flowchart LR
     M11 --> M12a["M12a Deploy-ready"]
     M12a --> M12b["M12b First deployment"]
     M12a --> M13["M13 Redesign"]
+    M13 --> M14["M14 Bolder look"]
     AWS(["AWS account, domain, region"]) -.-> M12b
     TAX(["Tax adviser"]) -.-> M5
     LAW(["Property lawyer"]) -.-> M7
@@ -41,7 +42,7 @@ flowchart LR
     META(["Meta verification"]) -.-> M6
 ```
 
-Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, M10, M11, M12a, M12b, with M13 (the redesign) running while M12b waits for its outside inputs. With a second engineer, M6's adapters and inbox can start after M4a, using the fake providers.
+Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, M10, M11, M12a, M12b, with M13 (the redesign) running while M12b waits for its outside inputs. M14 (the bolder look) follows M13. With a second engineer, M6's adapters and inbox can start after M4a, using the fake providers.
 
 | Milestone | Requirement IDs | Depends on | Riskiest part |
 | --- | --- | --- | --- |
@@ -60,6 +61,7 @@ Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, 
 | M12a Deploy-ready | No new requirement IDs; the NFR evidence M11 left for deployment. Container images with the e2e suite run against them; infrastructure as code for staging and production (ADR-015); the AWS KMS adapter; the deploy pipeline; M11's carried items; pilot polish; the latency test page (M12 decisions 1 to 16) | M11 | Images that behave like the tested local stack; the `DEPLOYMENT` setting never letting fakes into production |
 | M12b First deployment | Staging and production on AWS (ADR-009), applied through the pipeline: RDS with 30-day point-in-time recovery, KMS, Secrets Manager, S3 Object Lock, CloudFront and WAF, uptime monitoring; staging passes the e2e suite, Lighthouse, the load test and the drills; a restore from AWS backups | M12a; your AWS account, a domain and the latency test; GitHub billing | Region choice; secrets and keys; the first restore from production backups |
 | M13 Redesign | No new requirement IDs; AD-01 (branding) and the NFRs for performance, devices and accessibility. One design system (ADR-017): shared tokens in `packages/tokens`; shadcn in `apps/web` with a new shell, four page templates and every page moved onto them; the no-login pages and the tenant app on the same tokens. Three parts: M13a foundations and reference pages, M13b web rollout, M13c links and tenant app (`docs/plans/M13.md`) | M12a | Every existing test pins the interface by role, label, test id and copy, and none may be edited to pass; the tenant web build and the no-login pages staying inside 1 MB |
+| M14 Bolder look | No new requirement IDs in parts a to c; AD-01 (branding) and the NFRs for performance, devices and accessibility. New token values and ADR-018: evergreen primary actions, heroes, depth, larger figures, monospace codes; a new web shell, dashboard and payments list; the pay page; the tenant Home hero and tab icons. Part d, if approved, adds read-only figures for DA-01, DA-02 and paid-until (`docs/plans/M14.md`) | M13, with pull request #25 merged | Three passed token tests pin values this changes; no figure may be added up in a browser; the tenant web build and the no-login pages staying inside 1 MB |
 
 ## Prompt amendments
 

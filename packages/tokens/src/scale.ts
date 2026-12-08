@@ -4,7 +4,10 @@
  * tenant app read the same values.
  */
 
-/** Six sizes, each with its line height. Nothing in the product sets a size outside this list. */
+/**
+ * Eight sizes, each with its line height. Nothing in the product sets a size outside this list.
+ * The last two are for the one figure a hero leads with (ADR-018).
+ */
 export const type = {
   caption: { size: 12, lineHeight: 16 },
   body: { size: 14, lineHeight: 20 },
@@ -12,6 +15,8 @@ export const type = {
   heading: { size: 20, lineHeight: 28 },
   title: { size: 24, lineHeight: 32 },
   display: { size: 30, lineHeight: 38 },
+  figure: { size: 36, lineHeight: 40 },
+  hero: { size: 48, lineHeight: 52 },
 } as const;
 
 export type TypeStep = keyof typeof type;
@@ -40,8 +45,25 @@ export function space(steps: number): number {
   return steps * SPACE_UNIT;
 }
 
-/** Corners: controls, cards and overlays, and fully round badges. */
-export const radius = { control: 6, card: 10, pill: 999 } as const;
+/** Corners: controls; cards and overlays; the content sheet and heroes; fully round badges (ADR-018). */
+export const radius = { control: 10, card: 16, sheet: 20, pill: 999 } as const;
+
+/**
+ * Depth, in three places only: the content sheet, a hero and the current menu entry (ADR-018).
+ * Cards inside the sheet keep a hairline and no shadow. Each has its CSS value and React Native's.
+ */
+export const shadow = {
+  sheet: {
+    css: '0 1px 2px rgb(14 27 24 / 0.04), 0 8px 24px rgb(14 27 24 / 0.06)',
+    native: { colour: '#0E1B18', opacity: 0.08, radius: 16, offsetY: 6, elevation: 3 },
+  },
+  raised: {
+    css: '0 1px 2px rgb(14 27 24 / 0.08), 0 2px 6px rgb(14 27 24 / 0.06)',
+    native: { colour: '#0E1B18', opacity: 0.1, radius: 6, offsetY: 2, elevation: 2 },
+  },
+} as const;
+
+export type ShadowStep = keyof typeof shadow;
 
 /** The least height and width of anything a finger presses (WCAG 2.2 AAA 2.5.5; Apple's 44 points). */
 export const MIN_TOUCH_TARGET = 44;

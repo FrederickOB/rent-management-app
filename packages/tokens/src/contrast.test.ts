@@ -71,3 +71,13 @@ describe('NFR-A tokens: status is never told by colour alone', () => {
     });
   }
 });
+
+describe('NFR-A tokens: arrears by age reads without colour vision (ADR-018)', () => {
+  const steps = ['ageing1', 'ageing2', 'ageing3', 'ageing4'] as const;
+  for (const mode of MODES) {
+    it(`${mode}: each step is darker than the one before it`, () => {
+      const lights = steps.map((step) => luminance(parseHex(colours[mode][step])!));
+      for (let i = 1; i < lights.length; i += 1) expect(lights[i]).toBeLessThan(lights[i - 1]!);
+    });
+  }
+});

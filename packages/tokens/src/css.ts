@@ -1,5 +1,5 @@
 import { colours, type ColourTokens, type Mode } from './colours';
-import { radius } from './scale';
+import { radius, shadow } from './scale';
 
 /** `mutedForeground` becomes `--muted-foreground`, the name shadcn's components read. */
 export function cssName(token: string): string {
@@ -33,7 +33,16 @@ export function cssRadiusVariables(): readonly (readonly [name: string, value: s
   return [
     ['--radius-control', `${radius.control}px`],
     ['--radius-card', `${radius.card}px`],
+    ['--radius-sheet', `${radius.sheet}px`],
     ['--radius-pill', `${radius.pill}px`],
+  ];
+}
+
+/** The shadows as CSS custom properties (ADR-018). */
+export function cssShadowVariables(): readonly (readonly [name: string, value: string])[] {
+  return [
+    ['--shadow-sheet', shadow.sheet.css],
+    ['--shadow-raised', shadow.raised.css],
   ];
 }
 

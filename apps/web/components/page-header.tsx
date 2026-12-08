@@ -21,7 +21,7 @@ export function PageHeader({
   const heading = (
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">{title}</h1>
         {badges}
       </div>
       {description ? (
