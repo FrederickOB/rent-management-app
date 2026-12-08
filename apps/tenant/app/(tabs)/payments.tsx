@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
 import { formatDate, formatMoney, formatTime, paymentMethodLabel } from '../../src/format';
+import { paymentMethodIcon } from '../../src/icons';
 import { openFetchedUrl } from '../../src/open-url';
 import { byLandlord, unitsOf, type LandlordPayments, type Payment } from '../../src/payment-groups';
 import { toProblem } from '../../src/problems';
@@ -13,13 +14,16 @@ import {
   Badge,
   Body,
   Button,
-  Card,
+  Code,
   ErrorText,
-  Heading,
+  Group,
+  IconButton,
+  IconTile,
   Loading,
   Notice,
   OfflineBanner,
   Screen,
+  Section,
   Small,
   textStyles,
 } from '../../src/ui';
@@ -91,18 +95,21 @@ export default function Payments() {
   );
 }
 
-/** One landlord's payments, in a box of their own (TL-12). */
+/** One landlord's payments, in a group of their own (TL-12): one list, a row each. */
 function LandlordBox({ box, units }: { box: LandlordPayments; units: Map<string, string> }) {
   return (
-    <Card testID="landlord-payments" label={`Paid to ${box.name}`}>
-      <View>
-        <Small>Paid to</Small>
-        <Heading>{box.name}</Heading>
-      </View>
-      {box.payments.map((payment) => (
-        <PaymentRow key={payment.id} payment={payment} unitCode={units.get(payment.leaseId)} />
-      ))}
-    </Card>
+    <Section
+      testID="landlord-payments"
+      label={`Paid to ${box.name}`}
+      eyebrow="Paid to"
+      title={box.name}
+    >
+      <Group>
+        {box.payments.map((payment) => (
+          <PaymentRow key={payment.id} payment={payment} unitCode={units.get(payment.leaseId)} />
+        ))}
+      </Group>
+    </Section>
   );
 }
 
@@ -143,32 +150,39 @@ function PaymentRow({ payment, unitCode }: { payment: Payment; unitCode: string 
 
   return (
     <View style={styles.row} testID="payment-row">
+      {/* How it was paid, drawn; the amount and whether it stands; the receipt, to download
+          (M14 plan 4.5 and decision 8a). The words under them say all three again. */}
       <View style={styles.rowTop}>
-        <Text style={[textStyles.figure, reversed && styles.struck]}>
-          {formatMoney(payment.amountMinor)}
-        </Text>
-        <Badge label={reversed ? 'Reversed' : 'Received'} tone={reversed ? 'past' : 'ok'} />
+        <IconTile icon={paymentMethodIcon(payment.method)} testID="method-icon" />
+        <View style={styles.amount}>
+          <Text style={[textStyles.figure, reversed && styles.struck]}>
+            {formatMoney(payment.amountMinor)}
+          </Text>
+          <Badge label={reversed ? 'Reversed' : 'Received'} tone={reversed ? 'past' : 'ok'} />
+        </View>
+        {receiptId ? (
+          <IconButton
+            label="Download the receipt"
+            icon="download"
+            testID="download-receipt"
+            busy={busy}
+            onPress={download}
+          />
+        ) : null}
       </View>
       <Small>
         {formatDate(payment.receivedOn)} · {paymentMethodLabel(payment.method)}
         {unitCode ? ` · ${unitCode}` : ''}
       </Small>
       {payment.receiptNumber ? (
-        <Small testID="receipt-number">Receipt {payment.receiptNumber}</Small>
+        <Small testID="receipt-number">
+          Receipt <Code>{payment.receiptNumber}</Code>
+        </Small>
       ) : (
         <Small>The receipt is being prepared.</Small>
       )}
       {reversed ? (
         <Small>This payment was reversed, so it no longer counts towards your rent.</Small>
-      ) : null}
-      {receiptId ? (
-        <Button
-          label="Download the receipt"
-          variant="quiet"
-          testID="download-receipt"
-          busy={busy}
-          onPress={download}
-        />
       ) : null}
       {problem ? <ErrorText testID="download-error">{problem}</ErrorText> : null}
     </View>
@@ -176,19 +190,11 @@ function PaymentRow({ payment, unitCode }: { payment: Payment; unitCode: string 
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: space(4) },
-  row: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colours.border,
-    paddingTop: space(3),
-    gap: space(2),
-  },
-  rowTop: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space(2),
-  },
+  stack: { gap: space(6) },
+  row: { padding: space(4), gap: space(1) },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginBottom: space(1) },
+  // The amount, with whether it stands under it: the same on every row, whatever the amount's
+  // length and the phone's width.
+  amount: { flex: 1, alignItems: 'flex-start', gap: space(1) },
   struck: { textDecorationLine: 'line-through', color: colours.mutedForeground },
 });

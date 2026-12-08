@@ -1,16 +1,24 @@
+import type { IconName } from './icons';
+
 /**
  * The tenant app's top-level places (M13 plan 4.7), in the tab bar's order. Each is a route in
- * `app/(tabs)/`, so its address is the one it always had (the group adds nothing to the URL).
+ * `app/(tabs)/`, so its address is the one it always had (the group adds nothing to the URL), and
+ * has an icon drawn above its name (M14 decision 7).
  * Signing, sign-in and the screens a place opens (a tenancy, a conversation, a new repair) sit
  * outside the tabs, pushed on top of them.
  */
 export const TABS = [
-  { name: 'home', title: 'Home', href: '/home' },
-  { name: 'payments', title: 'Payments', href: '/payments' },
-  { name: 'repairs/index', title: 'Repairs', href: '/repairs' },
-  { name: 'messages/index', title: 'Messages', href: '/messages' },
-  { name: 'profile', title: 'Profile', href: '/profile' },
-] as const;
+  { name: 'home', title: 'Home', href: '/home', icon: 'home' },
+  { name: 'payments', title: 'Payments', href: '/payments', icon: 'receipt' },
+  { name: 'repairs/index', title: 'Repairs', href: '/repairs', icon: 'wrench' },
+  { name: 'messages/index', title: 'Messages', href: '/messages', icon: 'message' },
+  { name: 'profile', title: 'Profile', href: '/profile', icon: 'person' },
+] as const satisfies readonly {
+  name: string;
+  title: string;
+  href: string;
+  icon: IconName;
+}[];
 
 /** A tab's button, for tests and the web build: `tab-home`, `tab-payments`, … */
 export const tabTestId = (title: string): string => `tab-${title.toLowerCase()}`;
