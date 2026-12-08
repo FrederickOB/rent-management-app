@@ -1,8 +1,10 @@
 import {
+  businessDateOf,
   DEFAULT_TIME_ZONE,
   formatBusinessDate,
   formatInstant,
   instantFrom,
+  toIsoDate,
 } from '@rent/domain/dates';
 import { format, money } from '@rent/domain/money';
 import {
@@ -139,6 +141,75 @@ export function paidUntilLabel(
   return part
     ? `Paid until ${formatDate(paidUntil)}, and ${part}`
     : `Paid until ${formatDate(paidUntil)}`;
+}
+
+/** The lease's rent months and which are paid, as the API sends them (M14 plan 12.4). */
+export interface Term {
+  readonly months: number;
+  readonly paidMonths: number;
+  readonly periods: readonly {
+    readonly periodStart: string;
+    readonly periodEnd: string;
+    readonly paid: boolean;
+  }[];
+}
+
+/** One month on the strip: paid in full, partly paid, or not yet paid. */
+export type MonthMark = 'paid' | 'part' | 'open';
+
+/** The most months the strip shows: twelve fit a 5-inch screen (M14d decision 5). */
+export const STRIP_MONTHS = 12;
+
+/** `3 of 12 months paid`: the whole term, however long. */
+export function monthsPaidLabel(term: Pick<Term, 'months' | 'paidMonths'>): string {
+  return `${term.paidMonths} of ${term.months} ${term.months === 1 ? 'month' : 'months'} paid`;
+}
+
+/**
+ * The strip of months under paid-until (M14d decision 5): the lease year the figures' own day
+ * falls in, twelve months at most. That day is the server's (`fetchedAt`), never this phone's
+ * clock, so a cached card keeps the strip it was fetched with. Before the lease starts it is the
+ * first year; after it ends, the last. A term that does not divide into years ends on a full
+ * twelve months, so the last squares are never a stub.
+ *
+ * Nothing is counted here: which months are paid is the API's answer, and the partly paid month
+ * is the one the API names in `partial`. `from` is set only when the term is longer than the
+ * strip, to say which months it shows.
+ */
+export function termStrip(
+  term: Term | undefined,
+  partial: { readonly monthStart: string } | null,
+  fetchedAt: string,
+): { readonly marks: readonly MonthMark[]; readonly from: string | null } | null {
+  if (!term || term.periods.length === 0) return null;
+  const periods = term.periods;
+  let start = 0;
+  if (periods.length > STRIP_MONTHS) {
+    const today = dayOf(fetchedAt);
+    // The last month that has begun by that day; none has, before the lease starts.
+    let current = 0;
+    periods.forEach((period, index) => {
+      if (today !== null && period.periodStart <= today) current = index;
+    });
+    const year = current - (current % STRIP_MONTHS);
+    start = Math.min(year, periods.length - STRIP_MONTHS);
+  }
+  const shown = periods.slice(start, start + STRIP_MONTHS);
+  return {
+    marks: shown.map((period) =>
+      period.paid ? 'paid' : partial?.monthStart === period.periodStart ? 'part' : 'open',
+    ),
+    from: periods.length > STRIP_MONTHS ? shown[0]!.periodStart : null,
+  };
+}
+
+/** The business date an instant falls on, in the product's zone; null when it cannot be read. */
+function dayOf(instant: string): string | null {
+  try {
+    return toIsoDate(businessDateOf(instantFrom(instant)));
+  } catch {
+    return null;
+  }
 }
 
 /**
