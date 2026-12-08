@@ -206,7 +206,7 @@ function WithholdingItem({
     <div
       data-testid="withholding-record"
       data-withholding-id={record.id}
-      className="space-y-3 rounded-md border border-border p-4"
+      className="space-y-3 rounded-control border border-border p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm">
@@ -469,7 +469,7 @@ function SelfConfirm({
           ? 'Confirm the certificate yourself'
           : 'Withdraw the certificate yourself'
       }
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm text-muted-foreground">
         Nobody else in your company can decide this certificate, and the cooling-off has passed.{' '}
@@ -642,7 +642,7 @@ function ReasonForm({
       onSubmit={go}
       noValidate
       aria-label={label}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextAreaField
@@ -732,7 +732,7 @@ function CertificateUpload({
       onSubmit={submit}
       noValidate
       aria-label="Upload the withholding tax certificate"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -904,7 +904,7 @@ function RecordForm({
       onSubmit={submit}
       noValidate
       aria-label="Record withholding"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm text-muted-foreground">
         Enter what the tenant withheld on each month. The rule’s rate is offered; the tenant’s

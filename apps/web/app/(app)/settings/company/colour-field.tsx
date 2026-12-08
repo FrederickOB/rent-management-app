@@ -38,7 +38,7 @@ export function ColourField({ label, hint, value, error, disabled, onChange }: C
             disabled={disabled}
             value={isHexColour(value) ? value.toLowerCase() : '#000000'}
             onChange={(event) => onChange(event.target.value.toUpperCase())}
-            className="h-10 w-14 cursor-pointer rounded-md border border-input bg-card p-1 disabled:cursor-not-allowed"
+            className="h-10 w-14 cursor-pointer rounded-control border border-input bg-card p-1 disabled:cursor-not-allowed"
           />
         </div>
       )}

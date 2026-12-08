@@ -336,7 +336,7 @@ function ChangeTier({
           return (
             <li
               key={t.tier}
-              className="space-y-2 rounded-md border border-border p-3 text-sm"
+              className="space-y-2 rounded-control border border-border p-3 text-sm"
               data-testid="tier-option"
             >
               <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">

@@ -60,7 +60,7 @@ export function ReasonForm({
       onSubmit={submit}
       noValidate
       aria-label={label}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {intro ? <div className="text-sm text-muted-foreground">{intro}</div> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}

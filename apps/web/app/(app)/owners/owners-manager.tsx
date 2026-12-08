@@ -242,7 +242,7 @@ function OwnerItem({
             )}
           </p>
           {tin ? (
-            <p className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-warning-soft-foreground">
+            <p className="rounded-control border border-warning/40 bg-warning-soft px-3 py-2 text-warning-soft-foreground">
               TIN: <strong className="font-mono">{tin}</strong>. Who saw it and why is in the audit
               log.{' '}
               <button
@@ -362,7 +362,7 @@ function OwnerItem({
         </ConfirmBox>
       ) : null}
       {mode === 'edit' ? (
-        <div className="rounded-md border border-border bg-muted p-4">
+        <div className="rounded-control border border-border bg-muted p-4">
           <OwnerForm
             initial={owner}
             submitText="Save owner"
@@ -387,7 +387,7 @@ function OwnerItem({
           <p className="text-sm text-muted-foreground">No properties.</p>
         ) : (
           <ul
-            className="space-y-1 rounded-md border border-border p-3 text-sm"
+            className="space-y-1 rounded-control border border-border p-3 text-sm"
             aria-label={`Properties of ${owner.displayName}`}
           >
             {properties.map((p) => (

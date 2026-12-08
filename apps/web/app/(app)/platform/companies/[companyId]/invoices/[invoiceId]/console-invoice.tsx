@@ -176,7 +176,7 @@ function CreditForm({
   return (
     <form
       aria-label="Credit this invoice"
-      className="space-y-3 rounded-md border border-border p-3"
+      className="space-y-3 rounded-control border border-border p-3"
       onSubmit={review}
     >
       <p className="text-sm font-medium text-foreground">Credit this invoice</p>

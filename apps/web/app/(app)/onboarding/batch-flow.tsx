@@ -205,7 +205,7 @@ export function BatchFlow({
               type="file"
               accept={acceptFor(ONBOARDING_UPLOAD)}
               disabled={busy}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+              className="block w-full text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
             />
           </div>
           <Button type="submit" variant="secondary" pending={busy}>

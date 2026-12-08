@@ -279,7 +279,7 @@ function EndingForm({
       onSubmit={submit}
       noValidate
       aria-label="Record that the lease is ending"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <p className="text-sm text-muted-foreground">
@@ -362,7 +362,7 @@ function MoveOutForm({
       onSubmit={submit}
       noValidate
       aria-label="Record the move-out"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? (
         <Alert tone="error">

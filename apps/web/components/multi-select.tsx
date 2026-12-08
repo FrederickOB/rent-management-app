@@ -99,7 +99,7 @@ export function MultiSelect({
       ) : (
         <ul
           className={cn(
-            'max-h-64 divide-y divide-border overflow-y-auto rounded-md border bg-card',
+            'max-h-64 divide-y divide-border overflow-y-auto rounded-control border bg-card',
             error ? 'border-destructive' : 'border-input',
           )}
         >

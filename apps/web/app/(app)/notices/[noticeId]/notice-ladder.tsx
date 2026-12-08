@@ -144,7 +144,7 @@ export function LadderCard({
             onSubmit={submit}
             noValidate
             aria-label={CONTROL_TEXT[control].button}
-            className="space-y-3 rounded-md border border-border bg-muted p-3"
+            className="space-y-3 rounded-control border border-border bg-muted p-3"
           >
             <p className="text-sm text-muted-foreground">{CONTROL_TEXT[control].hint}</p>
             <TextField

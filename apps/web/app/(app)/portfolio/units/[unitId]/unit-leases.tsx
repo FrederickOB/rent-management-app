@@ -10,6 +10,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { api } from '@/lib/api';
 import { toProblem } from '@/lib/errors';
 import { termLabel } from '@/lib/tenancy-format';
+import { Loading } from '@/components/load-state';
 
 type Row = Awaited<ReturnType<ReturnType<typeof api>['leases']['list']>>[number];
 
@@ -70,11 +71,7 @@ export function UnitLeases({
       />
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
-        {rows === null && !problem ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
-        ) : null}
+        {rows === null && !problem ? <Loading /> : null}
         {rows?.length === 0 ? (
           <p className="text-sm text-muted-foreground">No leases yet.</p>
         ) : null}

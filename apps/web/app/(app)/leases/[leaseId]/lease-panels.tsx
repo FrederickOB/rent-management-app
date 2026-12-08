@@ -3,7 +3,7 @@
 import type { LeaseDetailView } from '@rent/contracts';
 import { checkLeaseTerms } from '@rent/domain/tenancy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Empty } from '@/components/load-state';
+import { Empty, Loading } from '@/components/load-state';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -87,11 +87,7 @@ export function LeaseSchedule({
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {!signed ? <ProjectedSchedule terms={projected} /> : null}
-        {signed && rows === null && !problem ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
-        ) : null}
+        {signed && rows === null && !problem ? <Loading /> : null}
         {signed && rows?.length === 0 ? <Empty>No periods recorded.</Empty> : null}
         {shown.length ? (
           <>
@@ -189,7 +185,7 @@ export function LeasePreview({
             title="Lease document preview"
             sandbox=""
             srcDoc={preview.html}
-            className="h-[36rem] w-full rounded-md border border-border bg-card"
+            className="h-[36rem] w-full rounded-control border border-border bg-card"
           />
         ) : !problem ? (
           <p role="status" className="text-sm text-muted-foreground">

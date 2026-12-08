@@ -90,7 +90,7 @@ export function NoticeSettingsForm({
               return (
                 <div
                   key={type}
-                  className="space-y-2 rounded-md border border-border p-3"
+                  className="space-y-2 rounded-control border border-border p-3"
                   data-testid={`ladder-${type}`}
                 >
                   <p className="text-sm font-medium text-foreground">{NOTICE_TYPE_LABELS[type]}</p>

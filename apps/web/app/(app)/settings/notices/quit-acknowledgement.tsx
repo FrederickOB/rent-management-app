@@ -106,7 +106,7 @@ export function QuitAcknowledgementCard() {
         }
       />
       <CardBody>
-        <div className="space-y-2 rounded-md border border-border bg-muted p-4">
+        <div className="space-y-2 rounded-control border border-border bg-muted p-4">
           <p className="text-sm font-medium text-foreground">
             The statement (version {ack.statement.version})
           </p>
@@ -152,7 +152,7 @@ export function QuitAcknowledgementCard() {
             onSubmit={withdraw}
             noValidate
             aria-label="Withdraw the acceptance"
-            className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-3"
+            className="space-y-3 rounded-control border border-destructive/40 bg-destructive-soft p-3"
           >
             <TextField
               label="Reason"

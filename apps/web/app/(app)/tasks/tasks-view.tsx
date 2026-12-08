@@ -70,7 +70,7 @@ export function TasksView() {
                 aria-pressed={which === option}
                 onClick={() => setWhich(option)}
                 className={cn(
-                  'min-h-11 rounded-md border px-4 py-2 text-sm font-medium',
+                  'min-h-11 rounded-control border px-4 py-2 text-sm font-medium',
                   which === option
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-input bg-card text-foreground hover:bg-accent',
@@ -263,7 +263,7 @@ function TaskItem({
           onSubmit={submit}
           noValidate
           aria-label={`${ACTING_TEXT[acting].button}: ${task.title}`}
-          className="space-y-2 rounded-md border border-border bg-muted p-3"
+          className="space-y-2 rounded-control border border-border bg-muted p-3"
         >
           <Field label={ACTING_TEXT[acting].noteLabel}>
             {(control) => (

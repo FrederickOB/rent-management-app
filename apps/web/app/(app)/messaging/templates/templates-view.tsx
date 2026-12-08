@@ -66,7 +66,7 @@ export function TemplatesView() {
               }
             />
             <CardBody>
-              <p className="rounded-md bg-muted p-3 text-sm whitespace-pre-wrap text-foreground">
+              <p className="rounded-control bg-muted p-3 text-sm whitespace-pre-wrap text-foreground">
                 {namedBody(template)}
               </p>
               <p className="text-xs text-muted-foreground">

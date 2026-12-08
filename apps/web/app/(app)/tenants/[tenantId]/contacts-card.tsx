@@ -273,7 +273,7 @@ function EditContact({
       onSubmit={submit}
       noValidate
       aria-label={`Edit ${contact.name}`}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ContactFields
@@ -335,7 +335,7 @@ function AddContact({
       onSubmit={submit}
       noValidate
       aria-label="Add a contact"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <ContactFields

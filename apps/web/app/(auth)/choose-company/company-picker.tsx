@@ -55,7 +55,7 @@ export function CompanyPicker({
                   onClick={() => void choose(m.companyId)}
                   disabled={pending !== null}
                   aria-busy={pending === m.companyId || undefined}
-                  className="flex w-full flex-col items-start rounded-md border border-input bg-card px-4 py-3 text-left hover:border-foreground/60 disabled:opacity-60"
+                  className="flex w-full flex-col items-start rounded-control border border-input bg-card px-4 py-3 text-left hover:border-foreground/60 disabled:opacity-60"
                 >
                   <span className="font-semibold text-foreground">{m.companyName}</span>
                   <span className="text-sm text-muted-foreground">

@@ -119,7 +119,7 @@ export function MediaPicker({
         aria-describedby={[`${id}-hint`, errorId].filter(Boolean).join(' ')}
         aria-invalid={error || tooMany ? true : undefined}
         onChange={(event) => void chosen(event)}
-        className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+        className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
       />
       {capture ? (
         <Button
@@ -277,7 +277,7 @@ export function MediaView({
             alt={name}
             loading="lazy"
             onError={() => setBroken(true)}
-            className="max-h-64 w-auto max-w-full rounded-md border border-border object-contain"
+            className="max-h-64 w-auto max-w-full rounded-control border border-border object-contain"
           />
         ) : kind === 'video' ? (
           <video
@@ -286,7 +286,7 @@ export function MediaView({
             preload="metadata"
             aria-label={name}
             onError={() => setBroken(true)}
-            className="w-full max-w-md rounded-md border border-border"
+            className="w-full max-w-md rounded-control border border-border"
           />
         ) : (
           <audio

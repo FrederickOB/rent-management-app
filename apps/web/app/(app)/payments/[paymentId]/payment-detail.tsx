@@ -496,7 +496,7 @@ function ReversalForm({
       onSubmit={submit}
       noValidate
       aria-label="Ask to reverse the payment"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm text-muted-foreground">
         Every line it paid becomes owed again, and its credit goes. The receipt stays, and a credit

@@ -211,7 +211,7 @@ function RecordReceived({
       onSubmit={submit}
       noValidate
       aria-label="Record a notice from the tenant"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField

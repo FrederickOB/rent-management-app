@@ -85,7 +85,7 @@ export function MatchForm({
       onSubmit={submit}
       noValidate
       aria-label="Match to a lease"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <LeasePicker

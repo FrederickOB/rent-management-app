@@ -259,7 +259,7 @@ export function PayForm({
           </Button>
         </form>
         {payment ? (
-          <div className="space-y-2 rounded-md border border-border p-3 text-sm" role="status">
+          <div className="space-y-2 rounded-control border border-border p-3 text-sm" role="status">
             <p data-testid="subscription-payment-status">
               {PAYMENT_STATUS_LABELS[payment.status]}: {formatMinor(payment.amountMinor)}, reference{' '}
               {payment.reference}.

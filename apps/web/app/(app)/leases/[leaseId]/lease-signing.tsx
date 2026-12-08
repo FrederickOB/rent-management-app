@@ -153,7 +153,7 @@ export function IssueForSigning({
     <div
       role="group"
       aria-label="Send for signing"
-      className="space-y-3 rounded-md border border-border bg-muted p-4 text-sm"
+      className="space-y-3 rounded-control border border-border bg-muted p-4 text-sm"
     >
       <p className="font-medium text-foreground">Send this lease for signing?</p>
       <p className="text-muted-foreground">
@@ -162,7 +162,7 @@ export function IssueForSigning({
         where they agreed to messages; anyone else is handed a link in person from this page.
       </p>
       <ul
-        className="divide-y divide-border rounded-md border border-border bg-card"
+        className="divide-y divide-border rounded-control border border-border bg-card"
         aria-label="Who signs"
         aria-busy={records === null || undefined}
       >
@@ -332,7 +332,7 @@ function HandoverPanel({
     <div
       role="group"
       aria-label={`Hand over a link to ${signer.name}`}
-      className="space-y-3 rounded-md border border-border bg-muted p-4 text-sm"
+      className="space-y-3 rounded-control border border-border bg-muted p-4 text-sm"
     >
       {problem ? <Alert tone="error">{problem.message}</Alert> : null}
       {link ? (
@@ -351,7 +351,7 @@ function HandoverPanel({
               alt={`QR code of the signing link for ${signer.name}`}
               width={240}
               height={240}
-              className="rounded-md border border-border bg-card"
+              className="rounded-control border border-border bg-card"
             />
           ) : (
             <Alert tone="warning">
@@ -368,7 +368,7 @@ function HandoverPanel({
                 readOnly
                 value={link.url}
                 onFocus={(event) => event.target.select()}
-                className="block min-w-0 flex-1 rounded-md border border-input bg-card px-3 py-2 font-mono text-xs text-foreground"
+                className="block min-w-0 flex-1 rounded-control border border-input bg-card px-3 py-2 font-mono text-xs text-foreground"
               />
               <Button size="sm" variant="secondary" onClick={() => void copy()}>
                 {copied ? 'Copied' : 'Copy the link'}
@@ -428,7 +428,7 @@ function RecallForm({
       onSubmit={submit}
       noValidate
       aria-label="Recall the lease"
-      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4 text-sm"
+      className="space-y-3 rounded-control border border-destructive/40 bg-destructive-soft p-4 text-sm"
     >
       <p className="text-destructive-soft-foreground">
         Recall this lease? Every signing link stops working and the lease goes back to draft, so its

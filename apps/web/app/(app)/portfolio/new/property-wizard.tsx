@@ -597,7 +597,7 @@ function UnitsStep({
             return (
               <fieldset
                 key={block.key}
-                className="space-y-3 rounded-lg border border-input bg-muted p-3 sm:p-4"
+                className="space-y-3 rounded-card border border-input bg-muted p-3 sm:p-4"
               >
                 <legend className="px-1 text-sm font-semibold text-foreground">
                   Block {i + 1}
@@ -704,7 +704,7 @@ function Review({
   ];
   return (
     <div className="space-y-5">
-      <dl className="divide-y divide-border rounded-md border border-border">
+      <dl className="divide-y divide-border rounded-control border border-border">
         {rows.map(([label, value, step]) => (
           <div key={label} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2">
             <div className="min-w-0">
@@ -741,7 +741,7 @@ function Review({
             </p>
             <ul className="space-y-3">
               {preview.blocks.map((block) => (
-                <li key={block.code} className="rounded-md border border-border p-3">
+                <li key={block.code} className="rounded-control border border-border p-3">
                   <p className="text-sm font-medium text-foreground">
                     Block {block.code}
                     {block.name ? ` · ${block.name}` : ''}

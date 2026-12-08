@@ -47,7 +47,7 @@ export function DeductionList({
         return (
           <li
             key={d.id}
-            className="space-y-2 rounded-md border border-border p-3 text-sm"
+            className="space-y-2 rounded-control border border-border p-3 text-sm"
             data-testid="deduction"
             data-withdrawn={withdrawn ? 'true' : undefined}
           >

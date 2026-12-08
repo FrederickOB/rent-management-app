@@ -136,7 +136,7 @@ export function NewTenantForm() {
             {draft.contacts.map((contact, index) => (
               <li
                 key={contact.key}
-                className="space-y-3 rounded-md border border-border p-3"
+                className="space-y-3 rounded-control border border-border p-3"
                 aria-label={`Contact ${index + 1}`}
               >
                 <ContactFields

@@ -214,7 +214,7 @@ function AgreementForm({
       onSubmit={submit}
       noValidate
       aria-label={`Where ${agreement.ownerName}’s rent goes`}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm font-medium text-foreground">Where {agreement.ownerName}’s rent goes</p>
       <p className="text-sm text-muted-foreground">

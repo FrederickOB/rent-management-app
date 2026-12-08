@@ -209,7 +209,10 @@ function Handover({
       </div>
     );
   return (
-    <div className="space-y-2 rounded-md border border-border bg-muted p-3" data-testid="handover">
+    <div
+      className="space-y-2 rounded-control border border-border bg-muted p-3"
+      data-testid="handover"
+    >
       {link.qr ? (
         <img
           src={link.qr}
@@ -222,7 +225,7 @@ function Handover({
         <input
           readOnly
           value={link.url}
-          className="mt-1 block w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-xs"
+          className="mt-1 block w-full rounded-control border border-input bg-card px-3 py-2 font-mono text-xs"
           onFocus={(event) => event.target.select()}
         />
       </label>

@@ -181,7 +181,7 @@ function NewRequest({
   return (
     <form
       aria-label="Record a data protection request"
-      className="space-y-3 rounded-md border border-border p-3"
+      className="space-y-3 rounded-control border border-border p-3"
       onSubmit={(event) => void submit(event)}
     >
       {tenant ? null : (
@@ -252,7 +252,7 @@ function RequestItem({
   const lines = request.kind === 'erasure' ? erasureLines(request) : [];
   return (
     <li
-      className="space-y-2 rounded-md border border-border p-3 text-sm"
+      className="space-y-2 rounded-control border border-border p-3 text-sm"
       data-testid="data-protection-request"
     >
       <p className="flex flex-wrap items-center gap-2">

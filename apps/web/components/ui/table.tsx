@@ -3,7 +3,8 @@ import { cn } from '@/lib/cn';
 
 /**
  * A table that scrolls sideways on narrow screens instead of squeezing its columns. The wrapper
- * is positioned so screen-reader-only text inside cannot escape it and widen the page.
+ * is positioned so screen-reader-only text inside cannot escape it and widen the page. A row under
+ * the pointer is tinted, so a wide row is easy to follow across.
  */
 export function Table({
   className,
@@ -14,7 +15,10 @@ export function Table({
   return (
     <div className="relative overflow-x-auto">
       <table
-        className={cn('min-w-full divide-y divide-border text-left text-sm', className)}
+        className={cn(
+          'min-w-full divide-y divide-border text-left text-sm [&_tbody_tr:hover]:bg-muted/50',
+          className,
+        )}
         {...rest}
       >
         {caption ? <caption className="sr-only">{caption}</caption> : null}

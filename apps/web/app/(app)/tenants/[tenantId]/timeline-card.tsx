@@ -24,6 +24,7 @@ import {
   type TimelineEvent,
   type TimelineMessage,
 } from '@/lib/timeline';
+import { Loading } from '@/components/load-state';
 
 /**
  * The tenant's timeline (plan 4.16): the record, its contacts, consent, ID checks and leases, from
@@ -128,9 +129,7 @@ export function TimelineCard({
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {startProblem ? <Alert tone="error">{startProblem}</Alert> : null}
         {events === null ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
+          <Loading />
         ) : events.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>
         ) : (

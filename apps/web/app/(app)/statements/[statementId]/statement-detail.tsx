@@ -421,7 +421,7 @@ function Rows({ title, rows }: { readonly title: string; readonly rows: readonly
   return (
     <section aria-label={title} className="space-y-1">
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <dl className="divide-y divide-border rounded-md border border-border text-sm">
+      <dl className="divide-y divide-border rounded-control border border-border text-sm">
         {rows.map((row) => (
           <div
             key={row.key}

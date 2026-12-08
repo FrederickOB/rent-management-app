@@ -171,7 +171,7 @@ function BlockCard({
           <form
             onSubmit={rename}
             aria-label={`Rename block ${block.code}`}
-            className="flex flex-wrap items-end gap-2 rounded-md border border-border bg-muted p-3"
+            className="flex flex-wrap items-end gap-2 rounded-control border border-border bg-muted p-3"
           >
             <TextField
               label="Block name"
@@ -195,7 +195,7 @@ function BlockCard({
           <form
             onSubmit={addUnits}
             aria-label={`Add units to block ${block.code}`}
-            className="space-y-3 rounded-md border border-border bg-muted p-3"
+            className="space-y-3 rounded-control border border-border bg-muted p-3"
           >
             <p className="text-sm text-muted-foreground">
               New units are numbered after the highest number this block has ever used, so no code
@@ -222,7 +222,7 @@ function BlockCard({
                 <Link
                   href={`/portfolio/units/${unit.id}`}
                   data-testid="unit-tile"
-                  className="block h-full space-y-1 rounded-md border border-border bg-card p-2 hover:border-foreground/60 hover:bg-accent"
+                  className="block h-full space-y-1 rounded-control border border-border bg-card p-2 hover:border-foreground/60 hover:bg-accent"
                 >
                   <span className="block font-mono text-sm font-semibold break-all text-foreground">
                     {unit.code}

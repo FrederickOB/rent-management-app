@@ -248,7 +248,7 @@ function AccountItem({
       {shown ? (
         <div
           data-testid="settlement-revealed"
-          className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm text-warning-soft-foreground"
+          className="space-y-2 rounded-control border border-warning/40 bg-warning-soft p-4 text-sm text-warning-soft-foreground"
         >
           <p>
             Account number: <strong className="font-mono text-base">{shown}</strong>

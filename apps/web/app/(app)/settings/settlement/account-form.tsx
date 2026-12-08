@@ -119,7 +119,7 @@ export function AccountRequestForm({
       onSubmit={submit}
       noValidate
       aria-label="Add a bank account"
-      className="space-y-4 rounded-md border border-border bg-muted p-4"
+      className="space-y-4 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm text-muted-foreground">
         A second person must approve the account. It takes rent 24 hours after that, and the owner

@@ -67,7 +67,7 @@ function Tracker({
   readonly testId: string;
 }) {
   return (
-    <section data-testid={testId} className="space-y-3 rounded-md border border-border p-4">
+    <section data-testid={testId} className="space-y-3 rounded-control border border-border p-4">
       <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
         {title}
         {state === 'done' ? (
