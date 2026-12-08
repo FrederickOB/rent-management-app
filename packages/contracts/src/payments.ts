@@ -450,6 +450,18 @@ export const tenantBillingSchema = z.object({
   canPay: z.boolean(),
   cannotPayReason: z.string().nullable(),
   fetchedAt: iso,
+  /**
+   * M14d (plan 12.4): the rent months of the lease's term and which are covered by paid-until,
+   * from the same walk as `paidUntil`. The part-paid month is `partial`. Optional, so a client
+   * built before part d keeps its types.
+   */
+  term: z
+    .object({
+      months: minor,
+      paidMonths: minor,
+      periods: z.array(z.object({ periodStart: isoDate, periodEnd: isoDate, paid: z.boolean() })),
+    })
+    .optional(),
 });
 
 export const tenantPaymentSchema = z.object({

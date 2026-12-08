@@ -124,6 +124,9 @@ export class BillingController {
       list: implement(contract.payments.list).handler(async ({ input }) =>
         serialize(await this.read.payments(ctx.actor, input)),
       ),
+      statusCounts: implement(contract.payments.statusCounts).handler(({ input }) =>
+        this.read.paymentStatusCounts(ctx.actor, input),
+      ),
       get: implement(contract.payments.get).handler(async ({ input }) =>
         serialize(await this.read.payment(ctx.actor, input.paymentId)),
       ),

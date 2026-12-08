@@ -143,6 +143,9 @@ async function scopeProperties(tx: Tx): Promise<string[] | null> {
   return result.rows[0]?.scope ?? null;
 }
 
+/** A request still waiting for a decision: the open list's rows, and its count (M14d). */
+const OPEN_STATUSES = ['pending', 'cooling_off'] as const;
+
 /**
  * Drops the scope for the rest of the transaction, once the request has been found and allowed:
  * the action then writes for the whole company, as every posting does.
@@ -958,14 +961,28 @@ export class ApprovalsService {
     return new Map(rows.map((r) => [r.subjectId, { id: r.id, payload: r.payload }]));
   }
 
+  /**
+   * M14d (AD-05): how many requests are open, for the menu's pill: the open list's own rows
+   * (pending or cooling off, within the reader's scope), counted with no row limit.
+   */
+  async countOpen(actor: Actor | null): Promise<number> {
+    const staff = asStaff(actor);
+    this.policy.assert(staff, 'approval.view');
+    return withCompany(this.database, ctxOf(staff), async (tx) => {
+      const [row] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(schema.approvalRequest)
+        .where(inArray(schema.approvalRequest.status, [...OPEN_STATUSES]));
+      return Number(row?.n ?? 0);
+    });
+  }
+
   async list(actor: Actor | null, which: 'open' | 'closed'): Promise<ApprovalView[]> {
     const staff = asStaff(actor);
     this.policy.assert(staff, 'approval.view');
     return withCompany(this.database, ctxOf(staff), async (tx) => {
       const statuses =
-        which === 'open'
-          ? ['pending', 'cooling_off']
-          : ['approved', 'rejected', 'cancelled', 'expired'];
+        which === 'open' ? [...OPEN_STATUSES] : ['approved', 'rejected', 'cancelled', 'expired'];
       const requests = await tx
         .select()
         .from(schema.approvalRequest)

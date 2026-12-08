@@ -41,7 +41,30 @@ export const invitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof invitationSchema>;
 
+/**
+ * M14d (plan 12.4): what waits for the signed-in staff member, for the menu's count pills and
+ * Home. Each figure comes from its own page's list, as a count with no row limit, and is null
+ * when the reader may not open that page.
+ */
+export const workCountsSchema = z.object({
+  /** Open approval requests the reader can see (`approval.view`). */
+  approvalsOpen: z.number().int().nullable(),
+  /** The reader's own open tasks (`tasks.read`). */
+  tasksMineOpen: z.number().int().nullable(),
+  /** Receipts still in the unmatched queue, and what they add up to (`billing.view`). */
+  unmatched: z.object({ count: z.number().int(), totalMinor: z.number().int() }).nullable(),
+});
+export type WorkCounts = z.infer<typeof workCountsSchema>;
+
 export const meContract = {
+  workCounts: oc
+    .route({
+      method: 'GET',
+      path: '/me/work-counts',
+      summary:
+        'Counts for the menu: open approvals, my open tasks, unmatched receipts with their total; null where the page is not mine to open (M14d)',
+    })
+    .output(workCountsSchema),
   get: oc
     .route({
       method: 'GET',

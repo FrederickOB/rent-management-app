@@ -4,5 +4,6 @@ export * from './corrections';
 export * from './invoicing';
 export * from './lines';
 export * from './references';
+export * from './term';
 export * from './termination';
 export * from './walk';

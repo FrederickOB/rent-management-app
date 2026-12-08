@@ -468,6 +468,29 @@ export const invoicesContract = {
     .output(awaiting),
 };
 
+/** The payments list's filters, apart from the status and the row limit. */
+const paymentListFilters = z.object({
+  leaseId: uuid.optional(),
+  tenantId: uuid.optional(),
+  propertyId: uuid.optional(),
+  ownerId: uuid.optional(),
+  method: z.enum(PAYMENT_METHODS).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+
+/**
+ * M14d: the counts beside the payments list's status tabs. Each status is counted by the list's
+ * own rule, over every payment the filters select; `all` is their sum.
+ */
+export const paymentStatusCountsSchema = z.object({
+  all: minor,
+  confirmed: minor,
+  unmatched: minor,
+  reversed: minor,
+});
+export type PaymentStatusCounts = z.infer<typeof paymentStatusCountsSchema>;
+
 export const paymentsContract = {
   createUpload: oc
     .route({
@@ -579,19 +602,21 @@ export const paymentsContract = {
   list: oc
     .route({ method: 'GET', path: '/payments' })
     .input(
-      z.object({
-        leaseId: uuid.optional(),
-        tenantId: uuid.optional(),
-        propertyId: uuid.optional(),
-        ownerId: uuid.optional(),
+      paymentListFilters.extend({
         status: z.enum(PAYMENT_STATUSES).optional(),
-        method: z.enum(PAYMENT_METHODS).optional(),
-        from: isoDate.optional(),
-        to: isoDate.optional(),
         limit: z.coerce.number().int().min(1).max(500).default(100),
       }),
     )
     .output(z.array(paymentRowSchema)),
+  statusCounts: oc
+    .route({
+      method: 'GET',
+      path: '/payment-status-counts',
+      summary:
+        'How many payments the list holds for these filters, in all and by status, with no row limit (M14d)',
+    })
+    .input(paymentListFilters)
+    .output(paymentStatusCountsSchema),
   get: oc
     .route({ method: 'GET', path: '/payments/{paymentId}' })
     .input(z.object({ paymentId: uuid }))

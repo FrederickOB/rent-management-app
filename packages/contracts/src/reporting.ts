@@ -601,6 +601,27 @@ export const dashboardSchema = z.object({
   ),
   /** This month's Gate 1 figures for the company, from the rollup; null before the first. */
   gate1: gate1Schema.nullable(),
+  // M14d (plan 12.4). Optional, so a client built before part d keeps its types.
+  /**
+   * Money received in each of the last six months, oldest first, the current month last and
+   * counted to today: payments by the day the money was received, reversed payments and opening
+   * balances left out (Gate 1's basis; decision 1). Live, filtered, in the reader's scope.
+   */
+  receivedByMonth: z
+    .array(
+      z.object({
+        month,
+        receivedMinor: minor,
+        payments: minor,
+        /** The month as a share of the largest of the six, 0 to 10,000: a bar's height. */
+        barBps: z.number().int().min(0).max(10_000),
+      }),
+    )
+    .optional(),
+  /** Units by shown status for each property the reader sees, after the filters. Live. */
+  occupancyByProperty: z
+    .array(z.object({ propertyId: uuid, name: z.string(), occupancy: occupancySummary }))
+    .optional(),
   /** The values the filters offer, within the reader's scope. */
   filterOptions: z.object({
     owners: z.array(named),

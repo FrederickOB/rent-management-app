@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, schema, sql, withCompany, withSystem, type Database, type Tx } from '@rent/db';
-import { creditPools, moneySummary } from '@rent/domain/billing';
+import { creditPools, moneySummary, termCoverage, type TermCoverage } from '@rent/domain/billing';
 import { invoiceRemainingMinor } from '@rent/domain/payments';
 import type { Actor } from '@rent/domain/policy';
-import { BillingEngine } from '../billing/engine';
+import { BillingEngine, lastBillableDay } from '../billing/engine';
 import { formatReceiptNumber } from '../billing/records';
 import { destinationForOwner } from '../companies/settlement-destinations';
 import type { Clock } from '../core/clock';
@@ -28,6 +28,8 @@ export interface TenantBillingView {
   readonly canPay: boolean;
   readonly cannotPayReason: string | null;
   readonly fetchedAt: Date;
+  /** M14d: the term's rent months and which are covered by paid-until, from the same walk. */
+  readonly term: TermCoverage;
 }
 
 export interface TenantPaymentView {
@@ -128,6 +130,11 @@ export class TenantMoneyService {
         canPay: cannotPayReason === null,
         cannotPayReason,
         fetchedAt: this.clock.now(),
+        term: termCoverage({
+          schedule: state.schedule,
+          paidUntil: summary.paidUntil,
+          lastDay: lastBillableDay(state.lease),
+        }),
       };
     });
   }
