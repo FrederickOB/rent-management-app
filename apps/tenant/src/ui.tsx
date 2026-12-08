@@ -7,30 +7,39 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { figureStep } from './fit';
 import type { Tone } from './format';
+import { Icon, type IconName } from './icons';
 import {
   colours,
+  depth,
   figures,
   fontFamily,
   fontWeight,
+  hero,
+  highlight,
   MIN_TOUCH_TARGET,
+  monoFamily,
   offline,
   pressed as pressedFill,
   radius,
+  soft,
   space,
   text,
   tones,
 } from './theme';
 
 /**
- * The tenant app's primitives (M13 plan 4.7), on the shared tokens through `src/theme.ts`: ink for
- * the main action, the phone's own font, 44-point targets, grouped inset lists. Every screen builds
- * from these, so their names and props stay as they were; what a screen reader hears (roles,
- * names, test ids and words) does not change with the look.
+ * The tenant app's primitives (M13 plan 4.7; M14 plan 4.5), on the shared tokens through
+ * `src/theme.ts`: evergreen for the main action, gold for the one action on a hero, the phone's
+ * own font, 44-point targets, grouped inset lists. Every screen builds from these, so their names
+ * and props stay as they were; what a screen reader hears (roles, names, test ids and words) does
+ * not change with the look.
  */
 export { colours } from './theme';
 
@@ -45,6 +54,17 @@ const ripple = (color: string) =>
  * run, M13c). A screen pushed on top has no tab bar and keeps all four edges.
  */
 export const InTabBar = createContext(false);
+
+/**
+ * True inside a hero (`LeadCard` provides it): the text primitives then take the hero's own
+ * colours, white for what matters and mint for labels, so nothing dark lands on evergreen.
+ */
+const OnHero = createContext(false);
+
+/** The screen's side padding and a hero's own, which a hero's figure has to fit between. */
+const SCREEN_PADDING = space(4);
+const HERO_PADDING = space(5);
+const SCREEN_MAX_WIDTH = 480;
 
 const EVERY_EDGE = ['top', 'right', 'bottom', 'left'] as const;
 const ABOVE_THE_TAB_BAR = ['top', 'right', 'left'] as const;
@@ -100,11 +120,20 @@ export function Body({ children, testID }: { children: ReactNode; testID?: strin
 
 /** Smaller, quieter text: a date sent, a hint. */
 export function Small({ children, testID }: { children: ReactNode; testID?: string }) {
+  const onHero = useContext(OnHero);
   return (
-    <Text style={styles.small} testID={testID}>
+    <Text style={[styles.small, onHero && styles.onHeroQuiet]} testID={testID}>
       {children}
     </Text>
   );
+}
+
+/**
+ * A code inside a line of words, in the phone's monospace (M14 decision 6): a receipt number, a
+ * payment reference. It takes the colour and size of the line it is in.
+ */
+export function Code({ children }: { children: string }) {
+  return <Text style={styles.code}>{children}</Text>;
 }
 
 export function Heading({ children }: { children: ReactNode }) {
@@ -140,9 +169,10 @@ export function Button({
   onPress: () => void;
   busy?: boolean;
   testID?: string;
-  variant?: 'primary' | 'quiet';
+  /** `highlight` is gold: only for the one action a hero exists for. */
+  variant?: 'primary' | 'quiet' | 'highlight';
 }) {
-  const primary = variant === 'primary';
+  const look = BUTTON_LOOKS[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,21 +182,57 @@ export function Button({
       disabled={busy}
       onPress={onPress}
       testID={testID}
-      android_ripple={ripple(primary ? pressedFill.primary : pressedFill.quiet)}
-      style={({ pressed }) => [
-        styles.button,
-        primary ? styles.primary : styles.quiet,
-        pressed && (primary ? styles.primaryPressed : styles.quietPressed),
-      ]}
+      android_ripple={ripple(look.ripple)}
+      style={({ pressed }) => [styles.button, look.fill, pressed && look.pressed]}
+    >
+      {busy ? <ActivityIndicator color={look.ink} /> : <Text style={look.text}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+/**
+ * A square button that shows an icon instead of words (M14 decision 8a), 44 points each way. Its
+ * name is its `label`, which a screen reader reads and the web shows on hover.
+ */
+export function IconButton({
+  label,
+  icon,
+  onPress,
+  busy,
+  testID,
+}: {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  busy?: boolean;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: Boolean(busy), disabled: Boolean(busy) }}
+      disabled={busy}
+      onPress={onPress}
+      testID={testID}
+      android_ripple={ripple(pressedFill.quiet)}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.quietPressed]}
     >
       {busy ? (
-        <ActivityIndicator
-          color={primary ? colours.primaryForeground : colours.secondaryForeground}
-        />
+        <ActivityIndicator color={colours.secondaryForeground} />
       ) : (
-        <Text style={primary ? styles.primaryText : styles.quietText}>{label}</Text>
+        <Icon name={icon} color={colours.secondaryForeground} />
       )}
     </Pressable>
+  );
+}
+
+/** An icon on a mint tile, beside the words that say what it stands for. */
+export function IconTile({ icon, testID }: { icon: IconName; testID?: string }) {
+  return (
+    <View style={styles.iconTile} testID={testID}>
+      <Icon name={icon} color={soft.ink} size={20} />
+    </View>
   );
 }
 
@@ -195,8 +261,13 @@ export function ErrorText({
   children: ReactNode;
   testID?: string;
 }) {
+  const onHero = useContext(OnHero);
   return (
-    <Text accessibilityRole="alert" testID={testID} style={styles.error}>
+    <Text
+      accessibilityRole="alert"
+      testID={testID}
+      style={[styles.error, onHero && styles.onHeroProblem]}
+    >
       {children}
     </Text>
   );
@@ -227,6 +298,75 @@ export function Card({
   );
 }
 
+/**
+ * One landlord's part of a screen (TL-12): who it is, then that landlord's cards and nothing
+ * else. A group with a name, as a card with a label is, so a screen reader announces whose it is.
+ */
+export function Section({
+  label,
+  eyebrow,
+  title,
+  children,
+  testID,
+}: {
+  /** Names the group for screen readers. */
+  label: string;
+  /** The quiet words above the title, such as "Rented from". */
+  eyebrow: string;
+  title: string;
+  children: ReactNode;
+  testID?: string;
+}) {
+  return (
+    <View testID={testID} role="group" aria-label={label} style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Small>{eyebrow}</Small>
+        <Heading>{title}</Heading>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A card that leads with what matters now, then the rest (M14 plan 4.5). With `hero`, the lead is
+ * the evergreen block with depth, for the one figure the card exists for, such as rent that is
+ * due; without it, the lead is a plain part of a white card, with a hairline under it.
+ */
+export function LeadCard({
+  lead,
+  hero: asHero = false,
+  children,
+  testID,
+}: {
+  lead?: ReactNode;
+  hero?: boolean;
+  children?: ReactNode;
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      style={[styles.leadCard, asHero ? styles.leadCardHero : styles.leadCardPlain]}
+    >
+      <View style={[styles.leadClip, asHero && styles.leadClipHero]}>
+        {lead ? (
+          <OnHero.Provider value={asHero}>
+            <View style={[styles.lead, asHero && styles.leadHero]}>{lead}</View>
+          </OnHero.Provider>
+        ) : null}
+        {lead && children && !asHero ? <Divider /> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** A hairline drawn on a hero, between its figure and the lines under it. */
+export function HeroRule() {
+  return <View style={styles.heroRule} />;
+}
+
 export function Badge({ label, tone, testID }: { label: string; tone: Tone; testID?: string }) {
   const colour = tones[tone];
   return (
@@ -251,11 +391,35 @@ export function Fact({
   emphasis?: boolean;
 }) {
   const lines = typeof value === 'string' ? [value] : value;
+  const onHero = useContext(OnHero);
+  const { width } = useWindowDimensions();
+  if (onHero && emphasis) {
+    // The hero's figure: as large as stays on one line (48, 36 or 24). A phone also shrinks it to
+    // fit when the person's text size is turned up; the web has no such setting and lets it wrap.
+    const available = Math.min(width, SCREEN_MAX_WIDTH) - 2 * SCREEN_PADDING - 2 * HERO_PADDING;
+    return (
+      <View style={styles.fact} testID={testID}>
+        <Text style={[styles.factLabel, styles.onHeroQuiet]}>{label}</Text>
+        {lines.map((line, index) => (
+          <Text
+            key={index}
+            style={[styles.heroFigure, text[figureStep(line, available)]]}
+            {...(Platform.OS === 'web' ? null : { numberOfLines: 1, adjustsFontSizeToFit: true })}
+          >
+            {line}
+          </Text>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={styles.fact} testID={testID}>
-      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={[styles.factLabel, onHero && styles.onHeroQuiet]}>{label}</Text>
       {lines.map((line, index) => (
-        <Text key={index} style={[styles.factValue, emphasis && styles.factValueLarge]}>
+        <Text
+          key={index}
+          style={[styles.factValue, emphasis && styles.factValueLarge, onHero && styles.onHeroInk]}
+        >
           {line}
         </Text>
       ))}
@@ -392,7 +556,76 @@ export const textStyles = StyleSheet.create({
     color: colours.foreground,
   },
   problem: { ...text.body, fontFamily, color: colours.destructive },
+  /** A unit code where it leads a card: the phone's monospace (M14 decision 6). */
+  code: {
+    ...text.bodyLarge,
+    fontFamily: monoFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.foreground,
+  },
+  /** Words that open something, in the main action's colour. */
+  link: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.primary,
+  },
 });
+
+/** How each kind of button looks, and what it shows when pressed. */
+const buttonStyles = StyleSheet.create({
+  primary: { backgroundColor: colours.primary },
+  primaryPressed: { backgroundColor: pressedFill.primary },
+  quiet: { backgroundColor: colours.secondary },
+  quietPressed: { backgroundColor: pressedFill.quiet },
+  highlight: { backgroundColor: highlight.fill },
+  highlightPressed: { backgroundColor: pressedFill.highlight },
+  primaryText: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.primaryForeground,
+    textAlign: 'center',
+  },
+  quietText: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: colours.secondaryForeground,
+    textAlign: 'center',
+  },
+  highlightText: {
+    ...text.bodyLarge,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    color: highlight.ink,
+    textAlign: 'center',
+  },
+});
+
+const BUTTON_LOOKS = {
+  primary: {
+    fill: buttonStyles.primary,
+    pressed: buttonStyles.primaryPressed,
+    text: buttonStyles.primaryText,
+    ink: colours.primaryForeground,
+    ripple: pressedFill.primary,
+  },
+  quiet: {
+    fill: buttonStyles.quiet,
+    pressed: buttonStyles.quietPressed,
+    text: buttonStyles.quietText,
+    ink: colours.secondaryForeground,
+    ripple: pressedFill.quiet,
+  },
+  highlight: {
+    fill: buttonStyles.highlight,
+    pressed: buttonStyles.highlightPressed,
+    text: buttonStyles.highlightText,
+    ink: highlight.ink,
+    ripple: pressedFill.highlight,
+  },
+} as const;
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colours.background },
@@ -420,6 +653,7 @@ const styles = StyleSheet.create({
     ...text.display,
     fontFamily,
     fontWeight: fontWeight.semibold,
+    letterSpacing: -0.5,
     color: colours.foreground,
     marginTop: space(2),
   },
@@ -431,6 +665,29 @@ const styles = StyleSheet.create({
   },
   text: { ...text.bodyLarge, fontFamily, color: colours.foreground },
   small: { ...text.body, fontFamily, color: colours.mutedForeground },
+  code: { fontFamily: monoFamily },
+  onHeroInk: { color: hero.ink },
+  onHeroQuiet: { color: hero.quiet },
+  onHeroProblem: { color: hero.ink, fontWeight: fontWeight.semibold },
+  heroFigure: {
+    ...figures,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    letterSpacing: -1,
+    color: hero.ink,
+  },
+  heroRule: { height: StyleSheet.hairlineWidth, backgroundColor: hero.line },
+  section: { gap: space(3) },
+  sectionHead: { paddingHorizontal: space(1) },
+  // The shadow sits on the outer view; the inner one clips its corners (a view that clips its
+  // children on Apple also clips its own shadow).
+  leadCard: { backgroundColor: colours.card },
+  leadCardPlain: { borderRadius: radius.card, borderWidth: 1, borderColor: colours.border },
+  leadCardHero: { borderRadius: radius.sheet, ...depth.raised },
+  leadClip: { borderRadius: radius.card - 1, overflow: 'hidden' },
+  leadClipHero: { borderRadius: radius.sheet },
+  lead: { padding: space(4), gap: space(2) },
+  leadHero: { padding: HERO_PADDING, gap: space(3), backgroundColor: hero.fill },
   field: { gap: space(2) },
   label: {
     ...text.body,
@@ -460,23 +717,27 @@ const styles = StyleSheet.create({
     minHeight: space(12),
     overflow: 'hidden',
   },
-  primary: { backgroundColor: colours.primary },
-  primaryPressed: { backgroundColor: pressedFill.primary },
-  quiet: { backgroundColor: colours.secondary },
   quietPressed: { backgroundColor: pressedFill.quiet },
-  primaryText: {
-    ...text.bodyLarge,
-    fontFamily,
-    fontWeight: fontWeight.semibold,
-    color: colours.primaryForeground,
-    textAlign: 'center',
+  iconButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colours.border,
+    backgroundColor: colours.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  quietText: {
-    ...text.bodyLarge,
-    fontFamily,
-    fontWeight: fontWeight.semibold,
-    color: colours.secondaryForeground,
-    textAlign: 'center',
+  iconTile: {
+    width: space(10),
+    height: space(10),
+    borderRadius: radius.control,
+    backgroundColor: soft.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   back: {
     alignSelf: 'flex-start',

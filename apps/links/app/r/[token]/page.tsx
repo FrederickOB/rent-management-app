@@ -54,7 +54,7 @@ export default async function ReceiptLinkPage({
           A credit receipt corrects an earlier receipt: this amount no longer counts as paid.
         </p>
       ) : null}
-      <section className="panel" aria-labelledby="receipt">
+      <section className="hero" aria-labelledby="receipt">
         <h2 id="receipt" className="label">
           Receipt {page.receiptNumber}
         </h2>

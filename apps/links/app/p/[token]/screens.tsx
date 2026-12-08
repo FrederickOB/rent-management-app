@@ -21,6 +21,29 @@ import {
 
 type Query = Readonly<Record<string, string | undefined>>;
 
+/**
+ * A padlock beside "Pay". Decoration, so it is hidden from assistive technology and the button is
+ * still named "Pay". Attributes only: the CSP allows no inline style.
+ */
+function Lock() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
 function paidUntilText(page: PayPage): string {
   const until = page.paidUntil ? day(page.paidUntil) : 'Nothing paid yet';
   return page.partial
@@ -29,13 +52,13 @@ function paidUntilText(page: PayPage): string {
 }
 
 /**
- * What is due now, for any screen that names the money (M13 plan 4.6: the amount leads). The
- * tenancy's facts sit inside it, or, on the pay form, after the form, so the amount leads straight
- * into paying.
+ * What is due now, for any screen that names the money (M13 plan 4.6: the amount leads), on the
+ * page's hero (M14 plan 4.5). The tenancy's facts sit inside it, or, on the pay form, after the
+ * form, so the amount leads straight into paying.
  */
 function Figures({ page, token, facts = true }: { page: PayPage; token: string; facts?: boolean }) {
   return (
-    <section className="panel" aria-labelledby="due">
+    <section className="hero" aria-labelledby="due">
       <h2 id="due" className="label">
         Due now
       </h2>
@@ -72,7 +95,7 @@ function Facts({ page, token }: { page: PayPage; token: string }) {
       </div>
       <div>
         <dt>Payment reference</dt>
-        <dd>{page.paymentReference}</dd>
+        <dd className="mono">{page.paymentReference}</dd>
       </div>
       <div>
         <dt>Paid until</dt>
@@ -218,32 +241,35 @@ export function PayScreen({
           </p>
           <fieldset>
             <legend>How do you want to pay?</legend>
-            {momo
-              ? MOMO_NETWORKS.map((network) => (
-                  <label className="check" key={network}>
-                    <input
-                      type="radio"
-                      name="method"
-                      value={`momo-${network}`}
-                      required
-                      defaultChecked={chosen === `momo-${network}`}
-                    />
-                    <span>{MOMO_NETWORK_LABELS[network]}</span>
-                  </label>
-                ))
-              : null}
-            {card ? (
-              <label className="check">
-                <input
-                  type="radio"
-                  name="method"
-                  value="card"
-                  required
-                  defaultChecked={chosen === 'card'}
-                />
-                <span>Card</span>
-              </label>
-            ) : null}
+            {/* The same labelled radios, two to a row (M14 plan 4.5). */}
+            <div className="tiles">
+              {momo
+                ? MOMO_NETWORKS.map((network) => (
+                    <label className="check" key={network}>
+                      <input
+                        type="radio"
+                        name="method"
+                        value={`momo-${network}`}
+                        required
+                        defaultChecked={chosen === `momo-${network}`}
+                      />
+                      <span>{MOMO_NETWORK_LABELS[network]}</span>
+                    </label>
+                  ))
+                : null}
+              {card ? (
+                <label className="check">
+                  <input
+                    type="radio"
+                    name="method"
+                    value="card"
+                    required
+                    defaultChecked={chosen === 'card'}
+                  />
+                  <span>Card</span>
+                </label>
+              ) : null}
+            </div>
           </fieldset>
           {momo ? (
             <>
@@ -263,7 +289,8 @@ export function PayScreen({
               </p>
             </>
           ) : null}
-          <button className="wide" type="submit">
+          <button className="wide pay" type="submit">
+            <Lock />
             Pay
           </button>
         </form>

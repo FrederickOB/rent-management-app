@@ -32,8 +32,10 @@ import {
   Loading,
   Notice,
   OfflineBanner,
+  LeadCard,
   Row,
   Screen,
+  Section,
   Small,
   textStyles,
 } from '../../src/ui';
@@ -384,7 +386,7 @@ function Tenancies({
   );
 }
 
-/** One landlord's tenancies and their money, in a box of their own (TL-12). */
+/** One landlord's tenancies and their money, in a group of their own (TL-12). */
 function LandlordGroup({
   group,
   moneyTick,
@@ -395,21 +397,23 @@ function LandlordGroup({
   onOpen: (leaseId: string) => void;
 }) {
   return (
-    <Card testID="landlord-group" label={`Rented from ${group.landlord.name}`}>
-      <View>
-        <Small>Rented from</Small>
-        <Heading>{group.landlord.name}</Heading>
-      </View>
+    <Section
+      testID="landlord-group"
+      label={`Rented from ${group.landlord.name}`}
+      eyebrow="Rented from"
+      title={group.landlord.name}
+    >
       {group.tenancies.map((tenancy) => (
         <TenancyRow key={tenancy.leaseId} tenancy={tenancy} moneyTick={moneyTick} onOpen={onOpen} />
       ))}
-    </Card>
+    </Section>
   );
 }
 
 /**
- * A tenancy: first what matters now, its money and Pay (M13 plan 4.7: Home leads with what is
- * due); then its terms, a row that opens the lease.
+ * A tenancy, one card: first what matters now, its money and Pay (M13 plan 4.7: Home leads with
+ * what is due), an evergreen hero while rent is due (M14 plan 4.5); then its terms, a row that
+ * opens the lease.
  */
 function TenancyRow({
   tenancy,
@@ -420,49 +424,48 @@ function TenancyRow({
   moneyTick: number;
   onOpen: (leaseId: string) => void;
 }) {
-  return (
-    <View style={styles.row} testID="tenancy-row">
-      {isBilled(tenancy.status) ? (
-        <TenancyMoney
-          leaseId={tenancy.leaseId}
-          status={tenancy.status}
-          endDate={tenancy.endDate}
-          refreshTick={moneyTick}
-        />
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Opens the lease terms"
-        testID="tenancy-card"
-        onPress={() => onOpen(tenancy.leaseId)}
-        style={({ pressed }) => [
-          styles.terms,
-          isBilled(tenancy.status) && styles.termsBelow,
-          pressed && styles.termsPressed,
-        ]}
-      >
-        <View style={styles.rowTop}>
-          <Text style={textStyles.bodyStrong}>{tenancy.unitCode}</Text>
-          <Badge label={leaseStatusLabel(tenancy.status)} tone={leaseStatusTone(tenancy.status)} />
-        </View>
-        <Text style={textStyles.body}>{tenancy.propertyName}</Text>
-        <Small>{rentLabel(tenancy.monthlyRentMinor, tenancy.cycle)}</Small>
-        <Small>{termLabel(tenancy.startDate, tenancy.endDate)}</Small>
-        <Text style={textStyles.bodyStrong}>See the lease ›</Text>
-      </Pressable>
-    </View>
+  const terms = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Opens the lease terms"
+      testID="tenancy-card"
+      onPress={() => onOpen(tenancy.leaseId)}
+      style={({ pressed }) => [styles.terms, pressed && styles.termsPressed]}
+    >
+      <View style={styles.rowTop}>
+        <Text style={textStyles.code}>{tenancy.unitCode}</Text>
+        <Badge label={leaseStatusLabel(tenancy.status)} tone={leaseStatusTone(tenancy.status)} />
+      </View>
+      <Text style={textStyles.body}>{tenancy.propertyName}</Text>
+      <Small>{rentLabel(tenancy.monthlyRentMinor, tenancy.cycle)}</Small>
+      <Small>{termLabel(tenancy.startDate, tenancy.endDate)}</Small>
+      <Text style={textStyles.link}>See the lease ›</Text>
+    </Pressable>
+  );
+  return isBilled(tenancy.status) ? (
+    <TenancyMoney
+      testID="tenancy-row"
+      leaseId={tenancy.leaseId}
+      status={tenancy.status}
+      endDate={tenancy.endDate}
+      refreshTick={moneyTick}
+    >
+      {terms}
+    </TenancyMoney>
+  ) : (
+    <LeadCard testID="tenancy-row">{terms}</LeadCard>
   );
 }
 
 /**
- * A landlord's card with one tenancy, on a phone, while its figures load with their place held
- * (src/tenancy-money.tsx): about 490 points. Each further tenancy in the card adds about 405, and
- * cards stand 16 apart. Worked out from the M13 styles at 360 and 393 wide (one line per figure),
- * not yet measured on the e2e stack as M11's were.
+ * A landlord's group with one tenancy, on a phone, while its figures load with their place held
+ * (src/tenancy-money.tsx): about 520 points, which is the group's heading (48), a gap (12) and the
+ * tenancy's card (460). Each further tenancy adds its card and a gap, 472; groups stand 24 apart.
+ * Measured on the web at 360 and 393 wide with the M14 styles (one line per figure).
  */
-const ONE_CARD_HEIGHT = 490;
-const FURTHER_TENANCY_HEIGHT = 405;
-const CARD_GAP = space(4);
+const ONE_CARD_HEIGHT = 520;
+const FURTHER_TENANCY_HEIGHT = 472;
+const CARD_GAP = space(6);
 
 /**
  * The tenancies' place while they load: one card each landlord and one block each tenancy, as
@@ -482,20 +485,9 @@ function placeholderHeight(counts: readonly number[] | null): number {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: space(4) },
+  stack: { gap: space(6) },
   offline: { gap: space(2) },
-  row: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colours.border,
-    paddingTop: space(3),
-    gap: space(3),
-  },
-  terms: { gap: space(1) },
-  termsBelow: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colours.border,
-    paddingTop: space(3),
-  },
+  terms: { gap: space(1), padding: space(4), backgroundColor: colours.card },
   termsPressed: { backgroundColor: pressedFill.row },
   rowTop: {
     flexDirection: 'row',

@@ -1,5 +1,5 @@
 import type { LeaseStatus } from '@rent/domain/tenancy';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from './api';
 import {
@@ -14,7 +14,7 @@ import { openFetchedUrl } from './open-url';
 import { toProblem, type Problem } from './problems';
 import { useSession } from './session';
 import { space } from './theme';
-import { Button, ErrorText, Fact, Small } from './ui';
+import { Button, Code, ErrorText, Fact, HeroRule, LeadCard, Small } from './ui';
 import { useCachedLoad } from './use-cached-load';
 
 /** Leases that can have money on them: signed, in force, or over with something still owed. */
@@ -29,21 +29,31 @@ function payLinkMessage(problem: Problem): string {
 }
 
 /**
- * One tenancy's money (M4b plan 4.10): due now, paid-until and the next payment, from the
- * ledger, with Pay. Pay asks the API for a fresh pay link and opens the pay page in the app's
- * browser, as To sign does; the link is used once and never kept. The figures reload when the
- * person comes back (`refreshTick`), and, offline, the last copy shows with when it was fetched.
+ * One tenancy's card, led by its money (M4b plan 4.10): due now, paid-until and the next payment,
+ * from the ledger, with Pay; then `children`, the tenancy's terms. Pay asks the API for a fresh
+ * pay link and opens the pay page in the app's browser, as To sign does; the link is used once and
+ * never kept. The figures reload when the person comes back (`refreshTick`), and, offline, the
+ * last copy shows with when it was fetched.
+ *
+ * With rent due the money is an evergreen hero: the figure large, and Pay in gold (M14 plan 4.5).
+ * With nothing due it is a plain part of a white card. Which it is comes from the API's own
+ * figure being above zero; nothing is worked out here.
  */
 export function TenancyMoney({
   leaseId,
   status,
   endDate,
   refreshTick,
+  children,
+  testID,
 }: {
   leaseId: string;
   status: LeaseStatus;
   endDate: string;
   refreshTick: number;
+  /** The rest of the tenancy's card, under its money. */
+  children?: ReactNode;
+  testID?: string;
 }) {
   const { expire } = useSession();
   // Async, so even a client that throws at once becomes a failed load.
@@ -87,21 +97,38 @@ export function TenancyMoney({
   // and what is below it do not move when they arrive.
   if (view.status === 'loading')
     return (
-      <View style={styles.moneyLoading}>
-        <Small testID="money-loading">Loading what is due…</Small>
-      </View>
+      <LeadCard
+        testID={testID}
+        lead={
+          <View style={styles.moneyLoading}>
+            <Small testID="money-loading">Loading what is due…</Small>
+          </View>
+        }
+      >
+        {children}
+      </LeadCard>
     );
   if (view.status === 'error') {
     // Not billed (404), or the session ended (401, handled by the loader): nothing to say here.
-    if (view.problem.status === 404 || view.problem.status === 401) return null;
+    if (view.problem.status === 404 || view.problem.status === 401)
+      return <LeadCard testID={testID}>{children}</LeadCard>;
     return (
-      <Small testID="money-error">We could not load what is due. {view.problem.message}</Small>
+      <LeadCard
+        testID={testID}
+        lead={
+          <Small testID="money-error">We could not load what is due. {view.problem.message}</Small>
+        }
+      >
+        {children}
+      </LeadCard>
     );
   }
   const figures = view.data;
-  return (
-    <View style={styles.money} testID="tenancy-money">
+  const due = figures.dueNowMinor > 0;
+  const money = (
+    <View style={due ? styles.moneyDue : styles.money} testID="tenancy-money">
       <Fact label="Due now" value={dueNowLabel(figures.dueNowMinor)} testID="due-now" emphasis />
+      {due ? <HeroRule /> : null}
       <Fact
         label="Paid until"
         value={paidUntilLabel(figures.paidUntil, figures.partial)}
@@ -119,16 +146,19 @@ export function TenancyMoney({
           testID="credit"
         />
       ) : null}
-      {figures.paymentReference ? (
-        <Small testID="payment-reference">Payment reference {figures.paymentReference}</Small>
-      ) : null}
       {view.offline ? (
         <Small testID="money-as-of">
           As of {formatTime(figures.fetchedAt)}. You are offline, so this may be out of date.
           Connect to the internet to pay.
         </Small>
       ) : figures.canPay ? (
-        <Button label="Pay rent" testID="pay" busy={busy} onPress={pay} />
+        <Button
+          label="Pay rent"
+          variant={due ? 'highlight' : 'primary'}
+          testID="pay"
+          busy={busy}
+          onPress={pay}
+        />
       ) : figures.cannotPayReason ? (
         <Small testID="cannot-pay">{figures.cannotPayReason}</Small>
       ) : null}
@@ -138,17 +168,29 @@ export function TenancyMoney({
         </Small>
       ) : null}
       {problem ? <ErrorText testID="pay-error">{problem}</ErrorText> : null}
+      {figures.paymentReference ? (
+        <Small testID="payment-reference">
+          Payment reference <Code>{figures.paymentReference}</Code>
+        </Small>
+      ) : null}
     </View>
+  );
+  return (
+    <LeadCard testID={testID} hero={due} lead={money}>
+      {children}
+    </LeadCard>
   );
 }
 
 /**
- * About the figures' height on a phone: 240 points with Pay and a payment reference, about 185
- * with nothing due (worked out from the M13 styles; M11 measured 222 and 187 on the old ones).
+ * About the figures' height on a phone, less the card's own padding. Measured on the web with
+ * the M14 styles: a hero with Pay and a payment reference stands 317 to 329 points tall, and the
+ * plain figures with nothing due 244. This holds 297, nearer the hero, where Pay is.
  */
-const FIGURES_HEIGHT = 230;
+const FIGURES_HEIGHT = 265;
 
 const styles = StyleSheet.create({
   money: { gap: space(2) },
+  moneyDue: { gap: space(3) },
   moneyLoading: { minHeight: FIGURES_HEIGHT },
 });

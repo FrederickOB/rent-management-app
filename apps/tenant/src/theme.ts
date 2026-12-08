@@ -3,13 +3,15 @@ import {
   font,
   MIN_TOUCH_TARGET,
   radius,
+  shadow,
   space,
   type,
   type ColourTokens,
+  type ShadowStep,
   type TypeStep,
   type weight,
 } from '@rent/tokens';
-import { Platform, type TextStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import type { Tone } from './format';
 
 /**
@@ -44,8 +46,52 @@ export const text = Object.fromEntries(
  */
 export const fontFamily: string | undefined = Platform.OS === 'web' ? font.system : undefined;
 
+/**
+ * Codes a person reads out or copies (M14 decision 6): a receipt number, a payment reference. The
+ * phone's own monospace, so nothing downloads; on the web, the stack the no-login pages use.
+ */
+export const monoFamily: string =
+  Platform.OS === 'web' ? font.mono : Platform.OS === 'ios' ? 'Menlo' : 'monospace';
+
 /** Money and other figures line up: tabular figures wherever the font has them. */
 export const figures: TextStyle = { fontVariant: ['tabular-nums'] };
+
+/**
+ * Depth (ADR-018 point 4), in each platform's own terms: a shadow on Apple, elevation on Android,
+ * the tokens' CSS value on the web. In this app only a hero has it.
+ */
+function depthOf(step: ShadowStep): ViewStyle {
+  const { css, native } = shadow[step];
+  if (Platform.OS === 'web') return { boxShadow: css };
+  return {
+    shadowColor: native.colour,
+    shadowOpacity: native.opacity,
+    shadowRadius: native.radius,
+    shadowOffset: { width: 0, height: native.offsetY },
+    elevation: native.elevation,
+  };
+}
+export const depth: Readonly<Record<ShadowStep, ViewStyle>> = {
+  sheet: depthOf('sheet'),
+  raised: depthOf('raised'),
+};
+
+/**
+ * A hero (ADR-018): the evergreen block a screen leads with when one figure matters most, such as
+ * rent that is due. `quiet` is for its labels; `line` is a rule drawn on it, never behind text.
+ */
+export const hero = {
+  fill: colours.hero,
+  ink: colours.heroForeground,
+  quiet: colours.heroMutedForeground,
+  line: colours.heroTrack,
+} as const;
+
+/** Gold, for the one action a hero exists for (M14 decision 2). Nowhere else. */
+export const highlight = { fill: colours.highlight, ink: colours.highlightForeground } as const;
+
+/** Mint: the tile behind an icon, and the pill behind the chosen tab's icon. */
+export const soft = { fill: colours.primarySoft, ink: colours.primarySoftForeground } as const;
 
 /** A status's fill and the text on it (paid and signed; waiting; over). */
 export const tones: Readonly<Record<Tone, { readonly fill: string; readonly ink: string }>> = {
@@ -69,6 +115,8 @@ export const pressed = {
   primary: colours.neutralSoftForeground,
   quiet: colours.border,
   row: colours.muted,
+  // The deeper gold of the tokens' ageing ramp: the nearest token to gold, pressed.
+  highlight: colours.ageing2,
 } as const;
 
 /**
@@ -88,4 +136,13 @@ export const APP_TEXT_PAIRS: readonly (readonly [text: string, fill: string, whe
   [colours.destructive, colours.card, 'a problem on a card'],
   [colours.destructive, colours.background, 'a problem on the page'],
   [colours.foreground, colours.muted, 'a chosen option'],
+  [hero.ink, hero.fill, 'a figure on a hero'],
+  [hero.quiet, hero.fill, 'a label on a hero'],
+  [highlight.ink, highlight.fill, 'the one action on a hero'],
+  [highlight.ink, pressed.highlight, 'that action, pressed'],
+  [soft.ink, soft.fill, 'an icon on its mint tile, and the chosen tab’s'],
+  [colours.secondaryForeground, colours.secondary, 'an icon button'],
+  [colours.mutedForeground, colours.card, 'a tab that is not the chosen one'],
+  [colours.primary, colours.card, 'words that open something, on a card'],
+  [colours.primary, pressed.row, 'those words, pressed'],
 ];
