@@ -134,3 +134,16 @@ test.describe('M13 4.4 NFR-DEV the shell on a phone', () => {
     await expectNoSidewaysScroll(page);
   });
 });
+
+// M14 plan 4.4: the two short lists load after the figures, so the check above can run before
+// them. On 2026-12-08 they made Home 83 pixels too wide on a phone once they arrived.
+test.describe('M14 4.4 NFR-DEV Home’s lists on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('Home, once its lists have loaded, does not scroll sideways', async ({ page }) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    await expect(page.getByTestId('home-longest-overdue').getByRole('list')).toBeVisible();
+    await expect(page.getByTestId('home-latest-receipts').getByRole('list')).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  });
+});

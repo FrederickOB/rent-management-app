@@ -4,8 +4,10 @@ import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentRow } from '@rent/contra
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PaymentStatusBadge } from '@/components/billing-badges';
+import { MethodIcon } from '@/components/method-icon';
 import { Empty, Loading } from '@/components/load-state';
 import { Alert } from '@/components/ui/alert';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -111,18 +113,18 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
               <thead>
                 <tr>
                   <Th>Received</Th>
-                  <Th className="text-right">Amount</Th>
-                  <Th>How</Th>
                   <Th>Tenant and unit</Th>
+                  <Th>How</Th>
                   <Th>Receipt</Th>
-                  <Th className="text-right">Credit left</Th>
                   <Th>Status</Th>
+                  <Th className="text-right">Credit left</Th>
+                  <Th className="text-right">Amount</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.id} data-testid="payment-row">
-                    <Td className="whitespace-nowrap">
+                  <tr key={row.id} data-testid="payment-row" className="hover:bg-muted/50">
+                    <Td className="align-middle whitespace-nowrap">
                       <Link
                         href={`/payments/${row.id}`}
                         className="font-medium underline underline-offset-2"
@@ -130,32 +132,50 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                         {formatBusinessDate(row.receivedOn)}
                       </Link>
                     </Td>
-                    <Td className="text-right font-medium tabular-nums">
-                      {formatMinor(row.amountMinor)}
+                    <Td className="align-middle">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={row.tenantName} />
+                        <div className="min-w-0">
+                          {row.tenantName ? (
+                            <span className="font-medium">{row.tenantName}</span>
+                          ) : (
+                            <span className="text-muted-foreground">No lease yet</span>
+                          )}
+                          {row.unitCode ? (
+                            <p className="text-xs text-muted-foreground">
+                              <span className="font-mono">{row.unitCode}</span>
+                              {row.propertyName ? ` · ${row.propertyName}` : ''}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
                     </Td>
-                    <Td>
-                      {PAYMENT_METHOD_LABELS[row.method]}
-                      {row.collectorName ? (
-                        <p className="text-xs text-muted-foreground">
-                          Collected by {row.collectorName}
-                        </p>
-                      ) : null}
+                    <Td className="align-middle">
+                      <div className="flex items-center gap-3">
+                        <MethodIcon method={row.method} />
+                        <div className="min-w-0">
+                          <span className="whitespace-nowrap">
+                            {PAYMENT_METHOD_LABELS[row.method]}
+                          </span>
+                          {row.collectorName ? (
+                            <p className="text-xs text-muted-foreground">
+                              Collected by {row.collectorName}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
                     </Td>
-                    <Td>
-                      {row.tenantName ?? (
-                        <span className="text-muted-foreground">No lease yet</span>
-                      )}
-                      {row.unitCode ? (
-                        <p className="text-xs text-muted-foreground">
-                          <span className="font-mono">{row.unitCode}</span>
-                          {row.propertyName ? ` · ${row.propertyName}` : ''}
-                        </p>
-                      ) : null}
+                    <Td className="align-middle font-mono text-[13px] whitespace-nowrap">
+                      {row.receiptNumber ?? '—'}
                     </Td>
-                    <Td className="font-mono">{row.receiptNumber ?? '—'}</Td>
-                    <Td className="text-right tabular-nums">{formatMinor(row.creditMinor)}</Td>
-                    <Td>
+                    <Td className="align-middle">
                       <PaymentStatusBadge status={row.status} />
+                    </Td>
+                    <Td className="text-right align-middle tabular-nums text-muted-foreground">
+                      {formatMinor(row.creditMinor)}
+                    </Td>
+                    <Td className="text-right align-middle font-semibold tabular-nums">
+                      {formatMinor(row.amountMinor)}
                     </Td>
                   </tr>
                 ))}

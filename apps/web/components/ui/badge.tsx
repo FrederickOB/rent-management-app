@@ -10,7 +10,7 @@ export type BadgeTone = 'neutral' | 'green' | 'blue' | 'amber' | 'red' | 'dark';
  */
 const TONES: Record<BadgeTone, string> = {
   neutral: 'border-border bg-card text-neutral-soft-foreground',
-  green: 'border-success/30 bg-success-soft text-success-soft-foreground',
+  green: 'border-primary/20 bg-success-soft text-success-soft-foreground',
   blue: 'border-info/30 bg-info-soft text-info-soft-foreground',
   amber: 'border-warning/30 bg-warning-soft text-warning-soft-foreground',
   red: 'border-destructive/30 bg-destructive-soft text-destructive-soft-foreground',
@@ -30,7 +30,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-pill border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+        'inline-flex min-h-[22px] items-center rounded-pill border px-2 text-xs font-medium whitespace-nowrap',
         TONES[tone],
         className,
       )}

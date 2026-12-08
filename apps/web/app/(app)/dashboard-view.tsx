@@ -1,6 +1,7 @@
 'use client';
 
 import type { ApiClient } from '@rent/contracts/client';
+import { ArrowRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '@/components/app-context';
@@ -11,7 +12,7 @@ import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, HeroCard } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { startDownload } from '@/lib/browser-files';
@@ -47,8 +48,9 @@ import {
 import { useRequestGate } from '@/lib/request-gate';
 import { formatMinor } from '@/lib/tenancy-format';
 
-// Arrears by age, from the newest to the oldest: the warning colour, then the danger colour.
-const BUCKET_COLOURS = ['bg-warning/50', 'bg-warning', 'bg-destructive/75', 'bg-destructive'];
+// Arrears by age, from the newest to the oldest: the tokens' ramp, each step darker than the last
+// (ADR-018), so the bar reads without colour vision. Its figures are listed under it.
+const BUCKET_COLOURS = ['bg-ageing1', 'bg-ageing2', 'bg-ageing3', 'bg-ageing4'];
 
 /** The list behind each figure, when this person may open it (the page decides, from `navFor`). */
 export interface FigureLinks {
@@ -67,9 +69,12 @@ export interface FigureLinks {
 export function DashboardView({
   canRefresh = false,
   links = {},
+  lists = null,
 }: {
   readonly canRefresh?: boolean;
   readonly links?: FigureLinks;
+  /** The home page's short lists, shown under the figures and above the tables (M14 plan 4.4). */
+  readonly lists?: ReactNode;
 }) {
   const { timeZone } = useApp();
   const [filters, setFilters] = useState<DashboardFilters>(NO_FILTERS);
@@ -134,7 +139,7 @@ export function DashboardView({
     <section aria-labelledby="dashboard-title" className="space-y-4" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="dashboard-title" className="text-lg font-semibold text-foreground">
+          <h2 id="dashboard-title" className="text-lg font-semibold tracking-tight text-foreground">
             Portfolio
           </h2>
           {/* M9 review: which figures are live and which come from the nightly snapshot. */}
@@ -211,25 +216,67 @@ export function DashboardView({
         </Button>
       ) : null}
 
+      {/* The lead (ADR-018; M14 plan 4.4): what came in this month against what fell due, and how
+          many occupied units are paid up. Both are the API's figures, as before. */}
+      <HeroCard className="grid gap-x-10 gap-y-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-3" data-testid="figure-collection">
+          <p className="text-sm font-medium text-hero-muted-foreground">
+            Collection rate, {monthLabel(data.collectionRate.month)}
+          </p>
+          <p className="text-3xl font-semibold tracking-[-0.04em] break-words tabular-nums sm:text-5xl">
+            {formatMinor(data.collectionRate.collectedMinor)}
+          </p>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <ShareBar bps={data.collectionRate.rate.bps} label="Collection rate" tone="hero" />
+            </div>
+            <p
+              className="text-sm font-semibold tabular-nums text-highlight"
+              data-testid="figure-value"
+            >
+              {ratioText(data.collectionRate.rate)}
+            </p>
+          </div>
+          <p className="text-sm text-hero-muted-foreground">
+            {formatMinor(data.collectionRate.collectedMinor)} collected of{' '}
+            {formatMinor(data.collectionRate.dueMinor)} due in the month
+          </p>
+          {links.collection ? (
+            <p>
+              <Link
+                href={links.collection}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-hero-foreground underline underline-offset-4"
+              >
+                See payments
+                <ArrowRightIcon aria-hidden="true" className="size-4" />
+              </Link>
+            </p>
+          ) : null}
+        </div>
+        <div
+          className="space-y-3 border-t border-hero-track pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10"
+          data-testid="figure-paid-until"
+        >
+          <p className="text-sm font-medium text-hero-muted-foreground">Paid up to date</p>
+          <p
+            className="text-3xl font-semibold tracking-[-0.03em] tabular-nums"
+            data-testid="figure-value"
+          >
+            {ratioText(data.paidUntilCoverage.rate)}
+          </p>
+          <ShareBar
+            bps={data.paidUntilCoverage.rate.bps}
+            label="Paid up to date"
+            tone="heroQuiet"
+          />
+          <p className="text-sm text-hero-muted-foreground">
+            {ratioCounts(data.paidUntilCoverage.rate)} occupied units paid until today or later;
+            median {monthsText(data.paidUntilCoverage.medianMonthsPaidAhead)} paid ahead
+          </p>
+        </div>
+      </HeroCard>
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Figure
-          testId="figure-occupancy"
-          title="Occupancy"
-          value={ratioText(data.occupancy.rate)}
-          detail={`${ratioCounts(data.occupancy.rate)} lettable units occupied; ${data.occupancy.vacant} vacant, ${data.occupancy.underRepair} under repair`}
-          link={links.occupancy ? { href: links.occupancy, text: 'See the portfolio' } : null}
-        >
-          <ShareBar bps={data.occupancy.rate.bps} label="Occupancy" />
-        </Figure>
-        <Figure
-          testId="figure-collection"
-          title={`Collection rate, ${monthLabel(data.collectionRate.month)}`}
-          value={ratioText(data.collectionRate.rate)}
-          detail={`${formatMinor(data.collectionRate.collectedMinor)} collected of ${formatMinor(data.collectionRate.dueMinor)} due in the month`}
-          link={links.collection ? { href: links.collection, text: 'See payments' } : null}
-        >
-          <ShareBar bps={data.collectionRate.rate.bps} label="Collection rate" />
-        </Figure>
         <Figure
           testId="figure-arrears"
           title="Arrears"
@@ -242,12 +289,12 @@ export function DashboardView({
             parts={bucketsOf(data.arrears.byBucket).map((b, i) => ({
               key: b.bucket,
               amount: b.amountMinor,
-              className: BUCKET_COLOURS[i] ?? 'bg-destructive',
+              className: BUCKET_COLOURS[i] ?? 'bg-ageing4',
             }))}
           />
           {/* One column on a phone: two side by side ("Over 90 days … GH₵1,400.00") ran past a
               360-pixel screen once the figures loaded. */}
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm">
             {bucketsOf(data.arrears.byBucket).map((b, i) => (
               <div
                 key={b.bucket}
@@ -257,7 +304,7 @@ export function DashboardView({
                 <dt className="flex items-center gap-2 text-muted-foreground">
                   <span
                     aria-hidden="true"
-                    className={`inline-block size-2.5 rounded-full ${BUCKET_COLOURS[i]}`}
+                    className={`inline-block size-2.5 rounded-[3px] ${BUCKET_COLOURS[i]}`}
                   />
                   {b.label}
                 </dt>
@@ -265,6 +312,48 @@ export function DashboardView({
               </div>
             ))}
           </dl>
+        </Figure>
+        <Figure
+          testId="figure-occupancy"
+          title="Occupancy"
+          value={ratioText(data.occupancy.rate)}
+          detail={`${ratioCounts(data.occupancy.rate)} lettable units occupied; ${data.occupancy.vacant} vacant, ${data.occupancy.underRepair} under repair`}
+          link={links.occupancy ? { href: links.occupancy, text: 'See the portfolio' } : null}
+        >
+          {/* The same counts as the sentence below, drawn: occupied, vacant, under repair. */}
+          <StackBar
+            label={`Occupancy: ${ratioText(data.occupancy.rate)}`}
+            parts={[
+              { key: 'occupied', amount: data.occupancy.occupied, className: 'bg-primary' },
+              {
+                key: 'vacant',
+                amount: data.occupancy.vacant,
+                className: 'bg-card ring-1 ring-input ring-inset',
+              },
+              {
+                key: 'underRepair',
+                amount: data.occupancy.underRepair,
+                className: 'bg-highlight',
+              },
+            ]}
+          />
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-primary" />
+              Occupied
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="size-2.5 rounded-[3px] bg-card ring-1 ring-input ring-inset"
+              />
+              Vacant
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-highlight" />
+              Under repair
+            </li>
+          </ul>
         </Figure>
         <Figure
           testId="figure-rent-roll"
@@ -279,6 +368,12 @@ export function DashboardView({
           value={formatMinor(data.unearnedRentMinor)}
           detail={unearnedDetailText(data)}
         />
+        <Figure
+          testId="figure-deposits"
+          title="Deposits held"
+          value={formatMinor(data.depositsHeldMinor)}
+          detail="Held for tenants; never income (BC-11)."
+        />
         {data.arrears.dueNotStartedMinor > 0 ? (
           <Figure
             testId="figure-billed-not-started"
@@ -287,21 +382,9 @@ export function DashboardView({
             detail="Billed and past its invoice date, for months not yet started (an annual invoice’s later months). Not arrears."
           />
         ) : null}
-        <Figure
-          testId="figure-deposits"
-          title="Deposits held"
-          value={formatMinor(data.depositsHeldMinor)}
-          detail="Held for tenants; never income (BC-11)."
-        />
-        <Figure
-          testId="figure-paid-until"
-          title="Paid up to date"
-          value={ratioText(data.paidUntilCoverage.rate)}
-          detail={`${ratioCounts(data.paidUntilCoverage.rate)} occupied units paid until today or later; median ${monthsText(data.paidUntilCoverage.medianMonthsPaidAhead)} paid ahead`}
-        >
-          <ShareBar bps={data.paidUntilCoverage.rate.bps} label="Paid up to date" />
-        </Figure>
       </div>
+
+      {lists}
 
       <Card data-testid="figure-expiries">
         <CardHeader
@@ -385,7 +468,7 @@ function Figure({
       <CardBody className="flex flex-1 flex-col space-y-2">
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
         <p
-          className="text-2xl font-semibold tracking-tight tabular-nums text-foreground"
+          className="text-3xl font-semibold tracking-[-0.03em] tabular-nums text-foreground"
           data-testid="figure-value"
         >
           {value}
