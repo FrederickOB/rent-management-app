@@ -195,7 +195,7 @@ export function InboxView({ initial }: { readonly initial: InboxFilters }) {
                     choose({ view });
                   }}
                   className={cn(
-                    'inline-flex min-h-11 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium',
+                    'inline-flex min-h-11 items-center gap-2 rounded-control px-3 py-2 text-sm font-medium',
                     current
                       ? 'bg-brand text-brand-contrast'
                       : 'border border-input bg-card text-foreground hover:bg-accent',

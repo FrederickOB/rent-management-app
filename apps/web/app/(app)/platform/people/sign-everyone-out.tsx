@@ -110,7 +110,7 @@ export function SignEveryoneOut() {
             Sign everyone out
           </Button>
         ) : (
-          <div className="space-y-2 rounded-md border border-border p-3">
+          <div className="space-y-2 rounded-control border border-border p-3">
             <TextAreaField
               label="Why everyone must be signed out"
               hint={SIGN_EVERYONE_OUT_HINT}

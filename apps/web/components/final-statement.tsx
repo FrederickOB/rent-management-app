@@ -21,7 +21,7 @@ export function FinalStatement({ statement }: { readonly statement: FinalStateme
       {statementSections(statement).map((section) => (
         <section key={section.key} aria-label={section.title} className="space-y-1">
           <h3 className="font-semibold text-foreground">{section.title}</h3>
-          <dl className="divide-y divide-border rounded-md border border-border">
+          <dl className="divide-y divide-border rounded-control border border-border">
             {section.rows.map((row) => (
               <div
                 key={row.key}
@@ -40,7 +40,7 @@ export function FinalStatement({ statement }: { readonly statement: FinalStateme
         </section>
       ))}
       {statement.creditToArrears.length > 0 || statement.depositToArrears.length > 0 ? (
-        <details className="rounded-md border border-border px-3 py-2">
+        <details className="rounded-control border border-border px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">
             The lines it pays, oldest first
           </summary>
@@ -67,7 +67,7 @@ export function FinalStatement({ statement }: { readonly statement: FinalStateme
       ) : null}
       <div
         className={cn(
-          'space-y-1 rounded-md border px-3 py-2',
+          'space-y-1 rounded-control border px-3 py-2',
           check.balances
             ? 'border-success/40 bg-success-soft'
             : 'border-destructive/40 bg-destructive-soft',

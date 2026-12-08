@@ -133,7 +133,7 @@ export function BrandingForm({
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">Preview</p>
             <div
-              className="rounded-md px-4 py-3 text-sm font-semibold"
+              className="rounded-control px-4 py-3 text-sm font-semibold"
               style={{ backgroundColor: previewPrimary, color: textOn(previewPrimary) }}
             >
               {values.displayName.trim() || company.displayName}

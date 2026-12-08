@@ -606,7 +606,7 @@ export function GrantList({ grants }: { readonly grants: readonly GrantRow[] }) 
         return (
           <li
             key={grant.id}
-            className="space-y-1 rounded-md border border-border p-3 text-sm"
+            className="space-y-1 rounded-control border border-border p-3 text-sm"
             data-testid="platform-support-grant"
           >
             <p className="flex flex-wrap items-center gap-2">

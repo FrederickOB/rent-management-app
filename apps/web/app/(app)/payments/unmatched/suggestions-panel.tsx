@@ -73,7 +73,7 @@ export function SuggestionsPanel({
       role="group"
       aria-label={`Find the lease for ${amount}`}
       data-testid="match-suggestions"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm font-medium text-foreground">Suggested leases, most likely first</p>
       {error ? <Alert tone="error">{error}</Alert> : null}
@@ -93,7 +93,7 @@ export function SuggestionsPanel({
             <li
               key={suggestion.leaseId}
               data-testid="match-suggestion"
-              className="space-y-2 rounded-md border border-border bg-card p-3 text-sm"
+              className="space-y-2 rounded-control border border-border bg-card p-3 text-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -126,7 +126,7 @@ export function SuggestionsPanel({
                 <div
                   role="group"
                   aria-label={`Confirm the match to ${suggestion.unitCode}`}
-                  className="space-y-2 rounded-md border border-info/40 bg-info-soft p-3"
+                  className="space-y-2 rounded-control border border-info/40 bg-info-soft p-3"
                 >
                   <p className="text-info-soft-foreground">
                     {confirmMatchText(amount, suggestion)}

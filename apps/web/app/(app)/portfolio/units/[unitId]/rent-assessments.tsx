@@ -297,7 +297,7 @@ function AssessmentForm({
       onSubmit={submit}
       noValidate
       aria-label={label}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {replacing ? (
         <p className="text-sm text-muted-foreground">
@@ -406,7 +406,7 @@ function VoidForm({
       onSubmit={submit}
       noValidate
       aria-label="Void the assessment"
-      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-3"
+      className="space-y-3 rounded-control border border-destructive/40 bg-destructive-soft p-3"
     >
       <p className="text-sm text-destructive-soft-foreground">
         Void this assessment, recorded in error? It stays listed as voided and no longer bars a

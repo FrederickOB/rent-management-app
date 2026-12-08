@@ -209,7 +209,7 @@ function ArtisanRow({
         ) : null}
       </div>
       {editing ? (
-        <div className="rounded-md border border-border bg-muted p-4">
+        <div className="rounded-control border border-border bg-muted p-4">
           <ArtisanForm
             artisan={artisan}
             onDone={(next) => onDone(`Saved the changes for ${next.name}.`)}
@@ -221,7 +221,7 @@ function ArtisanRow({
         <div
           role="group"
           aria-label={`Confirm archiving ${artisan.name}`}
-          className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4"
+          className="space-y-2 rounded-control border border-warning/40 bg-warning-soft p-4"
         >
           <p>
             Archive {artisan.name}? No new work can be sent to them. Their history stays, and open

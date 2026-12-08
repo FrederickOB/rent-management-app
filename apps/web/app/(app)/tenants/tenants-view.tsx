@@ -6,6 +6,7 @@ import { Empty, Loading } from '@/components/load-state';
 import { IdStatusBadge } from '@/components/tenancy-badges';
 import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
 import { CheckboxField, SelectField, TextField } from '@/components/ui/field';
@@ -124,17 +125,24 @@ export function TenantsView({
             <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id} data-testid="tenant-row">
-                  <Td>
-                    <Link
-                      href={`/tenants/${row.id}`}
-                      className="font-medium underline underline-offset-2"
-                    >
-                      {row.displayName}
-                    </Link>{' '}
-                    {row.kind === 'company' ? <Badge>{TENANT_KIND_LABELS.company}</Badge> : null}
-                    {row.access === 'full' && row.archived ? (
-                      <Badge tone="dark">Archived</Badge>
-                    ) : null}
+                  <Td className="align-middle">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={row.displayName} />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/tenants/${row.id}`}
+                          className="font-medium underline underline-offset-2"
+                        >
+                          {row.displayName}
+                        </Link>{' '}
+                        {row.kind === 'company' ? (
+                          <Badge>{TENANT_KIND_LABELS.company}</Badge>
+                        ) : null}
+                        {row.access === 'full' && row.archived ? (
+                          <Badge tone="dark">Archived</Badge>
+                        ) : null}
+                      </div>
+                    </div>
                   </Td>
                   <Td className="whitespace-nowrap">{row.phone ?? '—'}</Td>
                   <Td className="font-mono text-xs">{row.units.join(', ') || '—'}</Td>

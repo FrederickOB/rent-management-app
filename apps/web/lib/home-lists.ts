@@ -18,3 +18,20 @@ export function longestOverdue<Row extends { readonly oldestDueDate: string }>(
     .slice(0, take)
     .map(({ row }) => row);
 }
+
+/** How many rows each side of "Needs you" shows before its link to the full list. */
+export const NEEDS_YOU_ROWS = 3;
+
+/**
+ * The waiting requests for "Needs you" (M14 plan 4.4): the ones this person can act on first, then
+ * the rest, each side in the API's order. `canAct` is the approvals screen's own rule
+ * (`approvalMoves`), so Home never offers a decision the screen would not.
+ */
+export function waitingFirstYours<Row>(
+  rows: readonly Row[],
+  canAct: (row: Row) => boolean,
+  take: number = NEEDS_YOU_ROWS,
+): { readonly row: Row; readonly yours: boolean }[] {
+  const marked = rows.map((row) => ({ row, yours: canAct(row) }));
+  return [...marked.filter((m) => m.yours), ...marked.filter((m) => !m.yours)].slice(0, take);
+}

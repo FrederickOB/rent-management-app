@@ -128,7 +128,7 @@ function TemplateEditor({
       {rooms.map((room, index) => (
         <fieldset
           key={index}
-          className="space-y-2 rounded-md border border-border p-3"
+          className="space-y-2 rounded-control border border-border p-3"
           data-testid="template-room"
         >
           <legend className="px-1 text-sm font-semibold text-foreground">Room {index + 1}</legend>
@@ -179,7 +179,7 @@ function TemplateEditor({
         <div
           role="group"
           aria-label="Confirm going back to the default"
-          className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
+          className="space-y-2 rounded-control border border-warning/40 bg-warning-soft p-4 text-sm"
         >
           <p>
             Go back to the default checklist? Your changes to it are replaced. Inspections already

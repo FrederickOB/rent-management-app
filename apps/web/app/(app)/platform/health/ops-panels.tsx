@@ -141,7 +141,7 @@ export function WebhooksPanel({ canReplay }: { readonly canReplay: boolean }) {
             {state.data.map((hook) => (
               <li
                 key={hook.id}
-                className="space-y-1 rounded-md border border-border p-3 text-sm"
+                className="space-y-1 rounded-control border border-border p-3 text-sm"
                 data-testid="ops-webhook"
                 data-webhook-id={hook.id}
               >
@@ -217,7 +217,7 @@ export function JobsPanel({ canRetry }: { readonly canRetry: boolean }) {
             {state.data.map((job) => (
               <li
                 key={job.id}
-                className="space-y-1 rounded-md border border-border p-3 text-sm"
+                className="space-y-1 rounded-control border border-border p-3 text-sm"
                 data-testid="ops-job"
                 data-job-id={job.id}
               >

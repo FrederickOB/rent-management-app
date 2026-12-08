@@ -388,7 +388,7 @@ function MessageItem({
       data-direction={message.direction}
       data-message-id={message.id}
       className={cn(
-        'space-y-2 rounded-lg border p-3 text-sm',
+        'space-y-2 rounded-card border p-3 text-sm',
         inbound ? 'mr-6 border-border bg-muted' : 'ml-6 border-info/40 bg-info-soft',
       )}
     >

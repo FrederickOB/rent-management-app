@@ -20,7 +20,7 @@ export function ProjectedSchedule({ terms }: { readonly terms: LeaseTerms | null
   if (rows.length === 0) return null;
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
   return (
-    <details className="rounded-md border border-border p-3" data-testid="projected-schedule">
+    <details className="rounded-control border border-border p-3" data-testid="projected-schedule">
       <summary className="cursor-pointer text-sm font-medium text-foreground">
         The rent schedule these terms make ({terms!.periodCount}{' '}
         {terms!.periodCount === 1 ? 'period' : 'periods'})

@@ -100,7 +100,7 @@ export function LogoUpload({
             <img
               src={company.branding.logoUrl}
               alt={`Current logo of ${company.displayName}`}
-              className="size-20 rounded-md border border-border bg-card object-contain p-1"
+              className="size-20 rounded-control border border-border bg-card object-contain p-1"
             />
           ) : (
             <p className="text-sm text-muted-foreground">No logo yet.</p>
@@ -122,7 +122,7 @@ export function LogoUpload({
                 accept={LOGO_CONTENT_TYPES.join(',')}
                 disabled={working}
                 onChange={(event) => choose(event.target.files?.[0])}
-                className="block text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+                className="block text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
               />
             </div>
             <Button type="submit" variant="secondary" pending={working}>

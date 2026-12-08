@@ -298,7 +298,7 @@ function Members({
       />
       <CardBody>
         {canChange ? (
-          <div className="space-y-2 rounded-md border border-border bg-muted p-4">
+          <div className="space-y-2 rounded-control border border-border bg-muted p-4">
             <TenantPicker value={tenant} onChange={setTenant} label="Tenant to add" />
             <Button size="sm" pending={pending === 'add'} onClick={() => void add()}>
               Add to the group

@@ -62,6 +62,7 @@ import { approveQuitText, noticeApprovalOutcome } from '@/lib/notices';
 import { useRequestGate } from '@/lib/request-gate';
 import { NO_OTHER_PLATFORM_ADMIN, requesterNames } from '@/lib/session-revocation';
 import { OpeningBalancesSummary } from './opening-balances-summary';
+import { Loading } from '@/components/load-state';
 
 type Which = 'open' | 'closed';
 
@@ -261,7 +262,7 @@ function ApprovalsList({ names }: { readonly names: readonly [string, string][] 
             onKeyDown={onTabKey}
             onClick={() => choose(tab)}
             className={cn(
-              '-mb-px min-h-11 rounded-t-md border-b-2 px-3 py-2 text-sm font-medium',
+              '-mb-px min-h-11 rounded-t-control border-b-2 px-3 py-2 text-sm font-medium',
               which === tab
                 ? 'border-primary font-semibold text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -280,9 +281,7 @@ function ApprovalsList({ names }: { readonly names: readonly [string, string][] 
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
+          <Loading />
         ) : rows.length === 0 ? (
           <Card>
             <CardBody>
@@ -609,7 +608,7 @@ function Decide({
     <div
       role="group"
       aria-label={`Decide: ${label}`}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextAreaField
@@ -709,7 +708,7 @@ function SelfConfirm({
       onSubmit={submit}
       noValidate
       aria-label="Confirm it yourself"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <TextField

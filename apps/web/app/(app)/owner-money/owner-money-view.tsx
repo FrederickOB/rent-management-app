@@ -352,7 +352,7 @@ function ReverseForm({
       onSubmit={submit}
       noValidate
       aria-label={`Reverse ${OWNER_MONEY_KIND_LABELS[row.kind].toLowerCase()} of ${formatMinor(row.amountMinor)}`}
-      className="basis-full space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
+      className="basis-full space-y-3 rounded-control border border-destructive/40 bg-destructive-soft p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <p className="text-sm text-destructive-soft-foreground">
@@ -430,7 +430,7 @@ function RemittanceForm({
   if (proposal !== 'remit')
     return (
       <div
-        className="space-y-4 rounded-md border border-border bg-muted p-4"
+        className="space-y-4 rounded-control border border-border bg-muted p-4"
         data-testid="remittance-proposal"
         data-proposal={proposal}
       >
@@ -581,7 +581,7 @@ function RemittanceFields({
       onSubmit={submit}
       noValidate
       aria-label="Record a remittance"
-      className="space-y-4 rounded-md border border-border bg-muted p-4"
+      className="space-y-4 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <SuggestionFacts suggestion={s} />
@@ -724,7 +724,7 @@ function FeesTakenForm({
       onSubmit={submit}
       noValidate
       aria-label="Record fees taken"
-      className="space-y-4 rounded-md border border-border bg-muted p-4"
+      className="space-y-4 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm text-muted-foreground">
         Fees the agency took from the owner’s money without a remittance (Dr 2300, Cr 1070).
@@ -843,7 +843,7 @@ function FundingForm({
       onSubmit={submit}
       noValidate
       aria-label="Record money from the owner"
-      className="space-y-4 rounded-md border border-border bg-muted p-4"
+      className="space-y-4 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm text-muted-foreground">
         Money the owner sent the agency for their bills (P30: Dr 1070, Cr 1010).

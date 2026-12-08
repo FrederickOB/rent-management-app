@@ -317,7 +317,7 @@ export function InspectionForm({ inspectionId }: { readonly inspectionId: string
                 ) : null}
                 {confirming ? (
                   <div
-                    className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-4 text-sm"
+                    className="space-y-2 rounded-control border border-warning/40 bg-warning-soft p-4 text-sm"
                     role="group"
                     aria-label="Confirm the submission"
                   >
@@ -496,7 +496,7 @@ function ItemRow({
       </div>
       {moveIn ? (
         <div
-          className="space-y-2 rounded-md border border-border bg-muted p-3 text-sm"
+          className="space-y-2 rounded-control border border-border bg-muted p-3 text-sm"
           data-testid="move-in-result"
         >
           <p className="text-foreground">{moveIn}</p>
@@ -534,7 +534,7 @@ function ItemRow({
               <label
                 key={option.value}
                 className={cn(
-                  'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm',
+                  'flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 py-2 text-sm',
                   shown === option.value
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-input bg-card text-foreground',

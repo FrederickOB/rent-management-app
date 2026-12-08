@@ -176,7 +176,7 @@ function GrantItem({
 
   return (
     <li
-      className="space-y-2 rounded-md border border-border p-3 text-sm"
+      className="space-y-2 rounded-control border border-border p-3 text-sm"
       data-testid="support-grant"
     >
       <p className="flex flex-wrap items-center gap-2">

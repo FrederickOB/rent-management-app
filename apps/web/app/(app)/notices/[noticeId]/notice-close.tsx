@@ -110,7 +110,7 @@ export function CloseAndCorrect({
             onSubmit={close}
             noValidate
             aria-label="Close the notice"
-            className="space-y-3 rounded-md border border-border bg-muted p-3"
+            className="space-y-3 rounded-control border border-border bg-muted p-3"
           >
             <SelectField
               label="Outcome"

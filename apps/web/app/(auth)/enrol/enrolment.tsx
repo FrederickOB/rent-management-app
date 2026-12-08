@@ -144,7 +144,7 @@ export function Enrolment({ name }: { readonly name: string }) {
               alt="QR code for your authenticator app"
               width={240}
               height={240}
-              className="mx-auto rounded-md border border-border"
+              className="mx-auto rounded-control border border-border"
             />
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">
@@ -152,7 +152,7 @@ export function Enrolment({ name }: { readonly name: string }) {
               </p>
               <p
                 data-testid="totp-secret"
-                className="rounded-md bg-muted px-3 py-2 font-mono text-base tracking-wider break-all"
+                className="rounded-control bg-muted px-3 py-2 font-mono text-base tracking-wider break-all"
               >
                 {grouped(setup.secret)}
               </p>

@@ -147,3 +147,24 @@ test.describe('M14 4.4 NFR-DEV Home’s lists on a phone', () => {
     await expectNoSidewaysScroll(page);
   });
 });
+
+test.describe('M14 4.4 Home’s “Needs you” panel', () => {
+  test('offers Approvals and Tasks only where the menu does, and opens the page behind a link', async ({
+    page,
+  }) => {
+    await signIn(page, PEOPLE.managerOne.email);
+    const panel = page.getByTestId('home-needs-you');
+    await expect(panel.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+    // Each side has loaded: its skeleton, a status region, is gone.
+    await expect(panel.getByRole('status')).toHaveCount(0);
+    for (const [inMenu, inPanel] of [
+      ['Approvals', 'See approvals'],
+      ['Tasks', 'See tasks'],
+    ] as const) {
+      const offered = await nav(page).getByRole('link', { name: inMenu, exact: true }).count();
+      await expect(panel.getByRole('link', { name: inPanel })).toHaveCount(offered);
+    }
+    await panel.getByRole('link').first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Approvals|Tasks)$/);
+  });
+});

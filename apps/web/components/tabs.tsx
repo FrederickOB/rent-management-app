@@ -67,7 +67,7 @@ export function Tabs({
               onClick={() => onChange(tab.key)}
               onKeyDown={onKeyDown}
               className={cn(
-                '-mb-px min-h-11 rounded-t-md border-b-2 px-3 py-2 text-sm font-medium',
+                '-mb-px min-h-11 rounded-t-control border-b-2 px-3 py-2 text-sm font-medium',
                 selected
                   ? 'border-primary font-semibold text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',

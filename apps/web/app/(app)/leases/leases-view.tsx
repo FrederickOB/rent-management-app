@@ -7,6 +7,7 @@ import { Empty, Loading } from '@/components/load-state';
 import { LeaseStatusBadge, PaperBadge } from '@/components/tenancy-badges';
 import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
 import { SelectField, TextField } from '@/components/ui/field';
@@ -102,7 +103,7 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                   <Td>
                     <Link
                       href={`/leases/${row.id}`}
-                      className="font-mono font-medium underline underline-offset-2"
+                      className="font-mono font-medium whitespace-nowrap underline underline-offset-2"
                     >
                       {row.unit.code}
                     </Link>
@@ -110,7 +111,14 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                       <p className="text-xs text-muted-foreground">{row.propertyName}</p>
                     ) : null}
                   </Td>
-                  {row.access === 'full' ? <Td>{row.tenant.displayName}</Td> : null}
+                  {row.access === 'full' ? (
+                    <Td>
+                      <span className="flex items-center gap-3">
+                        <Avatar name={row.tenant.displayName} />
+                        <span className="min-w-0">{row.tenant.displayName}</span>
+                      </span>
+                    </Td>
+                  ) : null}
                   <Td className="whitespace-nowrap">{termLabel(row.startDate, row.endDate)}</Td>
                   {row.access === 'full' ? (
                     <Td className="tabular-nums">{rentLabel(row.monthlyRentMinor, row.cycle)}</Td>

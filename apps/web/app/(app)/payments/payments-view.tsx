@@ -123,7 +123,7 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
               </thead>
               <tbody className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.id} data-testid="payment-row" className="hover:bg-muted/50">
+                  <tr key={row.id} data-testid="payment-row">
                     <Td className="align-middle whitespace-nowrap">
                       <Link
                         href={`/payments/${row.id}`}

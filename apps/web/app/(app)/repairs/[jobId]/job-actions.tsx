@@ -245,7 +245,7 @@ function StepForm({
       onSubmit={onSubmit}
       noValidate
       aria-label={label}
-      className="space-y-4 rounded-md border border-border bg-muted p-4"
+      className="space-y-4 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm font-semibold text-foreground">{label}</p>
       {error ? <Alert tone="error">{error}</Alert> : null}

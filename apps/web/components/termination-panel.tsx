@@ -523,7 +523,7 @@ function RefundPaidForm({
       onSubmit={submit}
       noValidate
       aria-label="Record the refund as paid"
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm font-medium text-foreground">
         Record the refund of {formatMinor(termination.refundMinor)} as paid

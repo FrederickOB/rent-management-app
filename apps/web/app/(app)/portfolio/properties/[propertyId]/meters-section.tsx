@@ -229,7 +229,7 @@ function MeterItem({
         <form
           onSubmit={saveUnits}
           aria-label={`Units served by ${meterName(meter)}`}
-          className="space-y-3 rounded-md border border-border bg-muted p-3"
+          className="space-y-3 rounded-control border border-border bg-muted p-3"
         >
           <MultiSelect
             legend="Units served"
@@ -379,7 +379,7 @@ function AddMeterForm({
       onSubmit={submit}
       noValidate
       aria-label="Add a meter"
-      className="space-y-4 rounded-md border border-border bg-muted p-3"
+      className="space-y-4 rounded-control border border-border bg-muted p-3"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -520,7 +520,7 @@ function EditMeterForm({
       onSubmit={submit}
       noValidate
       aria-label={`Edit ${meterName(meter)}`}
-      className="space-y-4 rounded-md border border-border bg-muted p-3"
+      className="space-y-4 rounded-control border border-border bg-muted p-3"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <SupplierField

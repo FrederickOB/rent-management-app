@@ -182,7 +182,7 @@ function LeaseConversation({ row }: { readonly row: UnitConversation }) {
                   key={message.id}
                   data-testid="unit-message"
                   className={cn(
-                    'space-y-1 rounded-md border p-2',
+                    'space-y-1 rounded-control border p-2',
                     message.direction === 'inbound'
                       ? 'mr-6 border-border bg-muted'
                       : 'ml-6 border-info/40 bg-info-soft',

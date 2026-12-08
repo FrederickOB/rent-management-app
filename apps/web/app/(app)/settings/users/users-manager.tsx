@@ -261,7 +261,7 @@ export function UsersManager({
                           <div
                             role="group"
                             aria-label={`Confirm removing ${row.name}`}
-                            className="flex flex-wrap items-center gap-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
+                            className="flex flex-wrap items-center gap-3 rounded-control border border-destructive/40 bg-destructive-soft p-4"
                           >
                             <p className="text-sm text-destructive-soft-foreground">
                               Remove {row.name} from this company? They lose access at once. Their

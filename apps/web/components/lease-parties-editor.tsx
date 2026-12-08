@@ -148,7 +148,7 @@ export function LeasePartiesEditor({
             <li
               key={party.key}
               data-testid="party-row"
-              className="space-y-3 rounded-md border border-border p-3"
+              className="space-y-3 rounded-control border border-border p-3"
             >
               {link ? (
                 <div

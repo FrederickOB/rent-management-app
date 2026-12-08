@@ -81,7 +81,7 @@ export function FormActions({
   return (
     <div
       className={cn(
-        'sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border',
+        'sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border',
         className,
       )}
     >

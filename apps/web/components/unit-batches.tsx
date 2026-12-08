@@ -57,7 +57,7 @@ export function UnitBatches({
         return (
           <fieldset
             key={batch.key}
-            className="space-y-3 rounded-md border border-border bg-card p-3"
+            className="space-y-3 rounded-control border border-border bg-card p-3"
           >
             <legend className="px-1 text-sm font-medium text-foreground">Group {index + 1}</legend>
             <div className="grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_8rem]">

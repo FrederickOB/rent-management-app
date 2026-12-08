@@ -24,6 +24,7 @@ import {
   StorageUploadError,
 } from '@/lib/upload';
 import { useInterval } from '@/lib/use-interval';
+import { Loading } from '@/components/load-state';
 
 const POLL_MS = 2_000;
 
@@ -135,11 +136,7 @@ export function FilesSection({
       />
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
-        {files === null && !problem ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
-        ) : null}
+        {files === null && !problem ? <Loading /> : null}
 
         {canSeePhotos && files ? (
           <section
@@ -163,7 +160,7 @@ export function FilesSection({
                       <button
                         type="button"
                         onClick={() => void open(file)}
-                        className="block w-full overflow-hidden rounded-md border border-border"
+                        className="block w-full overflow-hidden rounded-control border border-border"
                         aria-label={`Open photo: ${label(file)}`}
                       >
                         {/* A short-lived signed link from the API, so a plain img: next/image would cache it past its expiry. */}
@@ -175,7 +172,7 @@ export function FilesSection({
                         />
                       </button>
                     ) : (
-                      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-md border border-dashed border-input bg-muted p-2 text-center text-sm text-muted-foreground">
+                      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-control border border-dashed border-input bg-muted p-2 text-center text-sm text-muted-foreground">
                         {file.status === 'processing'
                           ? 'Preparing the photo…'
                           : `This photo could not be used: ${file.error ?? 'unknown problem'}`}
@@ -321,7 +318,7 @@ function UploadForm({
     <form
       onSubmit={submit}
       aria-label="Upload a photo or paper"
-      className="space-y-3 rounded-md border border-border bg-muted p-3"
+      className="space-y-3 rounded-control border border-border bg-muted p-3"
     >
       <h3 className="text-sm font-semibold text-foreground">Upload</h3>
       <p className="text-sm text-muted-foreground">
@@ -360,7 +357,7 @@ function UploadForm({
           type="file"
           accept={acceptFor(rule)}
           disabled={working}
-          className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+          className="block w-full text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
         />
       </div>
       <Button type="submit" variant="secondary" pending={working}>

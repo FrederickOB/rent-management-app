@@ -385,7 +385,7 @@ function PayForm({
       onSubmit={submit}
       noValidate
       aria-label={`Record ${row.supplierName} as paid`}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -479,7 +479,7 @@ function ReverseForm({
       onSubmit={submit}
       noValidate
       aria-label={`Reverse the expense to ${row.supplierName}`}
-      className="space-y-3 rounded-md border border-destructive/40 bg-destructive-soft p-4"
+      className="space-y-3 rounded-control border border-destructive/40 bg-destructive-soft p-4"
     >
       {error ? <Alert tone="error">{error}</Alert> : null}
       <p className="text-sm text-destructive-soft-foreground">

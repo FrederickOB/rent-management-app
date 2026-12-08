@@ -39,7 +39,7 @@ export function FileField({
         disabled={disabled}
         aria-describedby={[noteId, `${id}-hint`, errorId].filter(Boolean).join(' ')}
         aria-invalid={error ? true : undefined}
-        className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+        className="block w-full text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
       />
       {note ? (
         <p id={noteId} className="text-sm font-medium text-foreground">

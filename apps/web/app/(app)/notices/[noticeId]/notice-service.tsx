@@ -245,7 +245,7 @@ function ServiceForm({
       onSubmit={submit}
       noValidate
       aria-label="Record service"
-      className="space-y-4 rounded-md border border-border bg-muted p-4"
+      className="space-y-4 rounded-control border border-border bg-muted p-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField

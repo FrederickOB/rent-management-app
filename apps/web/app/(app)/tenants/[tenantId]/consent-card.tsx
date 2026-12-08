@@ -110,7 +110,7 @@ export function ConsentRows({
                 <div
                   role="group"
                   aria-label={`Confirm ${name} withdrawal`}
-                  className="space-y-2 rounded-md border border-destructive/40 bg-destructive-soft p-3 text-destructive-soft-foreground"
+                  className="space-y-2 rounded-control border border-destructive/40 bg-destructive-soft p-3 text-destructive-soft-foreground"
                 >
                   <p>
                     Record that {who} no longer agrees to messages {BY_CHANNEL[channel]}? The
@@ -136,7 +136,7 @@ export function ConsentRows({
                 <div
                   role="group"
                   aria-label={`Confirm ${name} consent`}
-                  className="space-y-2 rounded-md border border-border bg-muted p-3"
+                  className="space-y-2 rounded-control border border-border bg-muted p-3"
                 >
                   <p>
                     &ldquo;{consentWording(channel)}&rdquo;{' '}

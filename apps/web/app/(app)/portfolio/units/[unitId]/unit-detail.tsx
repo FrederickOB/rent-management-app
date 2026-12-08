@@ -477,7 +477,7 @@ function AvailabilityCard({
             onSubmit={submit}
             noValidate
             aria-label="Change availability"
-            className="space-y-4 rounded-md border border-border bg-muted p-4"
+            className="space-y-4 rounded-control border border-border bg-muted p-4"
           >
             {error ? <Alert tone="error">{error}</Alert> : null}
             <SelectField
@@ -618,7 +618,7 @@ function BandCard({
             onSubmit={submit}
             noValidate
             aria-label="Change band"
-            className="space-y-4 rounded-md border border-border bg-muted p-4"
+            className="space-y-4 rounded-control border border-border bg-muted p-4"
           >
             {error ? <Alert tone="error">{error}</Alert> : null}
             <SelectField

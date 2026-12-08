@@ -132,7 +132,7 @@ export function RefundForm({
       onSubmit={submit}
       noValidate
       aria-label={`Refund ${amount} to the payer`}
-      className="space-y-3 rounded-md border border-border bg-muted p-4"
+      className="space-y-3 rounded-control border border-border bg-muted p-4"
     >
       <p className="text-sm font-medium text-foreground">Refund {amount} to the payer</p>
       <p className="text-sm text-muted-foreground">

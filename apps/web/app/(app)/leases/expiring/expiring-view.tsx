@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { Empty } from '@/components/load-state';
+import { Empty, Loading } from '@/components/load-state';
 import { LeaseStatusBadge } from '@/components/tenancy-badges';
 import { FilterBar } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
@@ -83,9 +83,7 @@ export function ExpiringView({
       <CardBody>
         {problem ? <Alert tone="error">{problem}</Alert> : null}
         {rows === null ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading…
-          </p>
+          <Loading />
         ) : rows.length === 0 ? (
           <Empty>No lease ends within {days} days.</Empty>
         ) : (

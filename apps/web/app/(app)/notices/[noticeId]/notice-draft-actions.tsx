@@ -301,7 +301,7 @@ function Preview({ noticeId }: { readonly noticeId: string }) {
             title="Preview of the notice"
             sandbox=""
             srcDoc={preview.html}
-            className="h-[32rem] w-full rounded-md border border-input bg-card"
+            className="h-[32rem] w-full rounded-control border border-input bg-card"
             data-testid="notice-preview"
           />
           <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>

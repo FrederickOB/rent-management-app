@@ -377,7 +377,10 @@ function ClauseItem({
   const editable = canManage && clause.editable;
   const name = clause.title ?? clause.key;
   return (
-    <li data-testid="template-clause" className="space-y-2 rounded-md border border-border p-3">
+    <li
+      data-testid="template-clause"
+      className="space-y-2 rounded-control border border-border p-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-foreground">{name}</h3>
         {clause.required ? <Badge>Required</Badge> : null}

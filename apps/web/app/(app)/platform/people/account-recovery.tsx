@@ -196,7 +196,7 @@ function RecoveryAction({
   }
 
   return (
-    <div className="w-full space-y-2 rounded-md border border-border p-3">
+    <div className="w-full space-y-2 rounded-control border border-border p-3">
       <TextAreaField
         label={`Why: ${what.toLowerCase()}`}
         hint={RECOVERY_REASON_HINT}
