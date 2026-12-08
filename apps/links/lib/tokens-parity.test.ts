@@ -5,6 +5,7 @@ import {
   cssColourVariables,
   cssName,
   cssRadiusVariables,
+  shadow,
   type Mode,
 } from '@rent/tokens';
 import { describe, expect, it } from 'vitest';
@@ -98,4 +99,24 @@ describe('NFR-A links stylesheet: text on a fill reaches 4.5 to 1 (WCAG 2.2 AA, 
       const ratio = contrast(declared[mode].get(text)!, declared[mode].get(fill)!);
       expect(ratio).toBeGreaterThanOrEqual(AA_TEXT);
     });
+});
+
+describe('M14 tokens parity: depth reaches the links stylesheet in one place (ADR-018)', () => {
+  const shadowed = [...baseStyles.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map((match) => ({ selector: match[1]!.trim(), body: match[2]! }))
+    .filter((rule) => /box-shadow:\s*(?!inset|\s)/.test(rule.body));
+
+  it('the hero carries the tokens’ raised shadow, and nothing else is raised', () => {
+    expect(shadowed.map((rule) => rule.selector)).toEqual(['.hero']);
+    expect(shadowed[0]!.body).toContain(`box-shadow: ${shadow.raised.css};`);
+  });
+
+  it('the hero and the pay button take their colours from the tokens’ pairs', () => {
+    expect(baseStyles).toMatch(
+      /\.hero \{[^}]*color: var\(--hero-foreground\); background: var\(--hero\);/,
+    );
+    expect(baseStyles).toMatch(
+      /button\.pay \{[^}]*color: var\(--highlight-foreground\); background: var\(--highlight\);/,
+    );
+  });
 });
