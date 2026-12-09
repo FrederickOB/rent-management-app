@@ -4,6 +4,9 @@ import { useCallback, useState } from 'react';
 import { Empty, LoadFailed, Loading } from '@/components/load-state';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
+import { ScrollFrame } from '@/components/ui/scroll-frame';
+import { cn } from '@/lib/cn';
+import { cardTable } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { todayIn } from '@/lib/business-dates';
 import { GATE1_LABELS, gate1Rows } from '@/lib/reporting';
@@ -14,6 +17,9 @@ import { Gate1Card } from '../../dashboard-view';
 import { Gate1Trend } from './gate1-trend';
 
 /** Months to choose from: this one, then the twelve before it (platform admins work in UTC dates). */
+/** The by-company table's columns, named for its rows as cards on a narrow screen (M16 plan 4.1). */
+const companyCards = cardTable(['Company', ...GATE1_LABELS.map((r) => r.label)]);
+
 function months(): string[] {
   const today = todayIn('UTC');
   return [today.slice(0, 7), ...draftableMonths(today)];
@@ -54,30 +60,39 @@ export function PlatformGate1() {
             <CardHeader title="By company" />
             <CardBody>
               {state.data.companies.length === 0 ? <Empty>No companies yet.</Empty> : null}
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[40rem] text-left text-sm">
+              <ScrollFrame name="Gate 1 measures by company" cards>
+                <table
+                  {...companyCards}
+                  className={cn('w-full text-left text-sm', companyCards.className)}
+                >
                   <caption className="sr-only">Gate 1 measures by company</caption>
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th scope="col" className="py-1 pr-3 font-medium">
+                  <thead role="rowgroup">
+                    <tr role="row" className="text-muted-foreground">
+                      <th role="columnheader" scope="col" className="py-1 pr-3 font-medium">
                         Company
                       </th>
                       {GATE1_LABELS.map((r) => (
-                        <th key={r.key} scope="col" className="py-1 pr-3 text-right font-medium">
+                        <th
+                          key={r.key}
+                          role="columnheader"
+                          scope="col"
+                          className="py-1 pr-3 text-right font-medium"
+                        >
                           {r.label}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody role="rowgroup" className="divide-y divide-border">
                     {state.data.companies.map((c) => (
-                      <tr key={c.company.id} data-testid="gate1-company">
-                        <th scope="row" className="py-2 pr-3 font-medium">
+                      <tr role="row" key={c.company.id} data-testid="gate1-company">
+                        <th role="rowheader" scope="row" className="py-2 pr-3 font-medium">
                           {c.company.name}
                         </th>
                         {c.gate1 ? (
                           gate1Rows(c.gate1).map((r) => (
                             <td
+                              role="cell"
                               key={r.key}
                               className="py-2 pr-3 text-right tabular-nums"
                               title={r.detail}
@@ -86,7 +101,11 @@ export function PlatformGate1() {
                             </td>
                           ))
                         ) : (
-                          <td className="py-2 text-muted-foreground" colSpan={GATE1_LABELS.length}>
+                          <td
+                            role="cell"
+                            className="py-2 text-muted-foreground"
+                            colSpan={GATE1_LABELS.length}
+                          >
                             No figures yet
                           </td>
                         )}
@@ -94,7 +113,7 @@ export function PlatformGate1() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollFrame>
             </CardBody>
           </Card>
         </>

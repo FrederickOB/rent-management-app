@@ -87,9 +87,13 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
         ) : rows.length === 0 ? (
           <Empty>No lease matches.</Empty>
         ) : (
-          <Table caption="Leases">
-            <thead>
-              <tr>
+          <Table
+            stack="lg"
+            labels={['Unit', detailed && 'Tenant', 'Term', detailed && 'Rent', 'Status']}
+            caption="Leases"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Unit</Th>
                 {detailed ? <Th>Tenant</Th> : null}
                 <Th>Term</Th>
@@ -97,9 +101,9 @@ export function LeasesView({ detailed }: { readonly detailed: boolean }) {
                 <Th>Status</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => (
-                <tr key={row.id} data-testid="lease-row">
+                <tr role="row" key={row.id} data-testid="lease-row">
                   <Td>
                     <Link
                       href={`/leases/${row.id}`}

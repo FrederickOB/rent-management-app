@@ -83,9 +83,21 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
           <Empty>No cash or cheques are waiting to be banked.</Empty>
         ) : null}
         {rows.length ? (
-          <Table caption="Cash on hand by collector and owner">
-            <thead>
-              <tr>
+          <Table
+            stack="lg"
+            labels={[
+              'Collector',
+              'Owner',
+              'Held',
+              'Banking waiting for approval',
+              'Can bank now',
+              'Held since',
+              can.bank && 'Banking',
+            ]}
+            caption="Cash on hand by collector and owner"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Collector</Th>
                 <Th>Owner</Th>
                 <Th className="text-right">Held</Th>
@@ -95,13 +107,17 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
                 {can.bank ? <Th>Banking</Th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => {
                 const mine = row.collectorPersonId === me.personId;
                 // What a new banking may ask for comes from the API (held less banking waiting).
                 const canBank = can.bank && (mine || can.bankOthers) && row.bankableMinor > 0;
                 return (
-                  <tr key={`${row.collectorPersonId}:${row.ownerId}`} data-testid="cash-holding">
+                  <tr
+                    role="row"
+                    key={`${row.collectorPersonId}:${row.ownerId}`}
+                    data-testid="cash-holding"
+                  >
                     <Td>{mine ? `${row.collectorName} (you)` : row.collectorName}</Td>
                     <Td>{row.ownerName}</Td>
                     <Td className="text-right font-semibold tabular-nums" data-testid="cash-held">
@@ -133,12 +149,14 @@ function Holdings({ can }: { readonly can: CashPermissions }) {
               })}
             </tbody>
             {rows.length > 1 ? (
-              <tfoot>
-                <tr className="border-t border-input">
+              <tfoot role="rowgroup">
+                <tr role="row" className="border-t border-input">
                   <Th scope="row" colSpan={2}>
                     Total
                   </Th>
-                  <Td className="text-right font-semibold tabular-nums">{formatMinor(total)}</Td>
+                  <Td column={3} className="text-right font-semibold tabular-nums">
+                    {formatMinor(total)}
+                  </Td>
                   <Td colSpan={can.bank ? 4 : 3} />
                 </tr>
               </tfoot>
@@ -188,9 +206,13 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
           <Empty>Nothing recorded yet.</Empty>
         ) : null}
         {rows.length ? (
-          <Table caption="Cash and cheques recorded">
-            <thead>
-              <tr>
+          <Table
+            stack="lg"
+            labels={['Received', 'Amount', 'How', 'Unit', 'Paid by', 'Held by', 'Status', 'Photo']}
+            caption="Cash and cheques recorded"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Received</Th>
                 <Th className="text-right">Amount</Th>
                 <Th>How</Th>
@@ -201,9 +223,9 @@ function CashRecords({ can }: { readonly can: CashPermissions }) {
                 <Th>Photo</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => (
-                <tr key={row.id} data-testid="cash-record">
+                <tr role="row" key={row.id} data-testid="cash-record">
                   <Td className="whitespace-nowrap">
                     {formatBusinessDate(row.receivedOn)}
                     <p className="text-xs text-muted-foreground">

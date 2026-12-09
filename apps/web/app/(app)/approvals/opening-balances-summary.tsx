@@ -11,9 +11,12 @@ import { formatMinor } from '@/lib/tenancy-format';
 export function OpeningBalancesSummary({ batch }: { readonly batch: OpeningBalancesApproval }) {
   return (
     <div data-testid="approval-opening-balances">
-      <Table caption="Opening balances per owner">
-        <thead>
-          <tr>
+      <Table
+        labels={['Owner', ...OPENING_TOTAL_COLUMNS.map((column) => column.label)]}
+        caption="Opening balances per owner"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
             <Th>Owner</Th>
             {OPENING_TOTAL_COLUMNS.map((column) => (
               <Th key={column.key} className="text-right">
@@ -22,9 +25,9 @@ export function OpeningBalancesSummary({ batch }: { readonly batch: OpeningBalan
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody role="rowgroup" className="divide-y divide-border">
           {batch.owners.map((row) => (
-            <tr key={row.owner.id} data-testid="approval-opening-owner">
+            <tr role="row" key={row.owner.id} data-testid="approval-opening-owner">
               <Th scope="row" className="font-medium">
                 {row.owner.name}
               </Th>
@@ -35,7 +38,7 @@ export function OpeningBalancesSummary({ batch }: { readonly batch: OpeningBalan
               ))}
             </tr>
           ))}
-          <tr data-testid="approval-opening-total">
+          <tr role="row" data-testid="approval-opening-total">
             <Th scope="row" className="font-semibold">
               Total
             </Th>

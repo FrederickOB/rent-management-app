@@ -435,9 +435,12 @@ function InvoicesTab({ detail }: { readonly detail: Detail }) {
         {detail.invoices.length === 0 ? (
           <Empty>No invoice yet.</Empty>
         ) : (
-          <Table caption="The company’s subscription invoices">
-            <thead>
-              <tr>
+          <Table
+            labels={['Invoice', 'Month', 'Due', 'Total', 'State', 'PDF']}
+            caption="The company’s subscription invoices"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Invoice</Th>
                 <Th>Month</Th>
                 <Th>Due</Th>
@@ -446,9 +449,9 @@ function InvoicesTab({ detail }: { readonly detail: Detail }) {
                 <Th>PDF</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {detail.invoices.map((invoice) => (
-                <tr key={invoice.id} data-testid="platform-invoice-row">
+                <tr role="row" key={invoice.id} data-testid="platform-invoice-row">
                   <Td className="font-medium">
                     <Link
                       href={`/platform/companies/${detail.company.id}/invoices/${invoice.id}`}
@@ -516,9 +519,26 @@ export function UsageTable({
   readonly byMonth?: boolean;
 }) {
   return (
-    <Table caption={caption}>
-      <thead>
-        <tr>
+    <Table
+      stack="lg"
+      labels={[
+        byMonth ? 'Month' : 'Company',
+        'Units',
+        'Billable',
+        'Invoiced',
+        'Paid',
+        'Owed',
+        'SMS',
+        'WhatsApp',
+        'Email',
+        'App',
+        'SMS cost',
+        `WhatsApp cost (${ESTIMATED.toLowerCase()})`,
+      ]}
+      caption={caption}
+    >
+      <thead role="rowgroup">
+        <tr role="row">
           <Th>{byMonth ? 'Month' : 'Company'}</Th>
           <Th className="text-right">Units</Th>
           <Th className="text-right">Billable</Th>
@@ -533,9 +553,9 @@ export function UsageTable({
           <Th className="text-right">WhatsApp cost ({ESTIMATED.toLowerCase()})</Th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody role="rowgroup" className="divide-y divide-border">
         {rows.map((row) => (
-          <tr key={`${row.company.id}-${row.month}`} data-testid="usage-row">
+          <tr role="row" key={`${row.company.id}-${row.month}`} data-testid="usage-row">
             <Td className="font-medium">{byMonth ? monthLabel(row.month) : row.company.name}</Td>
             <Td className="text-right tabular-nums">{row.units}</Td>
             <Td className="text-right tabular-nums">{totalUnits(row.billableUnits)}</Td>
@@ -619,17 +639,17 @@ export function GrantList({ grants }: { readonly grants: readonly GrantRow[] }) 
             {grant.sessions.length === 0 ? (
               <p className="text-muted-foreground">Nothing opened under it.</p>
             ) : (
-              <Table caption="Requests made under this access">
-                <thead>
-                  <tr>
+              <Table labels={['When', 'Who', 'What']} caption="Requests made under this access">
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>When</Th>
                     <Th>Who</Th>
                     <Th>What</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {grant.sessions.map((session, index) => (
-                    <tr key={`${session.at}-${index}`}>
+                    <tr role="row" key={`${session.at}-${index}`}>
                       <Td>{time(session.at)}</Td>
                       <Td>{session.adminName}</Td>
                       <Td className="break-all">

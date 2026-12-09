@@ -94,17 +94,17 @@ export function SupportOverview({ companyId }: { readonly companyId: string }) {
             {view.recentPayments.length === 0 ? (
               <Empty>No payments yet.</Empty>
             ) : (
-              <Table caption="Recent payments">
-                <thead>
-                  <tr>
+              <Table labels={['Received', 'How', 'Amount']} caption="Recent payments">
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Received</Th>
                     <Th>How</Th>
                     <Th className="text-right">Amount</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {view.recentPayments.map((payment) => (
-                    <tr key={payment.id}>
+                    <tr role="row" key={payment.id}>
                       <Td>{formatBusinessDate(payment.receivedOn)}</Td>
                       <Td>{humanise(payment.method)}</Td>
                       <Td className="text-right tabular-nums">

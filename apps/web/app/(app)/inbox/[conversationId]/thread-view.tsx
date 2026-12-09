@@ -206,7 +206,10 @@ export function ThreadView({
         />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {detail.tenant ? (
-            <Link href={`/tenants/${detail.tenant.id}`} className="underline underline-offset-2">
+            <Link
+              href={`/tenants/${detail.tenant.id}`}
+              className="inline-flex min-h-11 items-center underline underline-offset-2 fine:min-h-0"
+            >
               Tenant profile
             </Link>
           ) : null}
@@ -214,7 +217,7 @@ export function ThreadView({
             <Link
               key={lease.leaseId}
               href={`/portfolio/units/${lease.unitId}`}
-              className="font-mono text-xs underline underline-offset-2"
+              className="inline-flex min-h-11 items-center font-mono text-xs underline underline-offset-2 fine:min-h-0"
             >
               {lease.unitCode}
             </Link>

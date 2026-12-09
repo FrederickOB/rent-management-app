@@ -248,9 +248,22 @@ export function InvoiceDetailView({
             }
           />
           <CardBody>
-            <Table caption="Invoice lines">
-              <thead>
-                <tr>
+            <Table
+              stack="lg"
+              labels={[
+                'Line',
+                'Due',
+                'Amount',
+                'Credited',
+                'Paid',
+                'Written off',
+                'Still to pay',
+                can.correct && 'Corrections',
+              ]}
+              caption="Invoice lines"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Line</Th>
                   <Th>Due</Th>
                   <Th className="text-right">Amount</Th>
@@ -261,7 +274,7 @@ export function InvoiceDetailView({
                   {can.correct ? <Th>Corrections</Th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {groups.map(({ line, taxes }) => (
                   <Fragment key={line.id}>
                     <LineRow
@@ -314,18 +327,18 @@ export function InvoiceDetailView({
             {invoice.allocations.length === 0 ? (
               <Empty>Nothing has been allocated to this invoice yet.</Empty>
             ) : (
-              <Table caption="Allocations">
-                <thead>
-                  <tr>
+              <Table labels={['Date', 'From', 'Line', 'Amount']} caption="Allocations">
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Date</Th>
                     <Th>From</Th>
                     <Th>Line</Th>
                     <Th className="text-right">Amount</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {invoice.allocations.map((a) => (
-                    <tr key={a.id} data-testid="allocation">
+                    <tr role="row" key={a.id} data-testid="allocation">
                       <Td className="whitespace-nowrap">
                         {formatBusinessDate(a.valueDate)}
                         {a.accountingDate !== a.valueDate ? (
@@ -447,6 +460,7 @@ function LineRow({
   const name = lineName(line, base);
   return (
     <tr
+      role="row"
       data-testid={tax ? 'invoice-tax-line' : 'invoice-line'}
       className={tax ? 'bg-muted' : undefined}
     >

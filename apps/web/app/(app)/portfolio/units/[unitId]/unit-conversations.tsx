@@ -123,7 +123,7 @@ function LeaseConversation({ row }: { readonly row: UnitConversation }) {
           <p className="flex flex-wrap items-center gap-2">
             <Link
               href={`/tenants/${row.tenant.id}`}
-              className="text-base font-semibold text-foreground underline underline-offset-2"
+              className="inline-flex min-h-11 items-center text-base font-semibold text-foreground underline underline-offset-2 fine:min-h-0"
             >
               {row.tenant.name}
             </Link>
@@ -155,7 +155,7 @@ function LeaseConversation({ row }: { readonly row: UnitConversation }) {
             </Button>
             <Link
               href={`/inbox/${row.conversationId}?since=${row.since}`}
-              className="inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-2"
+              className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 fine:min-h-9"
             >
               Open in the inbox
             </Link>

@@ -322,9 +322,12 @@ function PreviewCard({
         <p className="text-base font-medium text-foreground" data-testid="preview-reach">
           {reachText(preview)}
         </p>
-        <Table caption="Tenants reached, by first channel">
-          <thead>
-            <tr>
+        <Table
+          labels={PREVIEW_CHANNELS.map((channel) => CHANNEL_LABELS[channel])}
+          caption="Tenants reached, by first channel"
+        >
+          <thead role="rowgroup">
+            <tr role="row">
               {PREVIEW_CHANNELS.map((channel) => (
                 <Th key={channel} className="text-right">
                   {CHANNEL_LABELS[channel]}
@@ -332,8 +335,8 @@ function PreviewCard({
               ))}
             </tr>
           </thead>
-          <tbody>
-            <tr data-testid="preview-channels">
+          <tbody role="rowgroup">
+            <tr role="row" data-testid="preview-channels">
               {PREVIEW_CHANNELS.map((channel) => (
                 <Td key={channel} className="text-right tabular-nums">
                   {preview.byChannel[channel]}

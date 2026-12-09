@@ -155,7 +155,7 @@ export default async function HomePage() {
                   >
                     <Link
                       href={`/leases/${lease.id}`}
-                      className="font-medium underline underline-offset-2"
+                      className="inline-block py-3 font-medium underline underline-offset-2 fine:py-0"
                     >
                       <span className="font-mono">{lease.unitCode}</span> {lease.tenantName}
                     </Link>

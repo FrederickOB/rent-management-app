@@ -211,3 +211,157 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/*
+ * A table's rows drawn as cards (M16 plan 4.1). components/ui/table.tsx puts this on a table
+ * behind a container query, so it applies only while the table's frame is too narrow for its
+ * columns. Nothing here adds, drops or reorders a cell: it is the same markup, laid out again.
+ *
+ * - The header row leaves the screen but stays for assistive technology, which still reads each
+ *   cell's column.
+ * - Each row is a card. Its first cell is the card's heading. Every other cell sits beside its
+ *   column's name, which the table carries as --col-1, --col-2, … (lib/table-labels.ts). The name
+ *   is drawn in the cell's left padding, so the value keeps its own layout, whatever it holds.
+ * - Where the browser can, the drawn name has no spoken text: the column header already says it.
+ * - A cell that spans the row (an empty state, a group's heading) has no name beside it.
+ */
+@utility rows-as-cards {
+  display: block;
+  min-width: 0;
+  border-width: 0;
+  --label-width: clamp(5.5rem, 34cqi, 11rem);
+
+  & > thead {
+    /* A block, because a table's header group cannot be clipped. */
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  & > :is(tbody, tfoot) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    border-width: 0;
+  }
+
+  & > tfoot {
+    margin-top: 0.5rem;
+  }
+
+  & > :is(tbody, tfoot) > tr {
+    display: block;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+  }
+
+  & > :is(tbody, tfoot) > tr > :is(td, th) {
+    display: flow-root;
+    min-width: 0;
+    padding: 0.25rem 0 0.25rem calc(var(--label-width) + 0.75rem);
+    background-color: transparent;
+    text-align: left;
+    /* A long date and time wraps between its words; an amount or a code has no space to wrap at. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & > :is(tbody, tfoot) > tr > :is(td, th)::before {
+    content: var(--label, '');
+    float: left;
+    width: var(--label-width);
+    margin-left: calc(-1 * (var(--label-width) + 0.75rem));
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: normal;
+    color: var(--muted-foreground);
+  }
+
+  @supports (content: 'a' / '') {
+    & > :is(tbody, tfoot) > tr > :is(td, th)::before {
+      content: var(--label, '') / '';
+    }
+  }
+
+  & > :is(tbody, tfoot) > tr > :is(td, th):first-child,
+  & > :is(tbody, tfoot) > tr > :is(td, th)[colspan] {
+    padding-left: 0;
+  }
+
+  & > :is(tbody, tfoot) > tr > :is(td, th):first-child {
+    font-weight: 600;
+  }
+
+  /* The same for anything inside a cell that is kept on one line in the table (a period, a link). */
+  & > :is(tbody, tfoot) > tr > :is(td, th) :where(.whitespace-nowrap) {
+    white-space: normal;
+  }
+
+  /* A status label longer than the card's value column wraps inside its pill. */
+  & > :is(tbody, tfoot) > tr > :is(td, th) [data-slot='badge'] {
+    max-width: 100%;
+    padding-block: 0.125rem;
+    border-radius: var(--radius-control);
+    white-space: normal;
+  }
+
+  /* A padding cell in a totals row has nothing to say in a card. */
+  & > :is(tbody, tfoot) > tr > :is(td, th):empty {
+    display: none;
+  }
+
+  & > :is(tbody, tfoot) > tr > :is(td, th):first-child::before,
+  & > :is(tbody, tfoot) > tr > :is(td, th)[colspan]::before {
+    content: none;
+  }
+
+  & > :is(tbody, tfoot) > tr > :nth-child(1) {
+    --label: var(--col-1, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(2) {
+    --label: var(--col-2, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(3) {
+    --label: var(--col-3, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(4) {
+    --label: var(--col-4, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(5) {
+    --label: var(--col-5, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(6) {
+    --label: var(--col-6, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(7) {
+    --label: var(--col-7, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(8) {
+    --label: var(--col-8, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(9) {
+    --label: var(--col-9, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(10) {
+    --label: var(--col-10, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(11) {
+    --label: var(--col-11, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(12) {
+    --label: var(--col-12, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(13) {
+    --label: var(--col-13, '');
+  }
+  & > :is(tbody, tfoot) > tr > :nth-child(14) {
+    --label: var(--col-14, '');
+  }
+}

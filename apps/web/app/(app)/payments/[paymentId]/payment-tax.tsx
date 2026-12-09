@@ -61,9 +61,12 @@ export function PaymentTax({ paymentId }: { readonly paymentId: string }) {
                 letting business.
               </Empty>
             ) : (
-              <Table caption="Rent tax on this payment">
-                <thead>
-                  <tr>
+              <Table
+                labels={['What', 'Taxed on', 'Rate', 'Tax', 'Due']}
+                caption="Rent tax on this payment"
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>What</Th>
                     <Th className="text-right">Taxed on</Th>
                     <Th className="text-right">Rate</Th>
@@ -71,9 +74,9 @@ export function PaymentTax({ paymentId }: { readonly paymentId: string }) {
                     <Th>Due</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {state.data.items.map((item) => (
-                    <tr key={item.id} data-testid="payment-tax-item">
+                    <tr role="row" key={item.id} data-testid="payment-tax-item">
                       <Td>
                         {taxItemLabel(item)}
                         <p className="text-xs text-muted-foreground">

@@ -284,7 +284,7 @@ function JobCard({ job }: { readonly job: MaintenanceJob }) {
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/repairs/${job.id}`}
-          className="font-mono text-base font-semibold underline underline-offset-2"
+          className="inline-flex min-h-11 items-center font-mono text-base font-semibold underline underline-offset-2 fine:min-h-0"
         >
           {job.ticket}
         </Link>

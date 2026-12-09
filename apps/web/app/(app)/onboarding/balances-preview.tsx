@@ -47,9 +47,23 @@ export function BalancesPreview({
       <p className="text-sm text-muted-foreground">
         Check these against the landlord’s own records before asking for approval.
       </p>
-      <Table caption="Leases after commit">
-        <thead>
-          <tr>
+      <Table
+        stack="lg"
+        labels={[
+          'Unit',
+          'Tenant',
+          'Owner',
+          'Balance',
+          'Arrears, by age',
+          'Paid ahead',
+          'Paid until',
+          'Deposit held',
+          'Withholding to certify',
+        ]}
+        caption="Leases after commit"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
             <Th>Unit</Th>
             <Th>Tenant</Th>
             <Th>Owner</Th>
@@ -61,7 +75,7 @@ export function BalancesPreview({
             <Th className="text-right">Withholding to certify</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody role="rowgroup" className="divide-y divide-border">
           {preview.leases.map((lease) => {
             const changed = new Set(changedFigures(lease.before, lease.after));
             const money = (key: keyof Figures & `${string}Minor`) => (
@@ -73,7 +87,7 @@ export function BalancesPreview({
               />
             );
             return (
-              <tr key={lease.leaseId} data-testid="preview-lease">
+              <tr role="row" key={lease.leaseId} data-testid="preview-lease">
                 <Td className="font-medium">{lease.unitCode}</Td>
                 <Td>{lease.tenantName}</Td>
                 <Td>{lease.owner.name}</Td>
@@ -117,9 +131,22 @@ export function BalancesPreview({
         </tbody>
       </Table>
 
-      <Table caption="Totals per owner">
-        <thead>
-          <tr>
+      <Table
+        stack="lg"
+        labels={[
+          'Owner',
+          'Leases',
+          'Arrears',
+          'Paid ahead',
+          'Deposits held',
+          'Withholding to certify',
+          'Agent-held cash',
+          'Rent tax outstanding',
+        ]}
+        caption="Totals per owner"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
             <Th>Owner</Th>
             <Th className="text-right">Leases</Th>
             <Th className="text-right">Arrears</Th>
@@ -130,9 +157,9 @@ export function BalancesPreview({
             <Th className="text-right">Rent tax outstanding</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody role="rowgroup" className="divide-y divide-border">
           {preview.owners.map((row) => (
-            <tr key={row.owner.id} data-testid="preview-owner">
+            <tr role="row" key={row.owner.id} data-testid="preview-owner">
               <Td className="font-medium">{row.owner.name}</Td>
               <Td className="text-right tabular-nums">{row.leases}</Td>
               <Td className="text-right tabular-nums">{formatMinor(row.arrearsMinor)}</Td>

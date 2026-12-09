@@ -145,7 +145,7 @@ function MainNav({
                 aria-expanded={open}
                 aria-controls={listId}
                 onClick={() => onToggle(key)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground md:min-h-8"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground fine:min-h-8"
               >
                 <span>{section.label}</span>
                 <ChevronRightIcon
@@ -173,7 +173,7 @@ function MainNav({
                       aria-current={current ? 'page' : undefined}
                       onClick={onNavigate}
                       className={cn(
-                        'group relative flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-sm transition-colors md:min-h-9',
+                        'group relative flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-sm transition-colors fine:min-h-9',
                         current
                           ? 'bg-card font-semibold text-foreground shadow-raised ring-1 ring-border/70'
                           : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
@@ -294,15 +294,15 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
     document.cookie = openGroupsCookie(next.saved, window.location.protocol === 'https:');
   };
 
-  // The frame (ADR-018; M14 plan 4.2). From md up: a side column on the tinted page (the company's
+  // The frame (ADR-018; M14 plan 4.2). From lg (1024 pixels) up: a side column on the tinted page (the company's
   // block in its own colour, the palette's field, the menu, the person) and the content on a raised
-  // white sheet. On a phone the same elements stack: the company's block is the top bar, with the
+  // white sheet. Below that, on a phone or an upright tablet (M16 decision 4), the same elements stack: the company's block is the top bar, with the
   // Menu button, and the menu is the sheet. One DOM order serves both, so every test id is on the
   // page once.
   return (
     <AppProvider value={context}>
       <div
-        className="min-h-dvh md:grid md:grid-cols-[16.5rem_minmax(0,1fr)]"
+        className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]"
         style={brandStyle(company)}
       >
         <a
@@ -311,14 +311,14 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
         >
           Skip to content
         </a>
-        <div className="flex flex-col md:sticky md:top-0 md:h-dvh md:gap-3 md:py-3 md:pl-3">
+        <div className="flex flex-col lg:sticky lg:top-0 lg:h-dvh lg:gap-3 lg:py-3 lg:pl-3">
           <header
             data-testid="app-header"
-            className="bg-brand text-brand-contrast md:rounded-card md:shadow-raised"
+            className="bg-brand text-brand-contrast lg:rounded-card lg:shadow-raised"
           >
-            <div className="flex min-w-0 items-center gap-3 px-4 py-2.5 md:px-3 md:py-3">
+            <div className="flex min-w-0 items-center gap-3 px-4 py-2.5 lg:px-3 lg:py-3">
               <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-                <DialogTrigger className="inline-flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-brand-contrast/15 md:hidden">
+                <DialogTrigger className="inline-flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-brand-contrast/15 lg:hidden">
                   <MenuIcon aria-hidden="true" className="size-5" />
                   <span className="sr-only">Menu</span>
                 </DialogTrigger>
@@ -366,7 +366,7 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
             </div>
           </header>
 
-          <div className="px-4 pt-3 md:px-0 md:pt-0">
+          <div className="px-4 pt-3 lg:px-0 lg:pt-0">
             <CommandPalette sections={sections} className="w-full" />
           </div>
 
@@ -376,10 +376,10 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
             isOpen={isOpen}
             onToggle={toggle}
             pills={pills}
-            className="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] md:block"
+            className="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] lg:block"
           />
 
-          <div className="flex items-center gap-3 px-4 py-3 md:px-2 md:py-1">
+          <div className="flex items-center gap-3 px-4 py-3 lg:px-2 lg:py-1">
             <span
               aria-hidden="true"
               className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary-soft text-xs font-semibold text-primary-soft-foreground"
@@ -405,7 +405,7 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
 
         <main
           id="main"
-          className="min-w-0 rounded-t-sheet bg-card px-4 py-6 shadow-sheet sm:px-6 md:m-2 md:min-h-[calc(100dvh-1rem)] md:rounded-sheet lg:px-8 lg:py-8"
+          className="min-w-0 rounded-t-sheet bg-card px-4 py-6 shadow-sheet sm:px-6 lg:m-2 lg:min-h-[calc(100dvh-1rem)] lg:rounded-sheet lg:px-8 lg:py-8"
         >
           <div className="mx-auto max-w-6xl space-y-6">
             <SubscriptionBanner company={company} timeZone={context.timeZone} />

@@ -38,18 +38,21 @@ export function RetentionView() {
             {state.data.categories.length === 0 ? (
               <Empty>No categories reviewed.</Empty>
             ) : (
-              <Table caption="Records past their retention period">
-                <thead>
-                  <tr>
+              <Table
+                labels={['Category', 'Rule', 'Status', 'Past retention']}
+                caption="Records past their retention period"
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Category</Th>
                     <Th>Rule</Th>
                     <Th>Status</Th>
                     <Th className="text-right">Past retention</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {state.data.categories.map((row) => (
-                    <tr key={row.category} data-testid="retention-category">
+                    <tr role="row" key={row.category} data-testid="retention-category">
                       <Td className="font-medium">{RETENTION_CATEGORY_LABELS[row.category]}</Td>
                       <Td className="font-mono text-xs break-all">{row.ruleKey}</Td>
                       <Td>

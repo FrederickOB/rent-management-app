@@ -151,18 +151,18 @@ function NotAssessedSection({ ownerNames }: { readonly ownerNames: ReadonlyMap<s
         {state.status === 'error' ? (
           <LoadFailed message={state.problem.message} onRetry={reload} />
         ) : (
-          <Table caption="Rent tax not worked out">
-            <thead>
-              <tr>
+          <Table labels={['Date', 'Lease', 'What', 'Why']} caption="Rent tax not worked out">
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Date</Th>
                 <Th>Lease</Th>
                 <Th>What</Th>
                 <Th>Why</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {state.data.map((row) => (
-                <tr key={row.eventKey} data-testid="not-assessed-row">
+                <tr role="row" key={row.eventKey} data-testid="not-assessed-row">
                   <Td className="whitespace-nowrap">
                     {row.paymentId ? (
                       <Link

@@ -205,7 +205,7 @@ export function BatchFlow({
               type="file"
               accept={acceptFor(ONBOARDING_UPLOAD)}
               disabled={busy}
-              className="block w-full text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+              className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
             />
           </div>
           <Button type="submit" variant="secondary" pending={busy}>
@@ -291,18 +291,26 @@ function Report({
 
       {report ? (
         <>
-          <Table caption="What a commit does, sheet by sheet">
-            <thead>
-              <tr>
+          <Table
+            labels={[
+              'Sheet',
+              committed ? 'Created' : 'To create',
+              committed ? 'Updated' : 'To update',
+              'Unchanged',
+            ]}
+            caption="What a commit does, sheet by sheet"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Sheet</Th>
                 <Th className="text-right">{committed ? 'Created' : 'To create'}</Th>
                 <Th className="text-right">{committed ? 'Updated' : 'To update'}</Th>
                 <Th className="text-right">Unchanged</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {countRows(report.counts).map((row) => (
-                <tr key={row.sheet} data-testid="batch-count">
+                <tr role="row" key={row.sheet} data-testid="batch-count">
                   <Th scope="row" className="font-medium">
                     {row.sheet}
                   </Th>
@@ -334,18 +342,21 @@ function Report({
                   to see the rest.
                 </p>
               ) : null}
-              <Table caption="Problems by sheet, row and column">
-                <thead>
-                  <tr>
+              <Table
+                labels={['Sheet', 'Row', 'Column', 'Problem']}
+                caption="Problems by sheet, row and column"
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Sheet</Th>
                     <Th className="text-right">Row</Th>
                     <Th>Column</Th>
                     <Th>Problem</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {report.issues.map((issue, i) => (
-                    <tr key={i} data-testid="batch-issue">
+                    <tr role="row" key={i} data-testid="batch-issue">
                       <Td>{issue.sheet}</Td>
                       <Td className="text-right tabular-nums">{issue.row ?? '–'}</Td>
                       <Td>{issue.column ?? '–'}</Td>

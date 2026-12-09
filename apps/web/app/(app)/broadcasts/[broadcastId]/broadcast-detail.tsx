@@ -136,9 +136,12 @@ export function BroadcastDetailView({
             description="Each tenant is counted once, at their message’s latest status."
           />
           <CardBody>
-            <Table caption="Delivery by channel">
-              <thead>
-                <tr>
+            <Table
+              labels={['Channel', ...STAT_COLUMNS.map((column) => column.label)]}
+              caption="Delivery by channel"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Channel</Th>
                   {STAT_COLUMNS.map((column) => (
                     <Th key={column.key} className="text-right">
@@ -147,9 +150,9 @@ export function BroadcastDetailView({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {statRows(broadcast.stats).map((row) => (
-                  <tr key={row.label} data-testid="stats-row">
+                  <tr role="row" key={row.label} data-testid="stats-row">
                     <Td className={row.label === 'Total' ? 'font-semibold' : undefined}>
                       {row.label}
                     </Td>
@@ -175,18 +178,21 @@ export function BroadcastDetailView({
             description={`${broadcast.recipients.length} in the audience.`}
           />
           <CardBody>
-            <Table caption="Tenants and their delivery">
-              <thead>
-                <tr>
+            <Table
+              labels={['Tenant', 'Unit', 'Channel', 'Status']}
+              caption="Tenants and their delivery"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Tenant</Th>
                   <Th>Unit</Th>
                   <Th>Channel</Th>
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {broadcast.recipients.map((recipient) => (
-                  <tr key={recipient.tenantId} data-testid="recipient-row">
+                  <tr role="row" key={recipient.tenantId} data-testid="recipient-row">
                     <Td>
                       <Link
                         href={`/tenants/${recipient.tenantId}`}

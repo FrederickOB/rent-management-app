@@ -96,21 +96,25 @@ export function SubscriptionInvoiceCards({
         />
         <CardBody className="space-y-3">
           {hasVat && invoice.vatUnverified ? <Alert tone="warning">{vatNote}</Alert> : null}
-          <Table caption="Invoice lines">
-            <thead>
-              <tr>
+          <Table labels={['Line', 'Amount']} caption="Invoice lines">
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Line</Th>
                 <Th className="text-right">Amount</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {invoice.lines.map((line, index) => (
-                <tr key={`${line.kind}-${index}`} data-testid="subscription-invoice-line">
+                <tr
+                  role="row"
+                  key={`${line.kind}-${index}`}
+                  data-testid="subscription-invoice-line"
+                >
                   <Td>{invoiceLineText(line)}</Td>
                   <Td className="text-right tabular-nums">{formatMinor(line.amountMinor)}</Td>
                 </tr>
               ))}
-              <tr>
+              <tr role="row">
                 <Td className="font-semibold">Total</Td>
                 <Td className="text-right font-semibold tabular-nums">
                   {formatMinor(invoice.totalMinor)}
@@ -128,9 +132,12 @@ export function SubscriptionInvoiceCards({
           />
           <CardBody className="space-y-3">
             {invoice.creditNotes.length > 0 ? (
-              <Table caption="Credit notes on this invoice">
-                <thead>
-                  <tr>
+              <Table
+                labels={['Credit note', 'Issued', 'Reason', 'Amount', 'PDF']}
+                caption="Credit notes on this invoice"
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Credit note</Th>
                     <Th>Issued</Th>
                     <Th>Reason</Th>
@@ -138,9 +145,9 @@ export function SubscriptionInvoiceCards({
                     <Th>PDF</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {invoice.creditNotes.map((note) => (
-                    <tr key={note.id} data-testid="credit-note-row">
+                    <tr role="row" key={note.id} data-testid="credit-note-row">
                       <Td className="font-medium">{note.number}</Td>
                       <Td>{formatBusinessDate(note.issuedOn)}</Td>
                       <Td>{note.reason}</Td>
@@ -184,17 +191,17 @@ export function SubscriptionInvoiceCards({
               <span className="font-medium tabular-nums">{totalUnits(snapshot.countsByBand)}</span>
             </li>
           </ul>
-          <Table caption="Units billed, one by one">
-            <thead>
-              <tr>
+          <Table labels={['Unit', 'Band', 'Days with a lease']} caption="Units billed, one by one">
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Unit</Th>
                 <Th>Band</Th>
                 <Th className="text-right">Days with a lease</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {snapshot.units.map((unit) => (
-                <tr key={`${unit.unitId}-${unit.leaseId}`} data-testid="snapshot-unit">
+                <tr role="row" key={`${unit.unitId}-${unit.leaseId}`} data-testid="snapshot-unit">
                   <Td className="font-medium">{unit.unitCode}</Td>
                   <Td>{bandLabel(unit.band)}</Td>
                   <Td className="text-right tabular-nums">{unit.daysLeased}</Td>

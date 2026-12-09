@@ -89,9 +89,12 @@ export function RulesView({
           ) : null}
           {state.status === 'ready' && rows.length === 0 ? <Empty>No rule matches.</Empty> : null}
           {rows.length > 0 ? (
-            <Table caption="Rules, newest first">
-              <thead>
-                <tr>
+            <Table
+              labels={['Key', 'Value', 'In force', 'Status', 'Source', 'Added']}
+              caption="Rules, newest first"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Key</Th>
                   <Th>Value</Th>
                   <Th>In force</Th>
@@ -100,9 +103,10 @@ export function RulesView({
                   <Th>Added</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.map((row) => (
                   <tr
+                    role="row"
                     key={row.id}
                     data-testid="rule-row"
                     data-status={row.verificationStatus}

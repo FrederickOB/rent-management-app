@@ -33,18 +33,21 @@ export function PaidUntilEnding({ windowDays }: { readonly windowDays: number })
           <Empty>No lease is paid until a date that close.</Empty>
         ) : null}
         {state.status === 'ready' && state.data.length ? (
-          <Table caption="Leases paid until a date within the prompt window">
-            <thead>
-              <tr>
+          <Table
+            labels={['Lease', 'Paid until', 'Lease ends', 'Prompted']}
+            caption="Leases paid until a date within the prompt window"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Lease</Th>
                 <Th>Paid until</Th>
                 <Th>Lease ends</Th>
                 <Th>Prompted</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {state.data.map((row) => (
-                <tr key={row.leaseId} data-testid="paid-until-row">
+                <tr role="row" key={row.leaseId} data-testid="paid-until-row">
                   <Td>
                     <Link
                       href={`/leases/${row.leaseId}`}

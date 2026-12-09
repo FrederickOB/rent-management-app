@@ -30,7 +30,10 @@ export function HealthView() {
     <>
       <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <span>Checked {time(health.checkedAt)}.</span>
-        <Link href="/platform/retention" className="font-medium underline underline-offset-2">
+        <Link
+          href="/platform/retention"
+          className="inline-flex min-h-11 items-center font-medium underline underline-offset-2 fine:min-h-0"
+        >
           Retention review
         </Link>
         <Button size="sm" variant="secondary" onClick={reload}>
@@ -90,18 +93,21 @@ export function HealthView() {
           {health.queues.length === 0 ? (
             <Empty>No queues reported.</Empty>
           ) : (
-            <Table caption="Job queues">
-              <thead>
-                <tr>
+            <Table
+              labels={['Queue', 'Waiting', 'Running', 'Failed, last 24 hours']}
+              caption="Job queues"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Queue</Th>
                   <Th className="text-right">Waiting</Th>
                   <Th className="text-right">Running</Th>
                   <Th className="text-right">Failed, last 24 hours</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {health.queues.map((queue) => (
-                  <tr key={queue.name}>
+                  <tr role="row" key={queue.name}>
                     <Td className="font-mono text-xs">{queue.name}</Td>
                     <Td className="text-right tabular-nums">{queue.queued}</Td>
                     <Td className="text-right tabular-nums">{queue.active}</Td>
@@ -127,17 +133,20 @@ export function HealthView() {
           {health.scheduledJobs.length === 0 ? (
             <Empty>No scheduled jobs reported.</Empty>
           ) : (
-            <Table caption="Scheduled jobs and their last run">
-              <thead>
-                <tr>
+            <Table
+              labels={['Job', 'Last run', 'How it ended']}
+              caption="Scheduled jobs and their last run"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Job</Th>
                   <Th>Last run</Th>
                   <Th>How it ended</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {health.scheduledJobs.map((job) => (
-                  <tr key={job.name}>
+                  <tr role="row" key={job.name}>
                     <Td className="font-mono text-xs">{job.name}</Td>
                     <Td>{job.lastRunAt ? time(job.lastRunAt) : 'Never'}</Td>
                     <Td>{job.lastState ?? '—'}</Td>
@@ -168,7 +177,7 @@ export function HealthView() {
                   {/* M11 runbook review: the stored, scrubbed context, as text only. */}
                   {alertContextRows(alertDataOf(alert)).length > 0 ? (
                     <details data-testid="health-alert-context">
-                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                      <summary className="cursor-pointer py-3.5 text-xs font-medium text-muted-foreground fine:py-0">
                         Details
                       </summary>
                       <dl className="mt-1 space-y-1 text-xs">

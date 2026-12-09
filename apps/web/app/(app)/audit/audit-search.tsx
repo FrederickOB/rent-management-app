@@ -9,6 +9,9 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { controlClass, Field, SelectField, TextField } from '@/components/ui/field';
+import { ScrollFrame } from '@/components/ui/scroll-frame';
+import { cn } from '@/lib/cn';
+import { cardTable } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { summarise } from '@/lib/audit-summary';
 import { toProblem, type Problem } from '@/lib/errors';
@@ -293,6 +296,15 @@ function AuditEventItem({
   readonly timeZone: string;
 }) {
   const summary = summarise(event.data);
+  // The table's columns, named for its rows as cards on a narrow screen (M16 plan 4.1).
+  const changeCards = cardTable(
+    [
+      'Field',
+      (summary.kind === 'changed' || summary.kind === 'removed') && 'Before',
+      summary.kind !== 'removed' && (summary.kind === 'details' ? 'Value' : 'After'),
+    ],
+    'sm',
+  );
   const actor =
     event.actorName ??
     (event.actorPersonId ? `Person ${event.actorPersonId}` : humanise(event.actorKind));
@@ -316,46 +328,64 @@ function AuditEventItem({
         <span className="text-muted-foreground"> (event {event.seq})</span>
       </p>
       {summary.changes.length > 0 ? (
-        <div className="relative mt-3 overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <caption className="sr-only">
-              {summary.kind === 'changed'
-                ? 'Values before and after the change'
-                : 'Recorded values'}
-            </caption>
-            <thead>
-              <tr className="text-muted-foreground">
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  Field
-                </th>
-                {summary.kind === 'changed' || summary.kind === 'removed' ? (
-                  <th scope="col" className="py-1 pr-4 font-medium">
-                    Before
-                  </th>
-                ) : null}
-                {summary.kind !== 'removed' ? (
-                  <th scope="col" className="py-1 font-medium">
-                    {summary.kind === 'details' ? 'Value' : 'After'}
-                  </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {summary.changes.map((change) => (
-                <tr key={change.field}>
-                  <th scope="row" className="py-1 pr-4 align-top font-normal text-muted-foreground">
-                    {change.field}
+        <div className="mt-3">
+          <ScrollFrame
+            name={
+              summary.kind === 'changed' ? 'Values before and after the change' : 'Recorded values'
+            }
+            cards
+          >
+            <table
+              {...changeCards}
+              className={cn('min-w-full text-left text-sm', changeCards.className)}
+            >
+              <caption className="sr-only">
+                {summary.kind === 'changed'
+                  ? 'Values before and after the change'
+                  : 'Recorded values'}
+              </caption>
+              <thead role="rowgroup">
+                <tr role="row" className="text-muted-foreground">
+                  <th role="columnheader" scope="col" className="py-1 pr-4 font-medium">
+                    Field
                   </th>
                   {summary.kind === 'changed' || summary.kind === 'removed' ? (
-                    <td className="py-1 pr-4 align-top break-all">{change.before}</td>
+                    <th role="columnheader" scope="col" className="py-1 pr-4 font-medium">
+                      Before
+                    </th>
                   ) : null}
                   {summary.kind !== 'removed' ? (
-                    <td className="py-1 align-top break-all">{change.after}</td>
+                    <th role="columnheader" scope="col" className="py-1 font-medium">
+                      {summary.kind === 'details' ? 'Value' : 'After'}
+                    </th>
                   ) : null}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody role="rowgroup" className="divide-y divide-border">
+                {summary.changes.map((change) => (
+                  <tr role="row" key={change.field}>
+                    <th
+                      role="rowheader"
+                      scope="row"
+                      className="py-1 pr-4 align-top font-normal text-muted-foreground"
+                    >
+                      {change.field}
+                    </th>
+                    {summary.kind === 'changed' || summary.kind === 'removed' ? (
+                      <td role="cell" className="py-1 pr-4 align-top break-all">
+                        {change.before}
+                      </td>
+                    ) : null}
+                    {summary.kind !== 'removed' ? (
+                      <td role="cell" className="py-1 align-top break-all">
+                        {change.after}
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollFrame>
         </div>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">No further details.</p>

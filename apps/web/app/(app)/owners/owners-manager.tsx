@@ -215,7 +215,7 @@ function OwnerItem({
             <p>
               <Link
                 href={`/owners/${owner.id}`}
-                className="inline-flex min-h-9 items-center font-medium underline underline-offset-2"
+                className="inline-flex min-h-11 items-center font-medium underline underline-offset-2 fine:min-h-9"
               >
                 Fees, statements and remittances
               </Link>

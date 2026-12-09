@@ -294,7 +294,7 @@ function ConversationRow({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/inbox/${conversation.id}`}
-          className="text-base font-semibold text-foreground underline underline-offset-2"
+          className="inline-flex min-h-11 items-center text-base font-semibold text-foreground underline underline-offset-2 fine:min-h-0"
         >
           {title}
         </Link>

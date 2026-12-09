@@ -1153,7 +1153,7 @@ function SubmitStep({
                 </Button>
                 <Link
                   href={`/leases/${detail.leaseId}`}
-                  className="inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 fine:min-h-9"
                 >
                   Settle the deposit, from the lease, once it is cancelled
                 </Link>

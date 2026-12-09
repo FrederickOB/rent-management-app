@@ -561,7 +561,10 @@ function UnitsStep({
             ],
           ] as const
         ).map(([value, label, hint]) => (
-          <label key={value} className="flex items-start gap-3 text-sm">
+          <label
+            key={value}
+            className="flex min-h-11 items-start gap-3 py-1 text-sm fine:min-h-0 fine:py-0"
+          >
             <input
               type="radio"
               name="layout"
@@ -754,7 +757,7 @@ function Review({
                   </p>
                   {block.units.length ? (
                     <details className="mt-1 text-sm">
-                      <summary className="cursor-pointer py-1 text-muted-foreground">
+                      <summary className="cursor-pointer py-3 text-muted-foreground fine:py-1">
                         Every unit in block {block.code}
                       </summary>
                       <ul className="mt-1 grid gap-1 sm:grid-cols-2">
