@@ -1,5 +1,5 @@
 /**
- * The colour tokens (ADR-017, amended by ADR-018; M13 plan 4.2, M14 plan 4.1). One set of names for the web app, the no-login pages
+ * The colour tokens (ADR-017, amended by ADR-018 and ADR-019; M13 plan 4.2, M14 plan 4.1, M15 plan 4.1). One set of names for the web app, the no-login pages
  * and the tenant app, in a light and a dark mode. The names follow shadcn's convention, so its
  * components read them unchanged; the status colours and the brand pair are this product's own.
  *
@@ -75,9 +75,16 @@ export interface ColourTokens {
   readonly heroMutedForeground: string;
   /** The empty part of a bar drawn on a hero. Never behind text. */
   readonly heroTrack: string;
+  /**
+   * The lighter end of a hero's gradient (ADR-019). The gradient runs from here to `hero`, so the
+   * hero's text colours are tested on this, its lightest point. Gold text is not: keep it off.
+   */
+  readonly heroGlow: string;
   /** The one action on a hero, and a hero's progress. */
   readonly highlight: string;
   readonly highlightForeground: string;
+  /** The solid lower edge of the one action on a hero, which it sinks onto when pressed (ADR-019). A fill; no text sits on it. */
+  readonly highlightEdge: string;
 
   /**
    * Arrears by age, youngest to oldest. Fills only; each step is darker than the last, so the bar
@@ -159,8 +166,10 @@ export const colours: Readonly<Record<Mode, ColourTokens>> = {
     heroForeground: '#FFFFFF',
     heroMutedForeground: '#A9D9CC',
     heroTrack: '#16574B',
+    heroGlow: '#14594C',
     highlight: '#F2B441',
     highlightForeground: '#2A1A00',
+    highlightEdge: '#C98A1B',
 
     ageing1: '#F6D9A8',
     ageing2: '#EFA63A',
@@ -229,8 +238,10 @@ export const colours: Readonly<Record<Mode, ColourTokens>> = {
     heroForeground: '#FFFFFF',
     heroMutedForeground: '#A9D9CC',
     heroTrack: '#1B6355',
+    heroGlow: '#14594C',
     highlight: '#F2B441',
     highlightForeground: '#2A1A00',
+    highlightEdge: '#C98A1B',
 
     ageing1: '#F6D9A8',
     ageing2: '#EFA63A',
@@ -286,6 +297,9 @@ export const TEXT_PAIRS: readonly (readonly [
   ['heroForeground', 'hero'],
   ['heroMutedForeground', 'hero'],
   ['heroForeground', 'heroTrack'],
+  // A hero's gradient, at its lightest (ADR-019).
+  ['heroForeground', 'heroGlow'],
+  ['heroMutedForeground', 'heroGlow'],
   ['highlightForeground', 'highlight'],
   // The gold figure and progress label on a hero.
   ['highlight', 'hero'],
