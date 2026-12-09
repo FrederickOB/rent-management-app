@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
 import { initialsOf, tintFor } from '../../src/avatar';
-import { cachedTenancyCounts } from '../../src/cache-peek';
+import { cachedName, cachedTenancyCounts } from '../../src/cache-peek';
 import {
   formatTime,
   leaseStatusLabel,
@@ -65,6 +65,10 @@ const loadSigning = () => api.tenantApp.signing();
 export default function Home() {
   const router = useRouter();
   const { me, loading } = useSession();
+  // The person last remembered here, read once during the first render, greets until the session
+  // answers: the band is its full size from the first frame, so nothing under it moves (NFR-PERF).
+  const [remembered] = useState(cachedName);
+  const name = me?.name ?? remembered;
   const tenancies = useCachedLoad('tenancies', loadTenancies, Boolean(me));
   // The tenancies last cached here, read during this render, size their place while they load.
   const personId = me?.personId ?? null;
@@ -99,9 +103,9 @@ export default function Home() {
   if (!loading && !me) return <Redirect href="/sign-in" />;
   return (
     <Screen
-      title={me ? `Hello, ${me.name}` : 'Hello'}
+      title={name ? `Hello, ${name}` : 'Hello'}
       scroll
-      band={{ initials: me ? initialsOf(me.name) : null }}
+      band={{ initials: name ? initialsOf(name) : null }}
     >
       {/* The cards below arrive once, the first time Home shows after the app opens. */}
       <Entrance name="home">
