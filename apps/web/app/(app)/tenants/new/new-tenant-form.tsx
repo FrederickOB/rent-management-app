@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { api } from '@/lib/api';
 import { toProblem } from '@/lib/errors';
+import { setupStepHref } from '@/lib/setup';
 import { CONTACT_KIND_LABELS, CONTACT_KINDS_FOR, TENANT_KIND_LABELS } from '@/lib/tenancy-format';
 import {
   emptyContact,
@@ -30,7 +31,12 @@ import {
  * The new-tenant form (TL-01 to TL-04; decision 2). Before saving it checks for tenants with the
  * same phone, ID number or TIN: a warning with a link, never a block (plan 4.3).
  */
-export function NewTenantForm() {
+export function NewTenantForm({
+  fromSetup = false,
+}: {
+  /** M16: opened from the set-up guide, a saved tenant returns there for the lease. */
+  readonly fromSetup?: boolean;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState<TenantDraft>(() => emptyTenantDraft('individual'));
   const [tried, setTried] = useState(false);
@@ -67,7 +73,10 @@ export function NewTenantForm() {
         }
       }
       const { tenant } = await api().tenants.create(input);
-      router.push(`/tenants/${tenant.id}?created=1`);
+      if (fromSetup) {
+        router.push(setupStepHref('leases'));
+        router.refresh();
+      } else router.push(`/tenants/${tenant.id}?created=1`);
     } catch (failure) {
       setProblem(toProblem(failure).message);
       setPending(false);

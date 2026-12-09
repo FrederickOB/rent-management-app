@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { SetupReturn } from '@/components/setup-return';
+import { fromSetup } from '@/lib/setup';
 import { allowed } from '@/lib/policy';
 import { getMe, loadLease } from '@/lib/server/session';
 import { LeaseDetail, LeaseLimited } from './lease-detail';
@@ -45,6 +47,8 @@ export default async function LeasePage({
   const saved = typeof query.saved === 'string' ? query.saved : null;
   return (
     <>
+      {/* M16: a lease made from the set-up guide keeps the way back to it. */}
+      {fromSetup(query.from) ? <SetupReturn /> : null}
       {/* M11 decision 2: an imported lease's scan, still to follow. */}
       {allowed(me, 'onboarding.import') ? <ScanToFollow leaseId={leaseId} /> : null}
       <LeaseDetail

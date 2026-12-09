@@ -410,7 +410,8 @@ function OwnerItem({
   );
 }
 
-function OwnerForm({
+/** Also the set-up guide's owners step (M16 plan 4.2): one form for the one job. */
+export function OwnerForm({
   initial,
   submitText,
   onSubmit,

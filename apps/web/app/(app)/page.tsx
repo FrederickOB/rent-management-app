@@ -19,9 +19,11 @@ import {
   loadPropertyList,
   loadUnitCounts,
 } from '@/lib/server/session';
+import { loadSetupPanel } from '@/lib/server/setup';
 import { daysLeftLabel, leaseStatusLabel } from '@/lib/tenancy-format';
 import { DashboardView } from './dashboard-view';
 import { HomeLists, NeedsYou } from './home-lists';
+import { SetupPanel } from './setup-panel';
 
 export default async function HomePage() {
   // The layout has already checked the session; these calls are cached for this request.
@@ -41,7 +43,12 @@ export default async function HomePage() {
       ? { properties: properties.data.rows.length, counts: units.data.counts }
       : null;
   // TL-09: leases ending in the next 90 days, with their renewals (M3 plan 4.10).
-  const expiring = allowed(me, 'lease.view') ? await loadExpiring(90) : null;
+  // M16 (plan 4.2): the set-up panel, read beside it. It is null for a company that is set up, for
+  // a person with no step, and once hidden, which costs no request.
+  const [expiring, setup] = await Promise.all([
+    allowed(me, 'lease.view') ? loadExpiring(90) : null,
+    loadSetupPanel(me),
+  ]);
   const ending = expiring?.ok ? expiring.data : null;
 
   // Each dashboard figure links to the list behind it, but only to a list this person may open:
@@ -87,6 +94,9 @@ export default async function HomePage() {
       )}
       {/* M11 founder D2: invitations waiting for this person, to accept or decline. */}
       <PendingInvitations />
+      {setup && me.activeCompanyId ? (
+        <SetupPanel progress={setup} companyId={me.activeCompanyId} />
+      ) : null}
       {/* Refresh is for agency admins, managers and landlords (M9 review), who manage leases. */}
       {dashboard ? (
         <DashboardView
