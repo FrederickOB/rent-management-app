@@ -65,5 +65,22 @@ export const shadow = {
 
 export type ShadowStep = keyof typeof shadow;
 
+/**
+ * Motion (ADR-019): how long a thing takes to arrive, answer a touch or move to a new place, in
+ * milliseconds, and the two curves it follows, as the four numbers of a cubic bezier. `settle`
+ * slows into place; `overshoot` passes its place a little and comes back, for the tab bar's pill.
+ * `stagger` is the gap between one arriving card and the next. Nothing runs longer than `limit`,
+ * and nothing loops. Only transforms and opacity move, never a figure.
+ */
+export const motion = {
+  duration: { fast: 150, base: 300, slow: 500 },
+  curve: { settle: [0.2, 0.8, 0.2, 1], overshoot: [0.3, 1.4, 0.5, 1] },
+  stagger: 80,
+  limit: 800,
+} as const;
+
+export type MotionDuration = keyof typeof motion.duration;
+export type MotionCurve = keyof typeof motion.curve;
+
 /** The least height and width of anything a finger presses (WCAG 2.2 AAA 2.5.5; Apple's 44 points). */
 export const MIN_TOUCH_TARGET = 44;

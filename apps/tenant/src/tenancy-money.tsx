@@ -17,7 +17,7 @@ import { openFetchedUrl } from './open-url';
 import { toProblem, type Problem } from './problems';
 import { useSession } from './session';
 import { space } from './theme';
-import { Button, Code, ErrorText, Fact, HeroRule, LeadCard, MonthStrip, Small } from './ui';
+import { Button, Code, ErrorText, Fact, HeroRule, LeadCard, MonthStrip, Paid, Small } from './ui';
 import { useCachedLoad } from './use-cached-load';
 
 /** Leases that can have money on them: signed, in force, or over with something still owed. */
@@ -44,6 +44,10 @@ function payLinkMessage(problem: Problem): string {
  * With rent due the money is an evergreen hero: the figure large, and Pay in gold (M14 plan 4.5).
  * With nothing due it is a plain part of a white card. Which it is comes from the API's own
  * figure being above zero; nothing is worked out here.
+ *
+ * M15 (ADR-019) added pictures and nothing else: the hero has a gradient and a small building,
+ * and Pay stands on a solid edge; the plain card has a mint wash and a check beside "Nothing due
+ * now". Every figure is drawn whole the moment it arrives. None counts up, fades or moves.
  */
 export function TenancyMoney({
   leaseId,
@@ -136,7 +140,14 @@ export function TenancyMoney({
   const strip = termStrip(figures.term, figures.partial, figures.fetchedAt);
   const money = (
     <View style={due ? styles.moneyDue : styles.money} testID="tenancy-money">
-      <Fact label="Due now" value={dueNowLabel(figures.dueNowMinor)} testID="due-now" emphasis />
+      <Fact
+        label="Due now"
+        value={dueNowLabel(figures.dueNowMinor)}
+        testID="due-now"
+        emphasis
+        // With nothing due, a check beside the words that say so (M15 plan 4.2). A picture only.
+        mark={due ? undefined : <Paid />}
+      />
       {due ? <HeroRule /> : null}
       <Fact
         label="Paid until"
@@ -145,7 +156,7 @@ export function TenancyMoney({
       />
       {strip && figures.term ? (
         <View style={styles.term} testID="term">
-          <MonthStrip marks={strip.marks} testID="month-strip" />
+          <MonthStrip marks={strip.marks} testID="month-strip" arrival={`strip:${leaseId}`} />
           <Small testID="months-paid">
             {monthsPaidLabel(figures.term)}
             {strip.from
@@ -196,7 +207,7 @@ export function TenancyMoney({
     </View>
   );
   return (
-    <LeadCard testID={testID} hero={due} lead={money}>
+    <LeadCard testID={testID} hero={due} lead={money} picture={`picture:${leaseId}`}>
       {children}
     </LeadCard>
   );
@@ -207,9 +218,12 @@ export function TenancyMoney({
  * the M14 styles: a hero with Pay and a payment reference stands 317 to 329 points tall, and the
  * plain figures with nothing due 244. The months strip and its line of words (M14 plan 12.5) add
  * 44 to the hero and 40 to the plain figures: 8 of strip, a 20-point line, and the gaps. This
- * holds 337, nearer the hero, where Pay is.
+ * held 337, nearer the hero, where Pay is. M15 made the hero 36 taller (32 for the row its picture
+ * stands in, 4 for the edge under Pay) and left the plain figures as they were: on an iPhone 17
+ * Pro the hero's part of the card now stands 412 and the plain part 302. This holds 373, still
+ * nearer the hero.
  */
-const FIGURES_HEIGHT = 305;
+const FIGURES_HEIGHT = 341;
 
 const styles = StyleSheet.create({
   money: { gap: space(2) },

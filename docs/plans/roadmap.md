@@ -35,6 +35,7 @@ flowchart LR
     M12a --> M12b["M12b First deployment"]
     M12a --> M13["M13 Redesign"]
     M13 --> M14["M14 Bolder look"]
+    M14 --> M15["M15 Tenant Home and motion"]
     AWS(["AWS account, domain, region"]) -.-> M12b
     TAX(["Tax adviser"]) -.-> M5
     LAW(["Property lawyer"]) -.-> M7
@@ -42,7 +43,7 @@ flowchart LR
     META(["Meta verification"]) -.-> M6
 ```
 
-Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, M10, M11, M12a, M12b, with M13 (the redesign) running while M12b waits for its outside inputs. M14 (the bolder look) follows M13. With a second engineer, M6's adapters and inbox can start after M4a, using the fake providers.
+Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, M10, M11, M12a, M12b, with M13 (the redesign) running while M12b waits for its outside inputs. M14 (the bolder look) follows M13. M15 (a livelier tenant Home, tab bar and motion) follows M14. With a second engineer, M6's adapters and inbox can start after M4a, using the fake providers.
 
 | Milestone | Requirement IDs | Depends on | Riskiest part |
 | --- | --- | --- | --- |
@@ -62,6 +63,7 @@ Run order for one Claude Code thread: M1, M2, M3, M4a, M4b, M5, M6, M7, M8, M9, 
 | M12b First deployment | Staging and production on AWS (ADR-009), applied through the pipeline: RDS with 30-day point-in-time recovery, KMS, Secrets Manager, S3 Object Lock, CloudFront and WAF, uptime monitoring; staging passes the e2e suite, Lighthouse, the load test and the drills; a restore from AWS backups | M12a; your AWS account, a domain and the latency test; GitHub billing | Region choice; secrets and keys; the first restore from production backups |
 | M13 Redesign | No new requirement IDs; AD-01 (branding) and the NFRs for performance, devices and accessibility. One design system (ADR-017): shared tokens in `packages/tokens`; shadcn in `apps/web` with a new shell, four page templates and every page moved onto them; the no-login pages and the tenant app on the same tokens. Three parts: M13a foundations and reference pages, M13b web rollout, M13c links and tenant app (`docs/plans/M13.md`) | M12a | Every existing test pins the interface by role, label, test id and copy, and none may be edited to pass; the tenant web build and the no-login pages staying inside 1 MB |
 | M14 Bolder look | No new requirement IDs in parts a to c; AD-01 (branding) and the NFRs for performance, devices and accessibility. New token values and ADR-018: evergreen primary actions, heroes, depth, larger figures, monospace codes; a new web shell, dashboard and payments list; the pay page; the tenant Home hero and tab icons. Part d, if approved, adds read-only figures for DA-01, DA-02 and paid-until (`docs/plans/M14.md`) | M13, with pull request #25 merged | Three passed token tests pin values this changes; no figure may be added up in a browser; the tenant web build and the no-login pages staying inside 1 MB |
+| M15 Tenant Home and motion | No new requirement IDs; TL-01, TL-07 and TL-12 as they show on Home, and the NFRs for performance, devices and accessibility. ADR-019: motion and depth in the tenant app. A greeting band, landlord avatars, a richer rent card, tinted tiles for the ways in, a new tab bar, and motion that Reduce motion turns off (`docs/plans/M15.md`) | M14, with pull request #31 merged | One passed test pins the chosen tab's colour; no figure may animate; the tenant web build staying inside 1 MB; smoothness on a low-end Android phone |
 
 ## Prompt amendments
 
