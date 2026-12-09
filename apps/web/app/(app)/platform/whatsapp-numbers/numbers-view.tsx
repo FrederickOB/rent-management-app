@@ -81,9 +81,9 @@ export function NumbersView() {
           {numbers === null && !problem ? <Loading what="numbers" /> : null}
           {numbers?.length === 0 ? <Empty>No number is registered yet.</Empty> : null}
           {numbers?.length ? (
-            <Table caption="WhatsApp numbers">
-              <thead>
-                <tr>
+            <Table labels={['Number', 'For', 'Meta IDs', 'Status', '']} caption="WhatsApp numbers">
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Number</Th>
                   <Th>For</Th>
                   <Th>Meta IDs</Th>
@@ -93,9 +93,9 @@ export function NumbersView() {
                   </Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {numbers.map((number) => (
-                  <tr key={number.id} data-testid="number-row">
+                  <tr role="row" key={number.id} data-testid="number-row">
                     <Td>
                       <p className="font-medium">{number.displayPhone}</p>
                       <p className="text-xs text-muted-foreground">{number.displayName}</p>

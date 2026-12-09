@@ -200,21 +200,21 @@ function Estimate({ view }: { readonly view: Subscription }) {
       <CardHeader title={`This month so far: ${monthLabel(estimate.month)}`} />
       <CardBody className="space-y-3">
         <p className="text-sm text-muted-foreground">{ESTIMATE_NOTE}</p>
-        <Table caption="Billable units this month by band">
-          <thead>
-            <tr>
+        <Table labels={['Band', 'Units with a lease']} caption="Billable units this month by band">
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Band</Th>
               <Th className="text-right">Units with a lease</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {bandRows(estimate.billableUnits).map((row) => (
-              <tr key={row.band}>
+              <tr role="row" key={row.band}>
                 <Td>{row.label}</Td>
                 <Td className="text-right tabular-nums">{row.value}</Td>
               </tr>
             ))}
-            <tr>
+            <tr role="row">
               <Td className="font-medium">Every band</Td>
               <Td className="text-right font-medium tabular-nums">
                 {totalUnits(estimate.billableUnits)}
@@ -223,12 +223,12 @@ function Estimate({ view }: { readonly view: Subscription }) {
           </tbody>
         </Table>
         <Table caption="This month’s estimate, part by part">
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {estimateRows(
               estimate,
               view.tiers.find((t) => t.tier === view.tier)?.minimumMinor ?? null,
             ).map((row) => (
-              <tr key={row.key} data-testid={`estimate-${row.key}`}>
+              <tr role="row" key={row.key} data-testid={`estimate-${row.key}`}>
                 <Td className={row.key === 'total' ? 'font-semibold' : undefined}>{row.label}</Td>
                 <Td
                   className={

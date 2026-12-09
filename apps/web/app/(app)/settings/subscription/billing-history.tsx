@@ -63,9 +63,12 @@ export function BillingHistory({ version }: { readonly version: number }) {
             {state.data[0].length === 0 ? (
               <Empty>No invoice yet: the first comes on the 1st after the trial ends.</Empty>
             ) : (
-              <Table caption="Subscription invoices">
-                <thead>
-                  <tr>
+              <Table
+                labels={['Invoice', 'Month', 'Due', 'Total', 'State', 'PDF']}
+                caption="Subscription invoices"
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Invoice</Th>
                     <Th>Month</Th>
                     <Th>Due</Th>
@@ -74,9 +77,9 @@ export function BillingHistory({ version }: { readonly version: number }) {
                     <Th>PDF</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {state.data[0].map((invoice) => (
-                    <tr key={invoice.id} data-testid="subscription-invoice-row">
+                    <tr role="row" key={invoice.id} data-testid="subscription-invoice-row">
                       <Td className="font-medium">
                         <Link
                           href={`/settings/subscription/invoices/${invoice.id}`}
@@ -117,9 +120,12 @@ export function BillingHistory({ version }: { readonly version: number }) {
             {state.data[1].length === 0 ? (
               <Empty>No receipt yet.</Empty>
             ) : (
-              <Table caption="Subscription receipts">
-                <thead>
-                  <tr>
+              <Table
+                labels={['Receipt', 'Paid on', 'Amount', 'Paid by', 'For', 'PDF']}
+                caption="Subscription receipts"
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Receipt</Th>
                     <Th>Paid on</Th>
                     <Th className="text-right">Amount</Th>
@@ -128,9 +134,9 @@ export function BillingHistory({ version }: { readonly version: number }) {
                     <Th>PDF</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {state.data[1].map((receipt) => (
-                    <tr key={receipt.id} data-testid="subscription-receipt-row">
+                    <tr role="row" key={receipt.id} data-testid="subscription-receipt-row">
                       <Td className="font-medium">{receipt.number}</Td>
                       <Td>{formatBusinessDate(receipt.paidOn)}</Td>
                       <Td className="text-right tabular-nums">

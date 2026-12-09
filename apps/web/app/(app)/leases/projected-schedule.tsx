@@ -21,22 +21,22 @@ export function ProjectedSchedule({ terms }: { readonly terms: LeaseTerms | null
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
   return (
     <details className="rounded-control border border-border p-3" data-testid="projected-schedule">
-      <summary className="cursor-pointer text-sm font-medium text-foreground">
+      <summary className="cursor-pointer py-3 text-sm font-medium text-foreground fine:py-0">
         The rent schedule these terms make ({terms!.periodCount}{' '}
         {terms!.periodCount === 1 ? 'period' : 'periods'})
       </summary>
       <div className="mt-3 space-y-2">
-        <Table caption="Projected rent schedule">
-          <thead>
-            <tr>
+        <Table labels={['Period', 'Charge', 'Amount']} caption="Projected rent schedule">
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Period</Th>
               <Th>Charge</Th>
               <Th className="text-right">Amount</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {shown.map((row) => (
-              <tr key={`${row.sequence}-${row.chargeType}`}>
+              <tr role="row" key={`${row.sequence}-${row.chargeType}`}>
                 <Td className="whitespace-nowrap">
                   {formatBusinessDate(row.periodStart)} to {formatBusinessDate(row.periodEnd)}
                 </Td>

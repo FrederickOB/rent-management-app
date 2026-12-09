@@ -428,9 +428,12 @@ function UnitsTable({
   return (
     <Card>
       <CardBody>
-        <Table caption="Units">
-          <thead>
-            <tr>
+        <Table
+          labels={['Unit', 'Property', 'Owner', 'Type', 'Billing band', 'Status']}
+          caption="Units"
+        >
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Unit</Th>
               <Th>Property</Th>
               <Th>Owner</Th>
@@ -439,9 +442,9 @@ function UnitsTable({
               <Th>Status</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {rows.map((unit) => (
-              <tr key={unit.id} data-testid="unit-row">
+              <tr role="row" key={unit.id} data-testid="unit-row">
                 <Td className="whitespace-nowrap">
                   <Link
                     href={`/portfolio/units/${unit.id}`}
@@ -531,9 +534,12 @@ function PropertiesTable({
   return (
     <Card>
       <CardBody>
-        <Table caption="Properties">
-          <thead>
-            <tr>
+        <Table
+          labels={['Property', 'Owner', 'Location', 'Units', 'By status']}
+          caption="Properties"
+        >
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Property</Th>
               <Th>Owner</Th>
               <Th>Location</Th>
@@ -541,9 +547,9 @@ function PropertiesTable({
               <Th>By status</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {rows.map((property) => (
-              <tr key={property.id} data-testid="property-row">
+              <tr role="row" key={property.id} data-testid="property-row">
                 <Td>
                   <Link
                     href={`/portfolio/properties/${property.id}`}

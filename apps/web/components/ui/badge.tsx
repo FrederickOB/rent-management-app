@@ -29,6 +29,8 @@ export function Badge({
 }) {
   return (
     <span
+      // Named so a list drawn as cards can let a long label wrap (globals.css, rows-as-cards).
+      data-slot="badge"
       className={cn(
         'inline-flex min-h-[22px] items-center rounded-pill border px-2 text-xs font-medium whitespace-nowrap',
         TONES[tone],

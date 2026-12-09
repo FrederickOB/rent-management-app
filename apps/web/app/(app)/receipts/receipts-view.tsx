@@ -88,9 +88,13 @@ export function ReceiptsView() {
         {rows?.length === 0 ? <Empty>No receipt matches.</Empty> : null}
         {rows?.length ? (
           <>
-            <Table caption="Receipts">
-              <thead>
-                <tr>
+            <Table
+              stack="lg"
+              labels={['Receipt', 'Issued', 'Tenant and unit', 'Amount', 'To the tenant', 'PDF']}
+              caption="Receipts"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Receipt</Th>
                   <Th>Issued</Th>
                   <Th>Tenant and unit</Th>
@@ -99,9 +103,9 @@ export function ReceiptsView() {
                   <Th>PDF</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.id} data-testid="receipt-row">
+                  <tr role="row" key={row.id} data-testid="receipt-row">
                     <Td>
                       <Link
                         href={`/payments/${row.paymentId}`}

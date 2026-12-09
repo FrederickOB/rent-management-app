@@ -16,18 +16,21 @@ export function AdvanceReportTable({
   readonly linkPayments: boolean;
 }) {
   return (
-    <Table caption="Leases paid further ahead than the advance rent limit">
-      <thead>
-        <tr>
+    <Table
+      labels={['Lease', 'Property', 'Paid ahead', 'Rule']}
+      caption="Leases paid further ahead than the advance rent limit"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
           <Th>Lease</Th>
           <Th>Property</Th>
           <Th>Paid ahead</Th>
           <Th>Rule</Th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody role="rowgroup" className="divide-y divide-border">
         {rows.map((row) => (
-          <tr key={`${row.leaseId}-${row.paymentId}`} data-testid="advance-row">
+          <tr role="row" key={`${row.leaseId}-${row.paymentId}`} data-testid="advance-row">
             <Td>
               <Link
                 href={`/leases/${row.leaseId}`}

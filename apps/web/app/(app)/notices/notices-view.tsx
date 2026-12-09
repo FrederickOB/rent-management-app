@@ -190,9 +190,19 @@ export function NoticesView() {
           {rows === null && !problem ? <Loading what="notices" /> : null}
           {rows?.length === 0 ? <Empty>No notice matches.</Empty> : null}
           {rows?.length ? (
-            <Table caption="Notices">
-              <thead>
-                <tr>
+            <Table
+              labels={[
+                'Notice',
+                'Tenant and unit',
+                'Status',
+                'Effective',
+                'Days outstanding',
+                'Acknowledged',
+              ]}
+              caption="Notices"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Notice</Th>
                   <Th>Tenant and unit</Th>
                   <Th>Status</Th>
@@ -201,9 +211,9 @@ export function NoticesView() {
                   <Th className="text-right">Acknowledged</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.id} data-testid="notice-row">
+                  <tr role="row" key={row.id} data-testid="notice-row">
                     <Td>
                       <Link
                         href={`/notices/${row.id}`}

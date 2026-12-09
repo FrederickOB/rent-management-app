@@ -100,7 +100,7 @@ export function UnitBatches({
               ) : null}
             </div>
             <details className="text-sm">
-              <summary className="cursor-pointer py-1 font-medium text-muted-foreground">
+              <summary className="cursor-pointer py-3 font-medium text-muted-foreground fine:py-1">
                 Amenities (optional)
                 {batch.amenities.length ? `: ${batch.amenities.length} chosen` : ''}
               </summary>

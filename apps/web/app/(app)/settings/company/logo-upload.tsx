@@ -122,7 +122,7 @@ export function LogoUpload({
                 accept={LOGO_CONTENT_TYPES.join(',')}
                 disabled={working}
                 onChange={(event) => choose(event.target.files?.[0])}
-                className="block text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+                className="block text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
               />
             </div>
             <Button type="submit" variant="secondary" pending={working}>

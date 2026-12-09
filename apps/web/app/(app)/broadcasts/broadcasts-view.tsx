@@ -117,9 +117,12 @@ export function BroadcastsView() {
         {rows === null && !problem ? <Loading what="broadcasts" /> : null}
         {rows?.length === 0 ? <Empty>No broadcast has been sent yet.</Empty> : null}
         {rows?.length ? (
-          <Table caption="Broadcasts">
-            <thead>
-              <tr>
+          <Table
+            labels={['Topic', 'To', 'Sent', 'Tenants', 'Delivered', 'Failed or not sent']}
+            caption="Broadcasts"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Topic</Th>
                 <Th>To</Th>
                 <Th>Sent</Th>
@@ -128,9 +131,9 @@ export function BroadcastsView() {
                 <Th className="text-right">Failed or not sent</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => (
-                <tr key={row.id} data-testid="broadcast-row">
+                <tr role="row" key={row.id} data-testid="broadcast-row">
                   <Td>
                     <Link
                       href={`/broadcasts/${row.id}`}

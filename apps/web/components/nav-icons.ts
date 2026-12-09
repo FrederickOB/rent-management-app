@@ -44,6 +44,7 @@ import {
   ScrollTextIcon,
   SettingsIcon,
   ShieldCheckIcon,
+  SignpostIcon,
   UnlinkIcon,
   UserCogIcon,
   UsersIcon,
@@ -99,6 +100,7 @@ export const NAV_ICONS: Readonly<Record<string, LucideIcon>> = {
   '/inspections': ClipboardCheckIcon,
   '/artisans': HardHatIcon,
 
+  '/setup': SignpostIcon,
   '/settings/company': SettingsIcon,
   '/settings/messaging': MessagesSquareIcon,
   '/settings/notices': FileCogIcon,

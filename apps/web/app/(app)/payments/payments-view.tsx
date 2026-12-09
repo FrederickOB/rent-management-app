@@ -188,9 +188,21 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
         {rows?.length === 0 ? <Empty>No payment matches.</Empty> : null}
         {rows?.length ? (
           <>
-            <Table caption="Payments">
-              <thead>
-                <tr>
+            <Table
+              stack="lg"
+              labels={[
+                'Received',
+                'Tenant and unit',
+                'How',
+                'Receipt',
+                'Status',
+                'Credit left',
+                'Amount',
+              ]}
+              caption="Payments"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Received</Th>
                   <Th>Tenant and unit</Th>
                   <Th>How</Th>
@@ -200,9 +212,9 @@ export function PaymentsView({ leaseId: initialLease }: { readonly leaseId: stri
                   <Th className="text-right">Amount</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.id} data-testid="payment-row">
+                  <tr role="row" key={row.id} data-testid="payment-row">
                     <Td className="align-middle whitespace-nowrap">
                       <Link
                         href={`/payments/${row.id}`}

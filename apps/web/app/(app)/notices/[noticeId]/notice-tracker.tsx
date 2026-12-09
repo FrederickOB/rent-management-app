@@ -442,7 +442,10 @@ function TasksCard({ notice }: { readonly notice: NoticeDetail }) {
       <CardHeader
         title="Tasks"
         actions={
-          <Link href="/tasks" className="text-sm font-medium underline underline-offset-2">
+          <Link
+            href="/tasks"
+            className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 fine:min-h-0"
+          >
             All tasks
           </Link>
         }

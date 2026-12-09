@@ -429,7 +429,7 @@ function JobExpenses({ job }: { readonly job: MaintenanceJobDetail }) {
                   {expense.hasReceipt ? (
                     <button
                       type="button"
-                      className="min-h-9 text-sm font-medium underline underline-offset-2"
+                      className="min-h-11 text-sm font-medium underline underline-offset-2 fine:min-h-9"
                       onClick={() =>
                         void openFetchedLink(
                           async () =>

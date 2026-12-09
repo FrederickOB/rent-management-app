@@ -278,6 +278,22 @@ const ITEMS: readonly NavItem[] = [
       'Requests that need a second person, such as cash received or cancelling a signed lease.',
     needs: 'approval.view',
   },
+  // M16 (plan 4.2): the set-up guide, for anyone who may do at least one of its steps. It carries
+  // no count: one here would cost several requests on every page. lib/setup.test.ts holds this
+  // list to the guide's own rule (lib/setup `setupStepsFor`).
+  {
+    href: '/setup',
+    label: 'Set-up guide',
+    description: 'The first things a new company does, in order, and what is still waiting.',
+    needs: [
+      'company.update',
+      'membership.manage',
+      'owner.manage',
+      'register.manage',
+      'settlement_account.change',
+      'lease.manage',
+    ],
+  },
   {
     href: '/settings/company',
     label: 'Company settings',
@@ -433,6 +449,7 @@ const GROUP_OF: Readonly<Record<string, NavGroupKey>> = {
   '/inspections': 'maintenance',
   '/artisans': 'maintenance',
   '/audit': 'settings',
+  '/setup': 'settings',
 };
 
 /** The group an entry belongs to, or null for one nobody has placed (a test fails on it). */

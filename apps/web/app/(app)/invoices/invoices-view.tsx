@@ -182,9 +182,22 @@ export function InvoicesView({
         {rows?.length === 0 ? <Empty>No invoice matches.</Empty> : null}
         {rows?.length ? (
           <>
-            <Table caption="Invoices">
-              <thead>
-                <tr>
+            <Table
+              stack="lg"
+              labels={[
+                'Invoice',
+                'Tenant and unit',
+                'Owner',
+                'For',
+                'Due',
+                'Total',
+                'Still to pay',
+                'Status',
+              ]}
+              caption="Invoices"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Invoice</Th>
                   <Th>Tenant and unit</Th>
                   <Th>Owner</Th>
@@ -195,9 +208,9 @@ export function InvoicesView({
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.id} data-testid="invoice-row">
+                  <tr role="row" key={row.id} data-testid="invoice-row">
                     <Td>
                       <Link
                         href={`/invoices/${row.id}`}

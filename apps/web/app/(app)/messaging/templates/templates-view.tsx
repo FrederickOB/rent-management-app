@@ -73,17 +73,21 @@ export function TemplatesView() {
                 The first value is always your company’s name, so tenants know who it is from on a
                 shared number.
               </p>
-              <Table caption={`Approval of ${TEMPLATE_KEY_LABELS[template.key]} by number`}>
-                <thead>
-                  <tr>
+              <Table
+                labels={['Number', 'Status', 'Checked']}
+                caption={`Approval of ${TEMPLATE_KEY_LABELS[template.key]} by number`}
+              >
+                <thead role="rowgroup">
+                  <tr role="row">
                     <Th>Number</Th>
                     <Th>Status</Th>
                     <Th>Checked</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="divide-y divide-border">
                   {template.statuses.map((status) => (
                     <tr
+                      role="row"
                       key={`${status.number.kind}-${status.number.displayPhone}`}
                       data-testid="template-status"
                     >

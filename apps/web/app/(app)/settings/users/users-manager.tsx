@@ -141,9 +141,13 @@ export function UsersManager({
               ) : null}
             </Alert>
           ) : null}
-          <Table caption="People in this company">
-            <thead>
-              <tr>
+          <Table
+            stack="lg"
+            labels={['Person', 'Role', 'Status', 'Access', 'Added', showActions && '']}
+            caption="People in this company"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Person</Th>
                 <Th>Role</Th>
                 <Th>Status</Th>
@@ -156,13 +160,14 @@ export function UsersManager({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => {
                 const self = row.personId === selfPersonId;
                 const open = row.status !== 'revoked';
                 return (
                   <Fragment key={row.membershipId}>
                     <tr
+                      role="row"
                       data-testid="membership-row"
                       className={open ? undefined : 'text-muted-foreground'}
                     >
@@ -245,7 +250,7 @@ export function UsersManager({
                             {canSearchAudit ? (
                               <Link
                                 href={`/audit?recordType=membership&recordId=${encodeURIComponent(row.membershipId)}`}
-                                className="inline-flex min-h-9 items-center px-2 text-sm font-medium underline underline-offset-2"
+                                className="inline-flex min-h-11 items-center px-2 text-sm font-medium underline underline-offset-2 fine:min-h-9"
                                 aria-label={`History of ${row.name}'s access`}
                               >
                                 History
@@ -256,8 +261,8 @@ export function UsersManager({
                       ) : null}
                     </tr>
                     {canManage && removing === row.membershipId ? (
-                      <tr>
-                        <td colSpan={columns} className="px-3 pb-4">
+                      <tr role="row">
+                        <td role="cell" colSpan={columns} className="px-3 pb-4">
                           <div
                             role="group"
                             aria-label={`Confirm removing ${row.name}`}
@@ -285,8 +290,8 @@ export function UsersManager({
                       </tr>
                     ) : null}
                     {canManage && editing === row.membershipId ? (
-                      <tr>
-                        <td colSpan={columns} className="px-3 pb-4">
+                      <tr role="row">
+                        <td role="cell" colSpan={columns} className="px-3 pb-4">
                           <EditMembership
                             row={row}
                             companyKind={companyKind}

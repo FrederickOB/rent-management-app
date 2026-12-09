@@ -91,18 +91,22 @@ export function LeaseSchedule({
         {signed && rows?.length === 0 ? <Empty>No periods recorded.</Empty> : null}
         {shown.length ? (
           <>
-            <Table caption="Rent schedule">
-              <thead>
-                <tr>
+            <Table labels={['#', 'Period', 'Charge', 'Amount']} caption="Rent schedule">
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>#</Th>
                   <Th>Period</Th>
                   <Th>Charge</Th>
                   <Th className="text-right">Amount</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {shown.map((row) => (
-                  <tr key={`${row.sequence}-${row.chargeType}`} data-testid="schedule-row">
+                  <tr
+                    role="row"
+                    key={`${row.sequence}-${row.chargeType}`}
+                    data-testid="schedule-row"
+                  >
                     <Td className="tabular-nums">{row.sequence + 1}</Td>
                     <Td className="whitespace-nowrap">
                       {formatBusinessDate(row.periodStart)} to {formatBusinessDate(row.periodEnd)}

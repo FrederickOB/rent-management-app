@@ -63,9 +63,12 @@ export function QueuesPanel() {
         {queues.length === 0 ? (
           <Empty>No queues reported.</Empty>
         ) : (
-          <Table caption="Queues with their oldest waiting job">
-            <thead>
-              <tr>
+          <Table
+            labels={['Queue', 'Waiting', 'Running', 'Oldest waiting', 'State']}
+            caption="Queues with their oldest waiting job"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Queue</Th>
                 <Th className="text-right">Waiting</Th>
                 <Th className="text-right">Running</Th>
@@ -73,9 +76,9 @@ export function QueuesPanel() {
                 <Th>State</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {queues.map((queue) => (
-                <tr key={queue.name} data-testid="ops-queue">
+                <tr role="row" key={queue.name} data-testid="ops-queue">
                   <Td className="font-mono text-xs">{queue.name}</Td>
                   <Td className="text-right tabular-nums">{queue.queued}</Td>
                   <Td className="text-right tabular-nums">{queue.active}</Td>

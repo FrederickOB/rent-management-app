@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { SetupReturn } from '@/components/setup-return';
 import { SettingsStack } from '@/components/templates';
 import { allowed } from '@/lib/policy';
 import { getMe, loadOwners } from '@/lib/server/session';
+import { fromSetup } from '@/lib/setup';
 import { SettlementView } from './settlement-view';
 
 export const metadata: Metadata = { title: 'Settlement accounts' };
@@ -14,8 +16,12 @@ export const metadata: Metadata = { title: 'Settlement accounts' };
  * client account (decision 6). Every change is a request a second person approves, and an
  * approved account takes rent only 24 hours later.
  */
-export default async function SettlementPage() {
-  const me = await getMe();
+export default async function SettlementPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [me, query] = await Promise.all([getMe(), searchParams]);
   if (!me || !(allowed(me, 'payments.view') || allowed(me, 'settlement_account.change'))) {
     return (
       <>
@@ -30,6 +36,7 @@ export default async function SettlementPage() {
     me.memberships.find((m) => m.companyId === me.activeCompanyId)?.companyKind ?? 'landlord';
   return (
     <>
+      {fromSetup(query.from) ? <SetupReturn /> : null}
       <PageHeader
         title="Settlement accounts"
         description="Rent paid by mobile money or card settles straight from the payment provider into these bank accounts; the platform never holds it. A new account needs a second person’s approval, and takes rent 24 hours after it is approved."

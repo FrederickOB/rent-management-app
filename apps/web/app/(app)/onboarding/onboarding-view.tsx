@@ -180,18 +180,21 @@ function MissingScans({ count }: { readonly count: number }) {
           <Empty>Every imported lease has its scan.</Empty>
         ) : null}
         {state.status === 'ready' && state.data.length > 0 ? (
-          <Table caption="Imported leases without a scan">
-            <thead>
-              <tr>
+          <Table
+            labels={['Unit', 'Tenant', 'Starts', 'Imported']}
+            caption="Imported leases without a scan"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Unit</Th>
                 <Th>Tenant</Th>
                 <Th>Starts</Th>
                 <Th>Imported</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {state.data.map((lease) => (
-                <tr key={lease.leaseId} data-testid="missing-scan-row">
+                <tr role="row" key={lease.leaseId} data-testid="missing-scan-row">
                   <Td className="font-medium">
                     <Link
                       href={`/leases/${lease.leaseId}`}

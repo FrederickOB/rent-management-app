@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 import { todayIn } from '@/lib/business-dates';
 import type { PickedTenant, PickedUnit } from '@/lib/record-picks';
 import { toProblem } from '@/lib/errors';
+import { setupLink } from '@/lib/setup';
 import {
   emptyTerms,
   NO_RECORDS,
@@ -65,7 +66,10 @@ export function LeaseBuilder({
   initialTenant = null,
   templates,
   records = NO_RECORDS,
+  fromSetup = false,
 }: {
+  /** M16: opened from the set-up guide, the new draft's page keeps the way back to it. */
+  readonly fromSetup?: boolean;
   /** The draft being edited; absent for a new lease. */
   readonly lease?: LeaseDetailView;
   readonly initialUnit?: PickedUnit | null;
@@ -141,7 +145,8 @@ export function LeaseBuilder({
           ...checked.input,
           templateId: templateId || null,
         });
-        router.push(`/leases/${created.id}?saved=draft`);
+        const page = `/leases/${created.id}?saved=draft`;
+        router.push(fromSetup ? setupLink(page) : page);
       }
     } catch (failure) {
       setProblem(toProblem(failure).message);

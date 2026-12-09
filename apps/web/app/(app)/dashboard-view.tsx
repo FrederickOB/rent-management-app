@@ -14,6 +14,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, HeroCard } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
+import { ScrollFrame } from '@/components/ui/scroll-frame';
+import { cn } from '@/lib/cn';
+import { cardTable } from '@/components/ui/table';
 import { api } from '@/lib/api';
 import { startDownload } from '@/lib/browser-files';
 import { formatBusinessDate } from '@/lib/business-dates';
@@ -59,6 +62,12 @@ import { formatMinor } from '@/lib/tenancy-format';
 
 // Arrears by age, from the newest to the oldest: the tokens' ramp, each step darker than the last
 // (ADR-018), so the bar reads without colour vision. Its figures are listed under it.
+/** The "leases ending" table's columns, named for its rows as cards on a phone (M16 plan 4.1). */
+const expiryCards = cardTable(
+  ['Within', 'Leases', 'Renewal offered', 'Renewed', 'Nothing yet'],
+  'sm',
+);
+
 const BUCKET_COLOURS = ['bg-ageing1', 'bg-ageing2', 'bg-ageing3', 'bg-ageing4'];
 
 /** The list behind each figure, when this person may open it (the page decides, from `navFor`). */
@@ -512,42 +521,55 @@ export function DashboardView({
           }
         />
         <CardBody>
-          {/* Scrolls inside the card on a phone, as the shared Table does, rather than widening the page. */}
-          <div className="relative overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          {/* Rows as cards on a phone, as the shared Table does (M16 plan 4.1), rather than widening the page. */}
+          <ScrollFrame name="Leases ending within 3, 6 and 12 months" cards>
+            <table
+              {...expiryCards}
+              className={cn('w-full text-left text-sm', expiryCards.className)}
+            >
               <caption className="sr-only">Leases ending within 3, 6 and 12 months</caption>
-              <thead>
-                <tr className="text-muted-foreground">
-                  <th scope="col" className="py-1 pr-3 font-medium">
+              <thead role="rowgroup">
+                <tr role="row" className="text-muted-foreground">
+                  <th role="columnheader" scope="col" className="py-1 pr-3 font-medium">
                     Within
                   </th>
-                  <th scope="col" className="py-1 pr-3 text-right font-medium">
+                  <th role="columnheader" scope="col" className="py-1 pr-3 text-right font-medium">
                     Leases
                   </th>
-                  <th scope="col" className="py-1 pr-3 text-right font-medium">
+                  <th role="columnheader" scope="col" className="py-1 pr-3 text-right font-medium">
                     Renewal offered
                   </th>
-                  <th scope="col" className="py-1 pr-3 text-right font-medium">
+                  <th role="columnheader" scope="col" className="py-1 pr-3 text-right font-medium">
                     Renewed
                   </th>
-                  <th scope="col" className="py-1 text-right font-medium">
+                  <th role="columnheader" scope="col" className="py-1 text-right font-medium">
                     Nothing yet
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {expiryRows(data.expiries).map((row) => (
-                  <tr key={row.withinMonths} data-testid={`expiry-${row.withinMonths}`}>
-                    <td className="py-2 pr-3">{row.withinMonths} months</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.leases}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.renewalOffered}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.renewed}</td>
-                    <td className="py-2 text-right tabular-nums">{row.notOffered}</td>
+                  <tr role="row" key={row.withinMonths} data-testid={`expiry-${row.withinMonths}`}>
+                    <td role="cell" className="py-2 pr-3">
+                      {row.withinMonths} months
+                    </td>
+                    <td role="cell" className="py-2 pr-3 text-right tabular-nums">
+                      {row.leases}
+                    </td>
+                    <td role="cell" className="py-2 pr-3 text-right tabular-nums">
+                      {row.renewalOffered}
+                    </td>
+                    <td role="cell" className="py-2 pr-3 text-right tabular-nums">
+                      {row.renewed}
+                    </td>
+                    <td role="cell" className="py-2 text-right tabular-nums">
+                      {row.notOffered}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollFrame>
         </CardBody>
       </Card>
 

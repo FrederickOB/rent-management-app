@@ -58,9 +58,12 @@ export function AgreementsCard({
         {agreements.length === 0 ? (
           <Empty>No owners yet.</Empty>
         ) : (
-          <Table caption="Where each owner’s rent goes">
-            <thead>
-              <tr>
+          <Table
+            labels={['Owner', 'Rent goes to', 'From', 'Pay links', canChange && 'Change']}
+            caption="Where each owner’s rent goes"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Owner</Th>
                 <Th>Rent goes to</Th>
                 <Th>From</Th>
@@ -68,12 +71,12 @@ export function AgreementsCard({
                 {canChange ? <Th>Change</Th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {agreements.map((agreement) => {
                 const problem = destinationProblem(agreement, accounts);
                 const changes = agreementChanges(agreement);
                 return (
-                  <tr key={agreement.ownerId} data-testid="management-agreement">
+                  <tr role="row" key={agreement.ownerId} data-testid="management-agreement">
                     <Td className="font-medium">{agreement.ownerName}</Td>
                     <Td>
                       {agreement.destination ? (

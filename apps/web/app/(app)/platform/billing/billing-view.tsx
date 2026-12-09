@@ -543,17 +543,17 @@ function DiscountCodes() {
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? <Empty>No code yet.</Empty> : null}
       {state.status === 'ready' && state.data.length > 0 ? (
-        <Table caption="Discount codes">
-          <thead>
-            <tr>
+        <Table labels={['Code', 'Discount', 'Limits']} caption="Discount codes">
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Code</Th>
               <Th>Discount</Th>
               <Th>Limits</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {state.data.map((code) => (
-              <tr key={code.id} data-testid="discount-code-row">
+              <tr role="row" key={code.id} data-testid="discount-code-row">
                 <Td className="font-mono font-medium">{code.code}</Td>
                 <Td>{discountText(code)}</Td>
                 <Td>{discountLimitsText(code)}</Td>
@@ -822,16 +822,19 @@ function WhatsappRates() {
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? <Empty>No rate yet.</Empty> : null}
       {state.status === 'ready' && state.data.length > 0 ? (
-        <Table caption="WhatsApp rates by pricing category">
-          <thead>
-            <tr>
+        <Table
+          labels={['Category', 'A message (estimated)', 'From', 'State']}
+          caption="WhatsApp rates by pricing category"
+        >
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Category</Th>
               <Th className="text-right">A message (estimated)</Th>
               <Th>From</Th>
               <Th>State</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {[...state.data]
               .sort((a, b) =>
                 a.category === b.category
@@ -843,7 +846,7 @@ function WhatsappRates() {
                     : 1,
               )
               .map((row) => (
-                <tr key={row.id}>
+                <tr role="row" key={row.id}>
                   <Td>{PRICING_CATEGORY_LABELS[row.category]}</Td>
                   <Td className="text-right tabular-nums">{formatMinor(row.rateMinor)}</Td>
                   <Td>{formatBusinessDate(row.effectiveFrom)}</Td>

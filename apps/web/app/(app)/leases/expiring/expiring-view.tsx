@@ -87,18 +87,18 @@ export function ExpiringView({
         ) : rows.length === 0 ? (
           <Empty>No lease ends within {days} days.</Empty>
         ) : (
-          <Table caption="Leases ending soon">
-            <thead>
-              <tr>
+          <Table labels={['Unit', 'Tenant', 'Ends', 'Renewal']} caption="Leases ending soon">
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Unit</Th>
                 <Th>Tenant</Th>
                 <Th>Ends</Th>
                 <Th>Renewal</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => (
-                <tr key={row.id} data-testid="expiring-row">
+                <tr role="row" key={row.id} data-testid="expiring-row">
                   <Td>
                     <Link
                       href={`/leases/${row.id}`}

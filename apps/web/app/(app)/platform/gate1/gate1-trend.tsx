@@ -120,18 +120,21 @@ export function Gate1Trend({ months }: { readonly months: readonly string[] }) {
         ) : null}
         {state.status === 'ready' && state.data.months.length > 0 ? (
           <>
-            <Table caption="Every company, month by month">
-              <thead>
-                <tr>
+            <Table
+              labels={['Month', 'Collection rate', 'Matched automatically', 'Targets']}
+              caption="Every company, month by month"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Month</Th>
                   <Th>Collection rate</Th>
                   <Th>Matched automatically</Th>
                   <Th>Targets</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {state.data.months.map((m) => (
-                  <tr key={m.month} data-testid="gate1-trend-month">
+                  <tr role="row" key={m.month} data-testid="gate1-trend-month">
                     <Th scope="row" className="font-medium">
                       {monthLabel(m.month)}
                     </Th>
@@ -167,18 +170,21 @@ export function Gate1Trend({ months }: { readonly months: readonly string[] }) {
             </Table>
             {companies.length > 0 ? (
               <div className="overflow-x-auto">
-                <Table caption="Targets by pilot company">
-                  <thead>
-                    <tr>
+                <Table
+                  labels={['Company', ...state.data.months.map((m) => monthLabel(m.month))]}
+                  caption="Targets by pilot company"
+                >
+                  <thead role="rowgroup">
+                    <tr role="row">
                       <Th>Company</Th>
                       {state.data.months.map((m) => (
                         <Th key={m.month}>{monthLabel(m.month)}</Th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody role="rowgroup" className="divide-y divide-border">
                     {companies.map((company) => (
-                      <tr key={company.id} data-testid="gate1-trend-company">
+                      <tr role="row" key={company.id} data-testid="gate1-trend-company">
                         <Th scope="row" className="font-medium">
                           {company.name}
                         </Th>

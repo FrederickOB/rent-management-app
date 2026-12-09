@@ -81,7 +81,7 @@ export function InspectionsView({ canStartRoutine }: { readonly canStartRoutine:
                   <p className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/inspections/${row.id}`}
-                      className="font-medium underline underline-offset-2"
+                      className="inline-block py-3 font-medium underline underline-offset-2 fine:py-0"
                     >
                       {kindLabel(row.kind)}, <span className="font-mono">{row.unit.code}</span>
                     </Link>

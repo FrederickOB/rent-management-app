@@ -128,7 +128,7 @@ export function NoticeApprovalSummary({ notice }: { readonly notice: NoticeDetai
       ) : null}
       <Link
         href={`/notices/${notice.id}`}
-        className="inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-2"
+        className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 fine:min-h-9"
       >
         Open the notice and its preview
       </Link>

@@ -108,9 +108,12 @@ export function TenantsView({
         ) : rows.length === 0 ? (
           <Empty>No tenant matches.</Empty>
         ) : (
-          <Table caption="Tenants">
-            <thead>
-              <tr>
+          <Table
+            labels={['Name', 'Phone', 'Units', details && 'ID check', details && 'Messages by']}
+            caption="Tenants"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>Name</Th>
                 <Th>Phone</Th>
                 <Th>Units</Th>
@@ -122,9 +125,9 @@ export function TenantsView({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {rows.map((row) => (
-                <tr key={row.id} data-testid="tenant-row">
+                <tr role="row" key={row.id} data-testid="tenant-row">
                   <Td className="align-middle">
                     <div className="flex items-center gap-3">
                       <Avatar name={row.displayName} />

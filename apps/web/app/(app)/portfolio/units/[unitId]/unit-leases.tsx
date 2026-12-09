@@ -85,7 +85,7 @@ export function UnitLeases({
               >
                 <Link
                   href={`/leases/${row.id}`}
-                  className="font-medium underline underline-offset-2"
+                  className="inline-block py-3 font-medium underline underline-offset-2 fine:py-0"
                 >
                   {row.access === 'full' ? `${row.tenant.displayName}: ` : ''}
                   {termLabel(row.startDate, row.endDate)}

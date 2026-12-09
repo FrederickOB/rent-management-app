@@ -7,3 +7,12 @@
 export function cachedTenancyCounts(_personId: string | null): readonly number[] | null {
   return null;
 }
+
+/**
+ * The name of the person last signed in on this device, read during the first render (Home's
+ * greeting is its full size at once, M15). Nothing here either: src/cache-peek.web.ts reads it on
+ * the web, where Home can be the first screen a browser loads.
+ */
+export function cachedName(): string | null {
+  return null;
+}

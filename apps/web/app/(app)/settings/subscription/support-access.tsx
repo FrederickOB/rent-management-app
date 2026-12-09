@@ -187,17 +187,17 @@ function GrantItem({
         Granted by {grant.grantedBy.name} {time(grant.from)}. {stateText.text}
       </p>
       {grant.sessions.length > 0 ? (
-        <Table caption="Pages support opened under this access">
-          <thead>
-            <tr>
+        <Table labels={['When', 'Who', 'What']} caption="Pages support opened under this access">
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>When</Th>
               <Th>Who</Th>
               <Th>What</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {grant.sessions.map((session, index) => (
-              <tr key={`${session.at}-${index}`}>
+              <tr role="row" key={`${session.at}-${index}`}>
                 <Td>{time(session.at)}</Td>
                 <Td>{session.adminName}</Td>
                 <Td className="break-all">

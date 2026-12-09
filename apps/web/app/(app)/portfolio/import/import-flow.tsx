@@ -159,7 +159,7 @@ export function ImportFlow({
                 type="file"
                 accept={acceptFor(REGISTER_IMPORT_UPLOAD)}
                 disabled={working || waiting}
-                className="block w-full text-sm file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
+                className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-2 file:text-sm file:font-medium"
               />
             </div>
             <Button type="submit" pending={working || waiting}>
@@ -235,9 +235,17 @@ function Report({
 
         {report ? (
           <>
-            <Table caption="What the import does">
-              <thead>
-                <tr>
+            <Table
+              labels={[
+                '',
+                row.status === 'committed' ? 'Created' : 'To create',
+                row.status === 'committed' ? 'Updated' : 'To update',
+                'Unchanged',
+              ]}
+              caption="What the import does"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>
                     <span className="sr-only">Record</span>
                   </Th>
@@ -250,14 +258,14 @@ function Report({
                   <Th className="text-right">Unchanged</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {[
                   // M11 onboarding step 1: the Owners sheet, for agencies, when the file has one.
                   ...(report.counts.owners ? [['Owners', report.counts.owners] as const] : []),
                   ['Properties', report.counts.properties] as const,
                   ['Units', report.counts.units] as const,
                 ].map(([label, counts]) => (
-                  <tr key={label} data-testid={`counts-${label.toLowerCase()}`}>
+                  <tr role="row" key={label} data-testid={`counts-${label.toLowerCase()}`}>
                     <Th scope="row" className="font-medium">
                       {label}
                     </Th>
@@ -284,18 +292,21 @@ function Report({
                     see the rest.
                   </p>
                 ) : null}
-                <Table caption="Problems by sheet, row and column">
-                  <thead>
-                    <tr>
+                <Table
+                  labels={['Sheet', 'Row', 'Column', 'Problem']}
+                  caption="Problems by sheet, row and column"
+                >
+                  <thead role="rowgroup">
+                    <tr role="row">
                       <Th>Sheet</Th>
                       <Th className="text-right">Row</Th>
                       <Th>Column</Th>
                       <Th>Problem</Th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody role="rowgroup" className="divide-y divide-border">
                     {report.issues.map((issue, i) => (
-                      <tr key={i} data-testid="import-issue">
+                      <tr role="row" key={i} data-testid="import-issue">
                         <Td>{issue.sheet}</Td>
                         <Td className="text-right tabular-nums">{issue.row ?? '–'}</Td>
                         <Td>{issue.column ?? '–'}</Td>

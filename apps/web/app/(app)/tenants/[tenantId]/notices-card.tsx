@@ -66,7 +66,7 @@ export function NoticesCard({
               {leases.length === 1 ? (
                 <Link
                   href={`/notices/new?leaseId=${leases[0]!.id}`}
-                  className="inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 fine:min-h-9"
                 >
                   New notice
                 </Link>

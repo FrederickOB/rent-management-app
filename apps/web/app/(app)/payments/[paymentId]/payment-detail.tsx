@@ -242,9 +242,12 @@ export function PaymentDetailView({
                     : 'Nothing yet: all of it is held as credit.'}
                 </Empty>
               ) : (
-                <Table caption="What the payment paid for">
-                  <thead>
-                    <tr>
+                <Table
+                  labels={['Date', 'Invoice', 'Line', 'From', 'Amount']}
+                  caption="What the payment paid for"
+                >
+                  <thead role="rowgroup">
+                    <tr role="row">
                       <Th>Date</Th>
                       <Th>Invoice</Th>
                       <Th>Line</Th>
@@ -252,9 +255,9 @@ export function PaymentDetailView({
                       <Th className="text-right">Amount</Th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody role="rowgroup" className="divide-y divide-border">
                     {payment.allocations.map((a) => (
-                      <tr key={a.id} data-testid="allocation">
+                      <tr role="row" key={a.id} data-testid="allocation">
                         <Td className="whitespace-nowrap">{formatBusinessDate(a.valueDate)}</Td>
                         <Td>
                           <Link

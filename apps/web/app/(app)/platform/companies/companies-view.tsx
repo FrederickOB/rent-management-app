@@ -63,9 +63,22 @@ export function CompaniesView({
             <Empty>No company yet.</Empty>
           ) : null}
           {state.status === 'ready' && state.data.length > 0 ? (
-            <Table caption="Subscriber companies">
-              <thead>
-                <tr>
+            <Table
+              stack="lg"
+              labels={[
+                'Company',
+                'Kind',
+                'Plan',
+                'Status',
+                'Billable units',
+                'Last invoice',
+                'Owed',
+                'Support',
+              ]}
+              caption="Subscriber companies"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Company</Th>
                   <Th>Kind</Th>
                   <Th>Plan</Th>
@@ -76,9 +89,9 @@ export function CompaniesView({
                   <Th>Support</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {state.data.map((row) => (
-                  <tr key={row.company.id} data-testid="platform-company-row">
+                  <tr role="row" key={row.company.id} data-testid="platform-company-row">
                     <Td className="font-medium">
                       <Link
                         href={`/platform/companies/${row.company.id}`}

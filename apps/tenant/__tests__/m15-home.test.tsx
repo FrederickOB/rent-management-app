@@ -24,6 +24,7 @@ import { BILLING } from './money-fixtures';
 const mockBilling = jest.fn();
 const mockTenancies = jest.fn();
 const mockSession = { me: ME, loading: false, ended: false, expire: jest.fn() };
+const mockRemembered = jest.fn<string | null, []>();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -40,6 +41,12 @@ jest.mock('expo-web-browser', () => ({
   WebBrowserResultType: { CANCEL: 'cancel', DISMISS: 'dismiss', OPENED: 'opened' },
 }));
 jest.mock('../src/session', () => ({ useSession: () => mockSession }));
+// What the browser's storage would say at the first render (src/cache-peek.web.ts); a phone says
+// nothing (src/cache-peek.ts), which is what every test here has unless it says otherwise.
+jest.mock('../src/cache-peek', () => ({
+  cachedTenancyCounts: () => null,
+  cachedName: () => mockRemembered(),
+}));
 jest.mock('../src/api', () => ({
   api: {
     tenantApp: {
@@ -103,6 +110,7 @@ async function groups() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRemembered.mockReturnValue(null);
   mockTenancies.mockResolvedValue(TWO_LANDLORDS);
   mockBilling.mockImplementation(({ leaseId }: { leaseId: string }) =>
     Promise.resolve(BILLING[leaseId]),
@@ -199,6 +207,45 @@ describe('M15 TL-01 Home: the greeting, the landlords and the ways in', () => {
       for (const drawing of drawings(tile as unknown as Shown))
         expect(hiddenFromReaders(drawing)).toBe(true);
     }
+  });
+});
+
+describe('NFR-PERF TL-01 Home: the greeting is its full size before the session answers', () => {
+  /** Home as a browser first draws it: the session still being checked. */
+  async function beforeTheSessionAnswers(check: () => void) {
+    Object.assign(mockSession, { me: null, loading: true });
+    try {
+      await render(<Home />);
+      check();
+    } finally {
+      Object.assign(mockSession, { me: ME, loading: false });
+    }
+  }
+
+  it('greets the person last remembered here by name, with their initials', async () => {
+    mockRemembered.mockReturnValue('Abena Mensah');
+    await beforeTheSessionAnswers(() => {
+      const heading = screen.getByRole('header', { name: /^Hello/ }) as unknown as Shown;
+      expect(heading.children).toEqual(['Hello, Abena Mensah']);
+      expect(screen.getByText('AM', all)).toBeTruthy();
+      // Nothing of theirs is asked for until the session is known.
+      expect(mockTenancies).not.toHaveBeenCalled();
+    });
+  });
+
+  it('with nobody remembered, says Hello alone, with no initials', async () => {
+    await beforeTheSessionAnswers(() => {
+      const heading = screen.getByRole('header', { name: /^Hello/ }) as unknown as Shown;
+      expect(heading.children).toEqual(['Hello']);
+      expect(screen.queryByText('AM', all)).toBeNull();
+    });
+  });
+
+  it('once the session answers, the name is the session’s own', async () => {
+    mockRemembered.mockReturnValue('Somebody Else');
+    await render(<Home />);
+    const heading = (await screen.findByRole('header', { name: /^Hello/ })) as unknown as Shown;
+    expect(heading.children).toEqual(['Hello, Abena Mensah']);
   });
 });
 

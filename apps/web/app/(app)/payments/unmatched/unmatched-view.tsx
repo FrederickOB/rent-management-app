@@ -131,7 +131,7 @@ export function UnmatchedView({ can }: { readonly can: QueuePermissions }) {
                     <div className="flex flex-wrap gap-2">
                       <Link
                         href={`/payments/${row.paymentId}`}
-                        className="inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-2"
+                        className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-2 fine:min-h-9"
                       >
                         Details
                       </Link>

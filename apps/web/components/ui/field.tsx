@@ -184,11 +184,11 @@ export function CheckboxField({ label, hint, error, className, ...input }: Check
         type="checkbox"
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
         aria-invalid={error ? true : undefined}
-        className="mt-0.5 size-5 shrink-0 rounded border-input accent-primary"
+        className="mt-3 size-5 shrink-0 rounded border-input accent-primary fine:mt-0.5"
         {...input}
       />
       <div>
-        <label htmlFor={id} className="text-sm font-medium text-foreground">
+        <label htmlFor={id} className="block py-3 text-sm font-medium text-foreground fine:py-0">
           {label}
         </label>
         {hint ? (

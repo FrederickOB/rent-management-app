@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { SetupReturn } from '@/components/setup-return';
 import { allowed } from '@/lib/policy';
 import { pickedTenantOf, pickedUnitOf } from '@/lib/record-picks';
 import { getMe, loadTemplates, loadTenant, loadUnit } from '@/lib/server/session';
+import { fromSetup } from '@/lib/setup';
 import { LeaseBuilder } from '../lease-builder';
 
 export const metadata: Metadata = { title: 'New lease' };
@@ -34,8 +36,10 @@ export default async function NewLeasePage({
     tenantId ? loadTenant(tenantId) : null,
     loadTemplates(),
   ]);
+  const setup = fromSetup(query.from);
   return (
     <>
+      {setup ? <SetupReturn /> : null}
       <PageHeader
         title="New lease"
         description="Choose the unit, the tenant and a template, set the terms, and save a draft. You can add the signers and check the document before it is issued."
@@ -44,6 +48,7 @@ export default async function NewLeasePage({
         initialUnit={unit?.ok ? pickedUnitOf(unit.data) : null}
         initialTenant={tenant?.ok ? pickedTenantOf(tenant.data) : null}
         templates={templates.ok ? templates.data : []}
+        fromSetup={setup}
       />
     </>
   );

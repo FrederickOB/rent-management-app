@@ -159,3 +159,37 @@ type NoticeView = Awaited<ReturnType<ApiClient['notices']['get']>>;
 export function loadNotice(noticeId: string): Promise<Loaded<NoticeView>> {
   return load((api) => api.notices.get({ noticeId }));
 }
+
+// M16 (plan 4.2): what the set-up guide reads, each through the endpoint its own page uses. A
+// refusal is returned, not thrown, and the guide then shows that step as "could not be checked".
+
+type SettlementAccounts = Awaited<ReturnType<ApiClient['settlement']['list']>>;
+type Agreements = Awaited<ReturnType<ApiClient['settlement']['agreements']>>;
+type LeaseList = Awaited<ReturnType<ApiClient['leases']['list']>>;
+type ApprovalList = Awaited<ReturnType<ApiClient['approvals']['list']>>;
+type TenantList = Awaited<ReturnType<ApiClient['tenants']['list']>>;
+
+/** The bank accounts rent settles into, numbers masked (D1, ADR-008). */
+export function loadSettlementAccounts(): Promise<Loaded<SettlementAccounts>> {
+  return load((api) => api.settlement.list());
+}
+
+/** Where each owner's rent goes, in an agency (M4b decision 6). */
+export function loadAgreements(): Promise<Loaded<Agreements>> {
+  return load((api) => api.settlement.agreements());
+}
+
+/** Every lease this person may see, in any state. */
+export function loadLeaseList(): Promise<Loaded<LeaseList>> {
+  return load((api) => api.leases.list({}));
+}
+
+/** Requests still waiting for a decision or for their cooling-off period. */
+export function loadOpenApprovals(): Promise<Loaded<ApprovalList>> {
+  return load((api) => api.approvals.list({ status: 'open' }));
+}
+
+/** Tenants this person may see (TL-01). */
+export function loadTenantList(): Promise<Loaded<TenantList>> {
+  return load((api) => api.tenants.list({}));
+}

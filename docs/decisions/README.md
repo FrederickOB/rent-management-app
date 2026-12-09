@@ -23,3 +23,4 @@ One page per decision: context, decision, consequences, alternatives, and when t
 | [ADR-017](ADR-017-design-system.md) | Shared design tokens in `packages/tokens`; shadcn in the web app only | Accepted |
 | [ADR-018](ADR-018-bolder-visual-language.md) | Evergreen primary actions, heroes, depth and larger figures on the same tokens; amends ADR-017 | Accepted |
 | [ADR-019](ADR-019-tenant-motion-and-depth.md) | Motion, a floating tab bar and a hero's gradient in the tenant app; Reduce motion turns motion off; no figure animates; amends ADR-018 point 4 | Accepted |
+| [ADR-020](ADR-020-web-motion-and-depth.md) | Motion and depth in the web app by CSS only; reduced motion turns it off; no figure animates; the no-login pages stay still; amends ADR-018 point 4 and ADR-019 point 8 for `apps/web` | Accepted |

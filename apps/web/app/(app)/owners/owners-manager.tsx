@@ -215,7 +215,7 @@ function OwnerItem({
             <p>
               <Link
                 href={`/owners/${owner.id}`}
-                className="inline-flex min-h-9 items-center font-medium underline underline-offset-2"
+                className="inline-flex min-h-11 items-center font-medium underline underline-offset-2 fine:min-h-9"
               >
                 Fees, statements and remittances
               </Link>
@@ -410,7 +410,8 @@ function OwnerItem({
   );
 }
 
-function OwnerForm({
+/** Also the set-up guide's owners step (M16 plan 4.2): one form for the one job. */
+export function OwnerForm({
   initial,
   submitText,
   onSubmit,

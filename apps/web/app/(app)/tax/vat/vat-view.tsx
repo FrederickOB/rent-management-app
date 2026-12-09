@@ -125,9 +125,13 @@ function VatBody({ report }: { readonly report: VatReport }) {
       {rows.length === 0 ? (
         <Empty>No VAT was charged in {monthLabel(report.month)}.</Empty>
       ) : (
-        <Table caption={`VAT and levies for ${owner}, ${monthLabel(report.month)}`}>
-          <thead>
-            <tr>
+        <Table
+          stack="lg"
+          labels={['Tax point', 'Invoice', 'VAT', 'NHIL', 'GETFund', 'Credit notes', 'Total']}
+          caption={`VAT and levies for ${owner}, ${monthLabel(report.month)}`}
+        >
+          <thead role="rowgroup">
+            <tr role="row">
               <Th>Tax point</Th>
               <Th>Invoice</Th>
               <Th className="text-right">VAT</Th>
@@ -137,9 +141,9 @@ function VatBody({ report }: { readonly report: VatReport }) {
               <Th className="text-right">Total</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="divide-y divide-border">
             {rows.map((row) => (
-              <tr key={`${row.taxPoint}-${row.invoiceId}`} data-testid="vat-row">
+              <tr role="row" key={`${row.taxPoint}-${row.invoiceId}`} data-testid="vat-row">
                 <Td className="whitespace-nowrap">{formatBusinessDate(row.taxPoint)}</Td>
                 <Td>
                   <Link
@@ -164,24 +168,24 @@ function VatBody({ report }: { readonly report: VatReport }) {
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr className="border-t-2 border-input" data-testid="vat-totals">
+          <tfoot role="rowgroup">
+            <tr role="row" className="border-t-2 border-input" data-testid="vat-totals">
               <Th scope="row" colSpan={2}>
                 Total for the month
               </Th>
-              <Td className="text-right font-semibold tabular-nums">
+              <Td column={3} className="text-right font-semibold tabular-nums">
                 {formatMinor(report.totals.vatMinor)}
               </Td>
-              <Td className="text-right font-semibold tabular-nums">
+              <Td column={4} className="text-right font-semibold tabular-nums">
                 {formatMinor(report.totals.nhilMinor)}
               </Td>
-              <Td className="text-right font-semibold tabular-nums">
+              <Td column={5} className="text-right font-semibold tabular-nums">
                 {formatMinor(report.totals.getfundMinor)}
               </Td>
-              <Td className="text-right font-semibold tabular-nums">
+              <Td column={6} className="text-right font-semibold tabular-nums">
                 {formatMinor(report.totals.adjustmentsMinor)}
               </Td>
-              <Td className="text-right font-semibold tabular-nums">
+              <Td column={7} className="text-right font-semibold tabular-nums">
                 {formatMinor(report.totals.totalMinor)}
               </Td>
             </tr>

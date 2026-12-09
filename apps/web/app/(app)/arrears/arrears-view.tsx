@@ -113,9 +113,18 @@ export function ArrearsView({
           <Empty>Nothing is overdue as of {formatBusinessDate(data.asOf)}.</Empty>
         ) : null}
         {data && data.rows.length ? (
-          <Table caption={`Arrears ${ARREARS_BY_LABELS[data.by].toLowerCase()}`}>
-            <thead>
-              <tr>
+          <Table
+            stack="lg"
+            labels={[
+              ARREARS_KEY_LABELS[data.by],
+              ...BUCKET_COLUMNS.map(ageBucketLabel),
+              'Total',
+              'Oldest due',
+            ]}
+            caption={`Arrears ${ARREARS_BY_LABELS[data.by].toLowerCase()}`}
+          >
+            <thead role="rowgroup">
+              <tr role="row">
                 <Th>{ARREARS_KEY_LABELS[data.by]}</Th>
                 {BUCKET_COLUMNS.map((bucket) => (
                   <Th key={bucket} className="text-right">
@@ -126,11 +135,12 @@ export function ArrearsView({
                 <Th>Oldest due</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {data.rows.map((row) => (
-                <tr key={row.key} data-testid="arrears-row">
+                <tr role="row" key={row.key} data-testid="arrears-row">
                   {/* The row's name heads it, so each amount is read with whose it is. */}
                   <th
+                    role="rowheader"
                     scope="row"
                     className="px-3 py-3 text-left align-top font-normal text-foreground"
                   >
@@ -172,8 +182,8 @@ export function ArrearsView({
                 </tr>
               ))}
             </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-input" data-testid="arrears-totals">
+            <tfoot role="rowgroup">
+              <tr role="row" className="border-t-2 border-input" data-testid="arrears-totals">
                 <Th scope="row">Total</Th>
                 {BUCKET_COLUMNS.map((bucket) => (
                   <Td

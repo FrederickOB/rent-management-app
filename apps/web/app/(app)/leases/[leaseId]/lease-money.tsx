@@ -303,9 +303,12 @@ function ChargedAfterEnd({ lines }: { readonly lines: LeaseBilling['chargedAfter
         tenant should not pay them, ask for a credit note on the invoice. A second person must
         approve it.
       </Alert>
-      <Table caption="Charges for periods after the lease ended">
-        <thead>
-          <tr>
+      <Table
+        labels={['Invoice', 'For', 'Charged', 'Still to pay', 'Can be credited']}
+        caption="Charges for periods after the lease ended"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
             <Th>Invoice</Th>
             <Th>For</Th>
             <Th className="text-right">Charged</Th>
@@ -313,9 +316,9 @@ function ChargedAfterEnd({ lines }: { readonly lines: LeaseBilling['chargedAfter
             <Th className="text-right">Can be credited</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody role="rowgroup" className="divide-y divide-border">
           {lines.map((line) => (
-            <tr key={line.lineId} data-testid="charged-after-end">
+            <tr role="row" key={line.lineId} data-testid="charged-after-end">
               <Td>
                 <Link
                   href={`/invoices/${line.invoiceId}`}
@@ -364,9 +367,12 @@ export function LeaseInvoices({ leaseId }: { readonly leaseId: string }) {
         {state.status === 'ready' && rows.length === 0 ? <Empty>No invoices yet.</Empty> : null}
         {rows.length ? (
           <>
-            <Table caption="Invoices for this lease">
-              <thead>
-                <tr>
+            <Table
+              labels={['Invoice', 'For', 'Due', 'Total', 'Still to pay', 'Status']}
+              caption="Invoices for this lease"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Invoice</Th>
                   <Th>For</Th>
                   <Th>Due</Th>
@@ -375,9 +381,9 @@ export function LeaseInvoices({ leaseId }: { readonly leaseId: string }) {
                   <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.slice(0, ROWS).map((row) => (
-                  <tr key={row.id} data-testid="lease-invoice">
+                  <tr role="row" key={row.id} data-testid="lease-invoice">
                     <Td>
                       <Link
                         href={`/invoices/${row.id}`}
@@ -463,9 +469,12 @@ export function LeasePayments({ leaseId }: { readonly leaseId: string }) {
         {state.status === 'ready' && rows.length === 0 ? <Empty>No payments yet.</Empty> : null}
         {rows.length ? (
           <>
-            <Table caption="Payments for this lease">
-              <thead>
-                <tr>
+            <Table
+              labels={['Received', 'Amount', 'How', 'Receipt', 'Status', 'Rent tax', 'Paid ahead']}
+              caption="Payments for this lease"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
                   <Th>Received</Th>
                   <Th className="text-right">Amount</Th>
                   <Th>How</Th>
@@ -475,12 +484,12 @@ export function LeasePayments({ leaseId }: { readonly leaseId: string }) {
                   <Th>Paid ahead</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody role="rowgroup" className="divide-y divide-border">
                 {rows.slice(0, ROWS).map((row) => {
                   const tax = taxOf.get(row.id);
                   const ahead = aheadOf.get(row.id);
                   return (
-                    <tr key={row.id} data-testid="lease-payment">
+                    <tr role="row" key={row.id} data-testid="lease-payment">
                       <Td className="whitespace-nowrap">
                         <Link
                           href={`/payments/${row.id}`}

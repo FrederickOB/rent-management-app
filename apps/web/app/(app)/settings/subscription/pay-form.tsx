@@ -182,7 +182,7 @@ export function PayForm({
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-foreground">What to pay</legend>
             {canPayInvoices ? (
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-start gap-2 py-1 text-sm fine:min-h-0 fine:py-0">
                 <input
                   type="radio"
                   name="purpose"
@@ -197,7 +197,7 @@ export function PayForm({
               </label>
             ) : null}
             {canPayAnnual ? (
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-start gap-2 py-1 text-sm fine:min-h-0 fine:py-0">
                 <input
                   type="radio"
                   name="purpose"
@@ -214,7 +214,7 @@ export function PayForm({
           </fieldset>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-foreground">How</legend>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm fine:min-h-0">
               <input
                 type="radio"
                 name="channel"
@@ -223,7 +223,7 @@ export function PayForm({
               />
               Card, on the payment provider’s page
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm fine:min-h-0">
               <input
                 type="radio"
                 name="channel"

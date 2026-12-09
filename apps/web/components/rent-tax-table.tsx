@@ -27,9 +27,22 @@ export function RentTaxTable({
   readonly linkPayments: boolean;
 }) {
   return (
-    <Table caption={caption}>
-      <thead>
-        <tr>
+    <Table
+      stack="lg"
+      labels={[
+        'Rent received',
+        ownerNames && 'Owner',
+        'Lease',
+        'Taxed on',
+        'Rate',
+        'Tax',
+        'Still to pay GRA',
+        'Due',
+      ]}
+      caption={caption}
+    >
+      <thead role="rowgroup">
+        <tr role="row">
           <Th>Rent received</Th>
           {ownerNames ? <Th>Owner</Th> : null}
           <Th>Lease</Th>
@@ -40,9 +53,9 @@ export function RentTaxTable({
           <Th>Due</Th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody role="rowgroup" className="divide-y divide-border">
         {items.map((item) => (
-          <tr key={item.id} data-testid="rent-tax-item" data-item-id={item.id}>
+          <tr role="row" key={item.id} data-testid="rent-tax-item" data-item-id={item.id}>
             <Td className="whitespace-nowrap">
               {linkPayments && item.paymentId ? (
                 <Link
