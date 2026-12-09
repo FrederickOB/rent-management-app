@@ -1,6 +1,6 @@
 # PRD issues
 
-The PRD has 43 known contradictions, gaps and ambiguities. Items 1 to 7 come from `BUILD_PLAYBOOK.md`. Items 8 to 36 were found in Prompt 0 (35 and 36 during the independent ledger review), and items 37 to 43 in the legal and tax research. Each carries a recommended resolution, which the build follows until the PRD is changed or the owner of the question rules otherwise. Questions for counsel, the tax adviser or providers are tracked in `docs/open-questions.md`.
+The PRD has 45 known contradictions, gaps and ambiguities. Items 1 to 7 come from `BUILD_PLAYBOOK.md`. Items 8 to 36 were found in Prompt 0 (35 and 36 during the independent ledger review), items 37 to 43 in the legal and tax research, and items 44 and 45 while planning M16. Each carries a recommended resolution, which the build follows until the PRD is changed or the owner of the question rules otherwise. Questions for counsel, the tax adviser or providers are tracked in `docs/open-questions.md`.
 
 | Status on 28 Oct 2026 | Items |
 | --- | --- |
@@ -9,6 +9,8 @@ The PRD has 43 known contradictions, gaps and ambiguities. Items 1 to 7 come fro
 | Default in use; the founder may revisit | 28, 31, 35 |
 | Waiting on counsel, the tax adviser or providers | 5, 9, 12, 13, 14, 15, 20, 25, 30, 37, 38, 42 |
 | Resolved by updating the PRD | 1 |
+
+Items 44 and 45 were added on 9 December 2026 with the M16 plan (`docs/plans/M16.md`). Both wait on the founder.
 
 ## From the build playbook
 
@@ -116,3 +118,15 @@ The PRD has 43 known contradictions, gaps and ambiguities. Items 1 to 7 come fro
     - No notice to quit may follow within two years of a Rent Officer assessment (s.23).
 
     *Resolved in the design:* a notice to quit closes by referral to Rent Control or court. The product never supports lockouts, utility cut-offs or other pressure on a tenant to leave. The composer checks the s.23 bar when an assessment date is on record.
+
+### Found while planning M16
+
+44. **No requirement covers a first-time set-up guide** (PR-01, PR-08, PB-08, AD-01). The founder asked for "a setup wizard to guide first-time users to set up their properties and start using the system effectively" (2026-12-09). The PRD has the parts and no requirement for the whole:
+    - PR-01's story, "set up a compound house with 12 rooms in under 10 minutes";
+    - PR-08, the bulk import;
+    - PB-08, "free trial or guided onboarding period", which is about the length of a trial;
+    - AD-01, the company account.
+
+    The build may not invent an ID. *Recommended:* the founder adds one requirement to the admin table of the PRD, for example: "Guided set-up for a new company: company details, a second approver, owners, a first property and its units, where rent is paid, a first tenant and lease; resumable, each step skippable, and never bypassing an approval." Until it has an ID, M16's set-up tests are named by the nearest IDs and "M16 set-up" (`docs/plans/M16.md`, decision 3).
+
+45. **No screen sizes are stated for the staff web app** (NFR, devices). The devices row gives sizes for the tenant app ("usable on 5-inch screens") and says only "modern browsers" for everything else. A landlord with one house runs the business from a phone; a manager uses a laptop; a caretaker's web pages are used on a phone. Measured on 2026-12-09, the web app's shell and forms work at 360 pixels wide, and its lists do not. *Recommended:* the web app works from 360 pixels wide, tested at 360, 768 and 1280, with touch targets of at least 44 pixels on a touch screen. M16 builds to that.
