@@ -56,8 +56,10 @@
   --hero-foreground: #ffffff;
   --hero-muted-foreground: #a9d9cc;
   --hero-track: #16574b;
+  --hero-glow: #14594c;
   --highlight: #f2b441;
   --highlight-foreground: #2a1a00;
+  --highlight-edge: #c98a1b;
   --ageing1: #f6d9a8;
   --ageing2: #efa63a;
   --ageing3: #c8501a;
@@ -124,8 +126,10 @@
   --color-hero-foreground: var(--hero-foreground);
   --color-hero-muted-foreground: var(--hero-muted-foreground);
   --color-hero-track: var(--hero-track);
+  --color-hero-glow: var(--hero-glow);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight-edge: var(--highlight-edge);
   --color-ageing1: var(--ageing1);
   --color-ageing2: var(--ageing2);
   --color-ageing3: var(--ageing3);

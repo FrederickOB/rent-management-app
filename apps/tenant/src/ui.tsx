@@ -1,6 +1,8 @@
+import { StatusBar } from 'expo-status-bar';
 import { Children, createContext, Fragment, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Platform,
   Pressable,
   ScrollView,
@@ -11,10 +13,12 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
+import { Building, HeroGlow, PaidMark, Rings, Wash } from './art';
 import { figureStep } from './fit';
 import type { Tone } from './format';
-import { Icon, type IconName } from './icons';
+import { HIDDEN, Icon, type IconName } from './icons';
+import { closeUp, growIn, lean, riseIn, sink, useEntrance, usePressDepth } from './motion';
 import {
   colours,
   depth,
@@ -23,7 +27,9 @@ import {
   fontWeight,
   hero,
   highlight,
+  highlightEdge,
   MIN_TOUCH_TARGET,
+  monoEmphasis,
   monoFamily,
   offline,
   pressed as pressedFill,
@@ -31,7 +37,9 @@ import {
   soft,
   space,
   text,
+  tints,
   tones,
+  type Tint,
 } from './theme';
 
 /**
@@ -56,18 +64,45 @@ const ripple = (color: string) =>
 export const InTabBar = createContext(false);
 
 /**
+ * How much of a place's end the tab bar's dock covers, from the screen's bottom edge to the top
+ * of the bar (M15 plan 4.3). The page scrolls under the bar, so a `Screen` keeps this much clear
+ * after its last line, and nothing ends up behind the bar. Zero where there is no tab bar.
+ */
+export const TabBarSpace = createContext(0);
+
+/**
  * True inside a hero (`LeadCard` provides it): the text primitives then take the hero's own
  * colours, white for what matters and mint for labels, so nothing dark lands on evergreen.
  */
 const OnHero = createContext(false);
+
+/**
+ * True inside a hero that carries its picture (M15): the hero's figure then starts below the
+ * picture's row, so the building in the corner never sits behind an amount.
+ */
+const BesidePicture = createContext(false);
+
+/** The building's size on a hero, and how far down the hero's first label starts to clear it. */
+const HERO_PICTURE = 64;
+const HERO_PICTURE_ROW = space(8);
+
+/** The height of the edge the gold action stands on, which closes up when it is pressed. */
+const BUTTON_EDGE = 4;
 
 /** The screen's side padding and a hero's own, which a hero's figure has to fit between. */
 const SCREEN_PADDING = space(4);
 const HERO_PADDING = space(5);
 const SCREEN_MAX_WIDTH = 480;
 
+/** The rings on Home's band, and how far its colour reaches above it when the page is pulled down. */
+const BAND_RINGS = 160;
+const BAND_ABOVE = 600;
+
 const EVERY_EDGE = ['top', 'right', 'bottom', 'left'] as const;
 const ABOVE_THE_TAB_BAR = ['top', 'right', 'left'] as const;
+// Under a band, which reaches the top of the screen itself.
+const UNDER_A_BAND = ['right', 'bottom', 'left'] as const;
+const UNDER_A_BAND_ABOVE_THE_TAB_BAR = ['right', 'left'] as const;
 
 /** A screen with its title. `scroll` for screens whose content can outgrow a 5-inch phone. */
 export function Screen({
@@ -75,23 +110,68 @@ export function Screen({
   children,
   scroll,
   top,
+  band,
 }: {
   title: string;
   children: ReactNode;
   scroll?: boolean;
   /** Shown above the title, such as a Back link. */
   top?: ReactNode;
+  /**
+   * Home's greeting (M15 plan 4.2): the title on an evergreen band that reaches the top of the
+   * screen, with the person's initials on a disc beside it. The title is the same one heading
+   * with the same words. For a screen that scrolls.
+   */
+  band?: { initials: string | null };
 }) {
-  const edges = useContext(InTabBar) ? ABOVE_THE_TAB_BAR : EVERY_EDGE;
+  const inTabs = useContext(InTabBar);
+  const edges = inTabs ? ABOVE_THE_TAB_BAR : EVERY_EDGE;
+  const insets = useContext(SafeAreaInsetsContext);
+  const underBar = useContext(TabBarSpace);
+  // Room for the tab bar, on top of the page's own padding.
+  const clear = underBar > 0 ? { paddingBottom: underBar + space(6) } : null;
   const heading = (
     <Text accessibilityRole="header" style={styles.title}>
       {title}
     </Text>
   );
+  if (band && scroll) {
+    return (
+      <SafeAreaView
+        style={styles.page}
+        edges={inTabs ? UNDER_A_BAND_ABOVE_THE_TAB_BAR : UNDER_A_BAND}
+      >
+        {/* White clock and battery on the evergreen, while this screen is the one showing. */}
+        <StatusBar style="light" />
+        {/* The band's colour behind the phone's status bar, which stays when the page scrolls. */}
+        <View style={[styles.bandCap, { height: insets?.top ?? 0 }]} />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.scrollBody, clear]}
+          testID="screen-scroll"
+        >
+          {/* Evergreen above the band too, for when the page is pulled down past its top. */}
+          <View style={styles.bandAbove} />
+          <View style={styles.band} testID="band">
+            <View style={styles.bandRings}>
+              <Rings size={BAND_RINGS} />
+            </View>
+            {band.initials ? (
+              <Initials letters={band.initials} tint="mint" size={space(11)} />
+            ) : null}
+            <Text accessibilityRole="header" style={[styles.title, styles.bandTitle]}>
+              {title}
+            </Text>
+          </View>
+          {children}
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
   if (!scroll) {
     return (
       <SafeAreaView style={styles.page} edges={edges}>
-        <View style={styles.body}>
+        <View style={[styles.body, clear]} testID="screen-body">
           {top}
           {heading}
           {children}
@@ -101,7 +181,11 @@ export function Screen({
   }
   return (
     <SafeAreaView style={styles.page} edges={edges}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollBody, clear]}
+        testID="screen-scroll"
+      >
         {top}
         {heading}
         {children}
@@ -173,6 +257,8 @@ export function Button({
   variant?: 'primary' | 'quiet' | 'highlight';
 }) {
   const look = BUTTON_LOOKS[variant];
+  const raised = variant === 'highlight';
+  const { depth: pressedIn, onPressIn, onPressOut } = usePressDepth();
   return (
     <Pressable
       accessibilityRole="button"
@@ -181,11 +267,30 @@ export function Button({
       accessibilityState={{ busy: Boolean(busy), disabled: Boolean(busy) }}
       disabled={busy}
       onPress={onPress}
+      onPressIn={raised ? onPressIn : undefined}
+      onPressOut={raised ? onPressOut : undefined}
       testID={testID}
       android_ripple={ripple(look.ripple)}
-      style={({ pressed }) => [styles.button, look.fill, pressed && look.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        look.fill,
+        raised && styles.buttonRaised,
+        pressed && look.pressed,
+      ]}
     >
-      {busy ? <ActivityIndicator color={look.ink} /> : <Text style={look.text}>{label}</Text>}
+      {/* The gold action stands on a solid lower edge (ADR-019 point 7), drawn inside the button
+          so the button stays one element. Pressed, the edge closes up under it and its words
+          move down: the button sinks onto its edge. */}
+      {raised ? (
+        <Animated.View style={[styles.buttonEdge, closeUp(pressedIn)]} pointerEvents="none" />
+      ) : null}
+      {busy ? (
+        <ActivityIndicator color={look.ink} />
+      ) : raised ? (
+        <Animated.Text style={[look.text, sink(pressedIn, BUTTON_EDGE / 2)]}>{label}</Animated.Text>
+      ) : (
+        <Text style={look.text}>{label}</Text>
+      )}
     </Pressable>
   );
 }
@@ -227,11 +332,44 @@ export function IconButton({
   );
 }
 
-/** An icon on a mint tile, beside the words that say what it stands for. */
-export function IconTile({ icon, testID }: { icon: IconName; testID?: string }) {
+/** An icon on a mint tile, or one of the other tints, beside the words that say what it stands for. */
+export function IconTile({ icon, testID, tint }: { icon: IconName; testID?: string; tint?: Tint }) {
+  const colour = tint ? tints[tint] : soft;
   return (
-    <View style={styles.iconTile} testID={testID}>
-      <Icon name={icon} color={soft.ink} size={20} />
+    <View style={[styles.iconTile, { backgroundColor: colour.fill }]} testID={testID}>
+      <Icon name={icon} color={colour.ink} size={20} />
+    </View>
+  );
+}
+
+/**
+ * A person's or a landlord's initials on a tinted disc (M15 plan 4.2). Decoration: the name is
+ * written beside it, so a screen reader is not told the letters as well.
+ */
+export function Initials({
+  letters,
+  tint,
+  size = space(10),
+  testID,
+}: {
+  letters: string;
+  tint: Tint;
+  size?: number;
+  testID?: string;
+}) {
+  const colour = tints[tint];
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.initials,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: colour.fill },
+      ]}
+      {...HIDDEN}
+    >
+      <Text style={[styles.initialsText, { color: colour.ink }]} maxFontSizeMultiplier={1.3}>
+        {letters}
+      </Text>
     </View>
   );
 }
@@ -308,6 +446,7 @@ export function Section({
   title,
   children,
   testID,
+  mark,
 }: {
   /** Names the group for screen readers. */
   label: string;
@@ -316,12 +455,17 @@ export function Section({
   title: string;
   children: ReactNode;
   testID?: string;
+  /** Drawn before the words, such as the landlord's initials. Decoration. */
+  mark?: ReactNode;
 }) {
   return (
     <View testID={testID} role="group" aria-label={label} style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Small>{eyebrow}</Small>
-        <Heading>{title}</Heading>
+      <View style={[styles.sectionHead, mark ? styles.sectionHeadMarked : null]}>
+        {mark}
+        <View style={mark ? styles.sectionWords : null}>
+          <Small>{eyebrow}</Small>
+          <Heading>{title}</Heading>
+        </View>
       </View>
       {children}
     </View>
@@ -338,12 +482,20 @@ export function LeadCard({
   hero: asHero = false,
   children,
   testID,
+  picture,
 }: {
   lead?: ReactNode;
   hero?: boolean;
   children?: ReactNode;
   testID?: string;
+  /**
+   * Gives the lead its picture (M15 plan 4.2; ADR-019 point 6): on a hero, a gradient and a small
+   * building; on a plain lead, a mint wash. The string names the picture for its entrance
+   * (src/motion.ts), which plays once.
+   */
+  picture?: string;
 }) {
+  const pictured = picture !== undefined;
   return (
     <View
       testID={testID}
@@ -352,13 +504,31 @@ export function LeadCard({
       <View style={[styles.leadClip, asHero && styles.leadClipHero]}>
         {lead ? (
           <OnHero.Provider value={asHero}>
-            <View style={[styles.lead, asHero && styles.leadHero]}>{lead}</View>
+            <BesidePicture.Provider value={asHero && pictured}>
+              <View style={[styles.lead, asHero && styles.leadHero]}>
+                {pictured ? asHero ? <HeroPicture arrival={picture} /> : <Wash /> : null}
+                {lead}
+              </View>
+            </BesidePicture.Provider>
           </OnHero.Provider>
         ) : null}
         {lead && children && !asHero ? <Divider /> : null}
         {children}
       </View>
     </View>
+  );
+}
+
+/** A hero's gradient, and the building that rises in its top corner the first time it shows. */
+function HeroPicture({ arrival }: { arrival: string }) {
+  const progress = useEntrance(arrival);
+  return (
+    <>
+      <HeroGlow />
+      <Animated.View style={[styles.heroBuilding, riseIn(progress)]} pointerEvents="none">
+        <Building size={HERO_PICTURE} />
+      </Animated.View>
+    </>
   );
 }
 
@@ -371,14 +541,21 @@ export function HeroRule() {
  * A strip of months, one mark each (M14 plan 12.5): filled when paid, half filled when partly
  * paid, an empty track when not. It is a picture only, hidden from screen readers: the words
  * beside it say the same and more. On a hero it takes the hero's own colours.
+ *
+ * With `arrival`, its name for its entrance, each paid bar grows from its left edge, in order,
+ * the first time the strip shows (M15 plan 4.4). At rest, and with "Reduce motion" on, it is
+ * drawn whole; its words never move.
  */
 export function MonthStrip({
   marks,
   testID,
+  arrival,
 }: {
   marks: readonly ('paid' | 'part' | 'open')[];
   testID?: string;
+  arrival?: string;
 }) {
+  const progress = useEntrance(arrival ?? null);
   const onHero = useContext(OnHero);
   const track = onHero ? styles.monthOnHero : styles.month;
   const fill = onHero ? styles.monthPaidOnHero : styles.monthPaid;
@@ -391,9 +568,21 @@ export function MonthStrip({
       importantForAccessibility="no-hide-descendants"
     >
       {marks.map((mark, index) => (
-        <View key={index} style={[styles.monthMark, track, mark === 'paid' && fill]}>
-          {mark === 'part' ? <View style={[styles.monthPart, fill]} /> : null}
-        </View>
+        <Animated.View
+          key={index}
+          style={[
+            styles.monthMark,
+            track,
+            mark === 'paid' && fill,
+            mark === 'paid' && growIn(progress, index, marks.length),
+          ]}
+        >
+          {mark === 'part' ? (
+            <Animated.View
+              style={[styles.monthPart, fill, growIn(progress, index, marks.length)]}
+            />
+          ) : null}
+        </Animated.View>
       ))}
     </View>
   );
@@ -414,6 +603,7 @@ export function Fact({
   value,
   testID,
   emphasis,
+  mark,
 }: {
   label: string;
   /** One line, or one line each. */
@@ -421,9 +611,12 @@ export function Fact({
   testID?: string;
   /** The figure a screen leads with, such as what is due now: shown large. */
   emphasis?: boolean;
+  /** A picture before the value, such as the paid mark. Decoration: the value says it in words. */
+  mark?: ReactNode;
 }) {
   const lines = typeof value === 'string' ? [value] : value;
   const onHero = useContext(OnHero);
+  const besidePicture = useContext(BesidePicture);
   const { width } = useWindowDimensions();
   if (onHero && emphasis) {
     // The hero's figure: as large as stays on one line (48, 36 or 24). A phone also shrinks it to
@@ -431,7 +624,15 @@ export function Fact({
     const available = Math.min(width, SCREEN_MAX_WIDTH) - 2 * SCREEN_PADDING - 2 * HERO_PADDING;
     return (
       <View style={styles.fact} testID={testID}>
-        <Text style={[styles.factLabel, styles.onHeroQuiet]}>{label}</Text>
+        <Text
+          style={[
+            styles.factLabel,
+            styles.onHeroQuiet,
+            besidePicture && styles.factLabelBesidePicture,
+          ]}
+        >
+          {label}
+        </Text>
         {lines.map((line, index) => (
           <Text
             key={index}
@@ -444,19 +645,37 @@ export function Fact({
       </View>
     );
   }
+  const values = lines.map((line, index) => (
+    <Text
+      key={index}
+      style={[
+        styles.factValue,
+        emphasis && styles.factValueLarge,
+        onHero && styles.onHeroInk,
+        mark ? styles.factValueMarked : null,
+      ]}
+    >
+      {line}
+    </Text>
+  ));
   return (
     <View style={styles.fact} testID={testID}>
       <Text style={[styles.factLabel, onHero && styles.onHeroQuiet]}>{label}</Text>
-      {lines.map((line, index) => (
-        <Text
-          key={index}
-          style={[styles.factValue, emphasis && styles.factValueLarge, onHero && styles.onHeroInk]}
-        >
-          {line}
-        </Text>
-      ))}
+      {mark ? (
+        <View style={styles.factMarked}>
+          {mark}
+          {values}
+        </View>
+      ) : (
+        values
+      )}
     </View>
   );
+}
+
+/** The check on an evergreen disc, for a figure that says nothing is owed. */
+export function Paid() {
+  return <PaidMark size={space(7)} />;
 }
 
 /** A message that does not block the screen, such as "the session has ended". */
@@ -553,6 +772,62 @@ export function Row({
   );
 }
 
+/** The tiles that open a screen's other places, two to a row. A tile that renders nothing leaves no gap. */
+export function Tiles({ children }: { children: ReactNode }) {
+  return <View style={styles.tiles}>{children}</View>;
+}
+
+/**
+ * A tile that opens somewhere (M15 plan 4.2): an icon on a white disc above its words, on one of
+ * the four tints, with anything under them (a badge). A button, as a `Row` is, with the same name:
+ * `accessibilityLabel` when that says more than the words do. It leans back a little while
+ * pressed and shows the pressed fill a row has; with "Reduce motion" on, the fill alone.
+ */
+export function Tile({
+  label,
+  icon,
+  tint,
+  onPress,
+  testID,
+  accessibilityLabel,
+  trailing,
+}: {
+  label: string;
+  icon: IconName;
+  tint: Tint;
+  onPress: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  trailing?: ReactNode;
+}) {
+  const colour = tints[tint];
+  const { depth: pressedIn, onPressIn, onPressOut } = usePressDepth();
+  return (
+    <Animated.View style={[styles.tileSlot, lean(pressedIn)]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? label}
+        testID={testID}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        android_ripple={ripple(pressedFill.row)}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colour.fill },
+          pressed && styles.rowPressed,
+        ]}
+      >
+        <View style={styles.tileIcon}>
+          <Icon name={icon} color={colour.ink} size={20} />
+        </View>
+        <Text style={[styles.tileText, { color: colour.ink }]}>{label}</Text>
+        {trailing}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 /** The "opens another screen" mark at a row's end: drawn, so no screen reader reads it. */
 export function Chevron() {
   return <View style={styles.chevron} />;
@@ -592,7 +867,7 @@ export const textStyles = StyleSheet.create({
   code: {
     ...text.bodyLarge,
     fontFamily: monoFamily,
-    fontWeight: fontWeight.semibold,
+    fontWeight: monoEmphasis,
     color: colours.foreground,
   },
   /** Words that open something, in the main action's colour. */
@@ -716,8 +991,43 @@ const styles = StyleSheet.create({
   monthPaid: { backgroundColor: colours.primary },
   monthPaidOnHero: { backgroundColor: hero.ink },
   monthPart: { width: '50%', height: '100%' },
+  // Home's greeting band (M15): it cancels the page's own top and side padding to reach the edges.
+  bandCap: { backgroundColor: hero.fill },
+  bandAbove: {
+    position: 'absolute',
+    top: -BAND_ABOVE,
+    left: 0,
+    right: 0,
+    height: BAND_ABOVE + space(2),
+    backgroundColor: hero.fill,
+  },
+  band: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space(3),
+    marginTop: -space(2),
+    marginHorizontal: -space(4),
+    paddingHorizontal: space(5),
+    paddingTop: space(4),
+    paddingBottom: space(8),
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
+    backgroundColor: hero.fill,
+    overflow: 'hidden',
+  },
+  bandRings: { position: 'absolute', top: -space(4), right: -space(4) },
+  bandTitle: { flex: 1, marginTop: 0, color: hero.ink },
+  initials: { alignItems: 'center', justifyContent: 'center' },
+  initialsText: {
+    ...text.body,
+    fontFamily,
+    fontWeight: fontWeight.semibold,
+    letterSpacing: 0.5,
+  },
   section: { gap: space(3) },
   sectionHead: { paddingHorizontal: space(1) },
+  sectionHeadMarked: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  sectionWords: { flex: 1 },
   // The shadow sits on the outer view; the inner one clips its corners (a view that clips its
   // children on Apple also clips its own shadow).
   leadCard: { backgroundColor: colours.card },
@@ -727,6 +1037,7 @@ const styles = StyleSheet.create({
   leadClipHero: { borderRadius: radius.sheet },
   lead: { padding: space(4), gap: space(2) },
   leadHero: { padding: HERO_PADDING, gap: space(3), backgroundColor: hero.fill },
+  heroBuilding: { position: 'absolute', top: space(3), right: space(3) },
   field: { gap: space(2) },
   label: {
     ...text.body,
@@ -755,6 +1066,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: space(12),
     overflow: 'hidden',
+  },
+  // The gold action is taller by its edge, which is drawn along its foot; its words stay centred
+  // in what is above the edge.
+  buttonRaised: {
+    minHeight: space(12) + BUTTON_EDGE,
+    paddingBottom: space(3) + BUTTON_EDGE,
+  },
+  buttonEdge: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: BUTTON_EDGE,
+    backgroundColor: highlightEdge,
   },
   quietPressed: { backgroundColor: pressedFill.quiet },
   iconButton: {
@@ -812,6 +1137,9 @@ const styles = StyleSheet.create({
   factLabel: { ...text.body, fontFamily, color: colours.mutedForeground },
   factValue: { ...text.bodyLarge, ...figures, fontFamily, color: colours.foreground },
   factValueLarge: { ...text.title, fontWeight: fontWeight.semibold },
+  factLabelBesidePicture: { paddingTop: HERO_PICTURE_ROW },
+  factMarked: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  factValueMarked: { flexShrink: 1 },
   notice: { borderRadius: radius.card, padding: space(3) },
   noticeText: { ...text.bodyLarge, fontFamily },
   offline: {
@@ -844,6 +1172,27 @@ const styles = StyleSheet.create({
     paddingVertical: space(3),
   },
   rowPressed: { backgroundColor: pressedFill.row },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space(3) },
+  // Two to a row: each takes at least two fifths of the width and shares what is left.
+  tileSlot: { flexGrow: 1, flexShrink: 1, flexBasis: '40%' },
+  tile: {
+    flex: 1,
+    minHeight: space(24),
+    alignItems: 'flex-start',
+    gap: space(2),
+    padding: space(4),
+    borderRadius: radius.card,
+    overflow: 'hidden',
+  },
+  tileIcon: {
+    width: space(9),
+    height: space(9),
+    borderRadius: space(9) / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colours.card,
+  },
+  tileText: { ...text.bodyLarge, fontFamily, fontWeight: fontWeight.semibold },
   rowText: { ...text.bodyLarge, fontFamily, color: colours.foreground, flex: 1 },
   chevron: {
     width: space(2),

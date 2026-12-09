@@ -53,12 +53,21 @@ export const fontFamily: string | undefined = Platform.OS === 'web' ? font.syste
 export const monoFamily: string =
   Platform.OS === 'web' ? font.mono : Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
+/**
+ * A code that leads a card, with emphasis. Android's own monospace has one weight and draws
+ * semibold as regular; only asking for bold makes it heavier (seen on the M14 phone run). Menlo
+ * draws semibold with its bold face, so the two phones now match. Nothing else in the app is bold.
+ */
+export const monoEmphasis: TextStyle['fontWeight'] =
+  Platform.OS === 'android' ? '700' : fontWeight.semibold;
+
 /** Money and other figures line up: tabular figures wherever the font has them. */
 export const figures: TextStyle = { fontVariant: ['tabular-nums'] };
 
 /**
  * Depth (ADR-018 point 4), in each platform's own terms: a shadow on Apple, elevation on Android,
- * the tokens' CSS value on the web. In this app only a hero has it.
+ * the tokens' CSS value on the web. In this app a hero has it and, since M15, the tab bar's dock
+ * (ADR-019 point 5).
  */
 function depthOf(step: ShadowStep): ViewStyle {
   const { css, native } = shadow[step];
@@ -87,8 +96,33 @@ export const hero = {
   line: colours.heroTrack,
 } as const;
 
-/** Gold, for the one action a hero exists for (M14 decision 2). Nowhere else. */
+/**
+ * The lighter end of a hero's gradient (ADR-019 point 6). The gradient is a drawing over the
+ * hero's own fill, and the hero's two text colours are held against this, its lightest point.
+ */
+export const heroGlow = colours.heroGlow;
+
+/**
+ * Gold, for the one action a hero exists for (M14 decision 2) and, since M15, the disc under the
+ * chosen tab on the evergreen dock (ADR-019 point 7, the founder's choice). Nowhere else.
+ */
 export const highlight = { fill: colours.highlight, ink: colours.highlightForeground } as const;
+
+/** The solid lower edge that action stands on, and sinks onto when pressed (ADR-019 point 7). */
+export const highlightEdge = colours.highlightEdge;
+
+/**
+ * The four tints (ADR-018's avatar colours): the disc behind a person's or a landlord's initials,
+ * and the tiles that open Home's other places. Each carries the dark text that reads on it.
+ */
+export const tints = {
+  mint: { fill: colours.avatarMint, ink: colours.avatarMintForeground },
+  sand: { fill: colours.avatarSand, ink: colours.avatarSandForeground },
+  sky: { fill: colours.avatarSky, ink: colours.avatarSkyForeground },
+  rose: { fill: colours.avatarRose, ink: colours.avatarRoseForeground },
+} as const;
+
+export type Tint = keyof typeof tints;
 
 /** Mint: the tile behind an icon, and the pill behind the chosen tab's icon. */
 export const soft = { fill: colours.primarySoft, ink: colours.primarySoftForeground } as const;
@@ -140,9 +174,27 @@ export const APP_TEXT_PAIRS: readonly (readonly [text: string, fill: string, whe
   [hero.quiet, hero.fill, 'a label on a hero'],
   [highlight.ink, highlight.fill, 'the one action on a hero'],
   [highlight.ink, pressed.highlight, 'that action, pressed'],
-  [soft.ink, soft.fill, 'an icon on its mint tile, and the chosen tab’s'],
+  [soft.ink, soft.fill, 'an icon on its mint tile'],
   [colours.secondaryForeground, colours.secondary, 'an icon button'],
-  [colours.mutedForeground, colours.card, 'a tab that is not the chosen one'],
+  [colours.mutedForeground, colours.card, 'quieter words on a card'],
   [colours.primary, colours.card, 'words that open something, on a card'],
   [colours.primary, pressed.row, 'those words, pressed'],
+  // M15 (ADR-019).
+  [hero.ink, heroGlow, 'a figure on a hero, where its gradient is lightest'],
+  [hero.quiet, heroGlow, 'a label on a hero, where its gradient is lightest'],
+  [hero.ink, hero.fill, 'the greeting on Home’s band'],
+  [highlight.ink, highlight.fill, 'the chosen tab’s icon on its gold disc'],
+  [hero.ink, hero.fill, 'the chosen tab’s name on the dock'],
+  [hero.quiet, hero.fill, 'the other tabs’ icons and names on the dock'],
+  [colours.foreground, soft.fill, 'a figure on the mint wash of a card with nothing due'],
+  [colours.mutedForeground, soft.fill, 'quieter text on that wash'],
+  [colours.primary, soft.fill, 'the main action’s colour on that wash'],
+  ...Object.entries(tints).flatMap(
+    ([name, tint]) =>
+      [
+        [tint.ink, tint.fill, `the words on a ${name} tile, and initials on a ${name} disc`],
+        [tint.ink, colours.card, `the icon on a ${name} tile’s white disc`],
+        [tint.ink, pressed.row, `the words on a ${name} tile, pressed`],
+      ] as const,
+  ),
 ];

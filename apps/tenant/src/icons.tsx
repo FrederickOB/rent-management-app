@@ -52,6 +52,8 @@ const PATHS = {
   ],
   // What a control does.
   download: ['M12 4v11', 'M7.5 10.5 12 15l4.5-4.5', 'M5 20h14'],
+  // Something to sign.
+  pen: ['M4 20l4.6-1 10.3-10.3a2.1 2.1 0 0 0-3-3L5.6 16z', 'M14 7.6l3 3'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof PATHS;
@@ -65,7 +67,7 @@ export const ICON_SIZE = 24;
  * Decoration beside its words: not a stop for VoiceOver or TalkBack, nor in the web's tree. Each
  * platform is told in its own terms; the web's `<svg>` takes none of React Native's.
  */
-const HIDDEN =
+export const HIDDEN =
   Platform.OS === 'web'
     ? { 'aria-hidden': true }
     : ({

@@ -22,3 +22,4 @@ One page per decision: context, decision, consequences, alternatives, and when t
 | [ADR-016](ADR-016-system-role-without-bypassrls.md) | The system role reaches company rows through explicit policies, not BYPASSRLS (RDS) | Accepted |
 | [ADR-017](ADR-017-design-system.md) | Shared design tokens in `packages/tokens`; shadcn in the web app only | Accepted |
 | [ADR-018](ADR-018-bolder-visual-language.md) | Evergreen primary actions, heroes, depth and larger figures on the same tokens; amends ADR-017 | Accepted |
+| [ADR-019](ADR-019-tenant-motion-and-depth.md) | Motion, a floating tab bar and a hero's gradient in the tenant app; Reduce motion turns motion off; no figure animates; amends ADR-018 point 4 | Accepted |

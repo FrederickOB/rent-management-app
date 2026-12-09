@@ -15,12 +15,15 @@ export {
 export {
   font,
   MIN_TOUCH_TARGET,
+  motion,
   radius,
   shadow,
   space,
   SPACE_UNIT,
   type,
   weight,
+  type MotionCurve,
+  type MotionDuration,
   type ShadowStep,
   type TypeStep,
 } from './scale';
