@@ -1,8 +1,9 @@
 import type { TenancyGroupView, TenantSigningView } from '@rent/contracts';
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
+import { initialsOf, tintFor } from '../../src/avatar';
 import { cachedTenancyCounts } from '../../src/cache-peek';
 import {
   formatTime,
@@ -12,6 +13,7 @@ import {
   termLabel,
 } from '../../src/format';
 import { conversationsForCache, loadConversations } from '../../src/messages';
+import { Entrance, tiltIn, useEntrance } from '../../src/motion';
 import { loadRepairs } from '../../src/repair-queue';
 import { toProblem } from '../../src/problems';
 import { usePush } from '../../src/push-context';
@@ -27,17 +29,19 @@ import {
   Button,
   Card,
   ErrorText,
-  Group,
   Heading,
+  IconTile,
+  Initials,
   Loading,
   Notice,
   OfflineBanner,
   LeadCard,
-  Row,
   Screen,
   Section,
   Small,
   textStyles,
+  Tile,
+  Tiles,
 } from '../../src/ui';
 import { useCachedLoad, type CachedView } from '../../src/use-cached-load';
 import { useLoad, useReloadOnReturn, type LoadState } from '../../src/use-load';
@@ -53,6 +57,10 @@ const loadSigning = () => api.tenantApp.signing();
  * Each landlord's tenancies and money stay in a box of their own (TL-12): the screen never merges,
  * totals or compares one landlord's records with another's. Offline, the figures last fetched on
  * this device show, with the time they were fetched.
+ *
+ * M15 (ADR-019) made it livelier without changing what it says: the greeting sits on an evergreen
+ * band, each landlord has its initials on a disc, the ways in are four tinted tiles, and each
+ * tenancy's card tilts up into place the first time Home shows after the app opens.
  */
 export default function Home() {
   const router = useRouter();
@@ -90,40 +98,51 @@ export default function Home() {
 
   if (!loading && !me) return <Redirect href="/sign-in" />;
   return (
-    <Screen title={me ? `Hello, ${me.name}` : 'Hello'} scroll>
-      <ToSignEntry state={signing.state} onOpen={() => router.push('/to-sign')} />
-      <Tenancies
-        view={tenancies.view}
-        loadingHeight={loadingHeight}
-        onRetry={tenancies.retry}
-        onReload={tenancies.reload}
-        moneyTick={moneyTick}
-        onOpen={(leaseId) => router.push(`/tenancy/${leaseId}`)}
-      />
-      {me && tenancies.view.status === 'ready' ? <PushPrompt personId={me.personId} /> : null}
-      {/* The ways in (M13 plan 4.7): the same places as the tab bar, kept here as a grouped list. */}
-      <Group>
-        <MessagesEntry newMessages={newMessages} onOpen={() => router.push('/messages')} />
-        <RepairsEntry
-          waiting={
-            repairs.view.status === 'ready' &&
-            repairs.view.data.some((group) =>
-              group.repairs.some((repair) => repair.awaitingResponse),
-            )
-          }
-          onOpen={() => router.push('/repairs')}
+    <Screen
+      title={me ? `Hello, ${me.name}` : 'Hello'}
+      scroll
+      band={{ initials: me ? initialsOf(me.name) : null }}
+    >
+      {/* The cards below arrive once, the first time Home shows after the app opens. */}
+      <Entrance name="home">
+        <ToSignEntry state={signing.state} onOpen={() => router.push('/to-sign')} />
+        <Tenancies
+          view={tenancies.view}
+          loadingHeight={loadingHeight}
+          onRetry={tenancies.retry}
+          onReload={tenancies.reload}
+          moneyTick={moneyTick}
+          onOpen={(leaseId) => router.push(`/tenancy/${leaseId}`)}
         />
-        <Row
-          label="Payments and receipts"
-          testID="open-payments"
-          onPress={() => router.push('/payments')}
-        />
-        <Row
-          label="Profile and devices"
-          testID="open-profile"
-          onPress={() => router.push('/profile')}
-        />
-      </Group>
+        {me && tenancies.view.status === 'ready' ? <PushPrompt personId={me.personId} /> : null}
+        {/* The ways in (M13 plan 4.7): the same places as the tab bar, as four tiles (M15). */}
+        <Tiles>
+          <MessagesEntry newMessages={newMessages} onOpen={() => router.push('/messages')} />
+          <RepairsEntry
+            waiting={
+              repairs.view.status === 'ready' &&
+              repairs.view.data.some((group) =>
+                group.repairs.some((repair) => repair.awaitingResponse),
+              )
+            }
+            onOpen={() => router.push('/repairs')}
+          />
+          <Tile
+            label="Payments and receipts"
+            icon="receipt"
+            tint="mint"
+            testID="open-payments"
+            onPress={() => router.push('/payments')}
+          />
+          <Tile
+            label="Profile and devices"
+            icon="person"
+            tint="rose"
+            testID="open-profile"
+            onPress={() => router.push('/profile')}
+          />
+        </Tiles>
+      </Entrance>
     </Screen>
   );
 }
@@ -135,8 +154,10 @@ export default function Home() {
  */
 function MessagesEntry({ newMessages, onOpen }: { newMessages: boolean; onOpen: () => void }) {
   return (
-    <Row
+    <Tile
       label="Messages"
+      icon="message"
+      tint="sky"
       accessibilityLabel={newMessages ? 'Messages, new messages' : 'Messages'}
       testID="open-messages"
       onPress={onOpen}
@@ -151,8 +172,10 @@ function MessagesEntry({ newMessages, onOpen }: { newMessages: boolean; onOpen: 
  */
 function RepairsEntry({ waiting, onOpen }: { waiting: boolean; onOpen: () => void }) {
   return (
-    <Row
+    <Tile
       label="Repairs"
+      icon="wrench"
+      tint="sand"
       accessibilityLabel={waiting ? 'Repairs, waiting for you' : 'Repairs'}
       testID="open-repairs"
       onPress={onOpen}
@@ -306,17 +329,23 @@ function ToSignEntry({
   if (items.length === 0) return null;
   // Leases to sign and notices to acknowledge (M7 plan 4.10).
   const summary = toSignSummary(items);
+  // The card sits over the band's lower edge, with a pen on a sand tile beside its heading (M15).
   return (
-    <Card testID="to-sign-entry" label="To sign" highlight={summary.waiting}>
-      <Heading>To sign</Heading>
-      <Body>{summary.text}</Body>
-      <Button
-        label={summary.action}
-        variant={summary.waiting ? 'primary' : 'quiet'}
-        testID="open-to-sign"
-        onPress={onOpen}
-      />
-    </Card>
+    <View style={styles.overBand}>
+      <Card testID="to-sign-entry" label="To sign" highlight={summary.waiting}>
+        <View style={styles.toSignHead}>
+          <IconTile icon="pen" tint="sand" />
+          <Heading>To sign</Heading>
+        </View>
+        <Body>{summary.text}</Body>
+        <Button
+          label={summary.action}
+          variant={summary.waiting ? 'primary' : 'quiet'}
+          testID="open-to-sign"
+          onPress={onOpen}
+        />
+      </Card>
+    </View>
   );
 }
 
@@ -373,10 +402,12 @@ function Tenancies({
           You have no tenancies yet. When your landlord adds your tenancy, it will appear here.
         </Body>
       ) : (
-        groups.map((group) => (
+        groups.map((group, index) => (
           <LandlordGroup
             key={group.landlord.companyId}
             group={group}
+            // Its first card's place among all the cards on Home, for the order they arrive in.
+            first={groups.slice(0, index).reduce((sum, before) => sum + before.tenancies.length, 0)}
             moneyTick={moneyTick}
             onOpen={onOpen}
           />
@@ -389,10 +420,12 @@ function Tenancies({
 /** One landlord's tenancies and their money, in a group of their own (TL-12). */
 function LandlordGroup({
   group,
+  first,
   moneyTick,
   onOpen,
 }: {
   group: TenancyGroupView;
+  first: number;
   moneyTick: number;
   onOpen: (leaseId: string) => void;
 }) {
@@ -402,9 +435,23 @@ function LandlordGroup({
       label={`Rented from ${group.landlord.name}`}
       eyebrow="Rented from"
       title={group.landlord.name}
+      // The landlord's initials, on a tint that is always the same for this landlord (M15).
+      mark={
+        <Initials
+          letters={initialsOf(group.landlord.name)}
+          tint={tintFor(group.landlord.companyId)}
+          testID="landlord-initials"
+        />
+      }
     >
-      {group.tenancies.map((tenancy) => (
-        <TenancyRow key={tenancy.leaseId} tenancy={tenancy} moneyTick={moneyTick} onOpen={onOpen} />
+      {group.tenancies.map((tenancy, index) => (
+        <TenancyRow
+          key={tenancy.leaseId}
+          tenancy={tenancy}
+          order={first + index}
+          moneyTick={moneyTick}
+          onOpen={onOpen}
+        />
       ))}
     </Section>
   );
@@ -413,17 +460,22 @@ function LandlordGroup({
 /**
  * A tenancy, one card: first what matters now, its money and Pay (M13 plan 4.7: Home leads with
  * what is due), an evergreen hero while rent is due (M14 plan 4.5); then its terms, a row that
- * opens the lease.
+ * opens the lease. The card tilts up into place the first time it shows after the app opens
+ * (M15 plan 4.4; src/motion.ts); its figures are drawn whole and do not move within it.
  */
 function TenancyRow({
   tenancy,
+  order,
   moneyTick,
   onOpen,
 }: {
   tenancy: Tenancy;
+  /** Its place among the cards arriving on Home. */
+  order: number;
   moneyTick: number;
   onOpen: (leaseId: string) => void;
 }) {
+  const arrived = useEntrance(`card:${tenancy.leaseId}`, order);
   const terms = (
     <Pressable
       accessibilityRole="button"
@@ -442,29 +494,34 @@ function TenancyRow({
       <Text style={textStyles.link}>See the lease ›</Text>
     </Pressable>
   );
-  return isBilled(tenancy.status) ? (
-    <TenancyMoney
-      testID="tenancy-row"
-      leaseId={tenancy.leaseId}
-      status={tenancy.status}
-      endDate={tenancy.endDate}
-      refreshTick={moneyTick}
-    >
-      {terms}
-    </TenancyMoney>
-  ) : (
-    <LeadCard testID="tenancy-row">{terms}</LeadCard>
+  return (
+    <Animated.View style={tiltIn(arrived)}>
+      {isBilled(tenancy.status) ? (
+        <TenancyMoney
+          testID="tenancy-row"
+          leaseId={tenancy.leaseId}
+          status={tenancy.status}
+          endDate={tenancy.endDate}
+          refreshTick={moneyTick}
+        >
+          {terms}
+        </TenancyMoney>
+      ) : (
+        <LeadCard testID="tenancy-row">{terms}</LeadCard>
+      )}
+    </Animated.View>
   );
 }
 
 /**
  * A landlord's group with one tenancy, on a phone, while its figures load with their place held
- * (src/tenancy-money.tsx): about 520 points, which is the group's heading (48), a gap (12) and the
- * tenancy's card (460). Each further tenancy adds its card and a gap, 472; groups stand 24 apart.
- * Measured on the web at 360 and 393 wide with the M14 styles (one line per figure).
+ * (src/tenancy-money.tsx): about 556 points, which is the group's heading (48, the landlord's
+ * disc being 40), a gap (12) and the tenancy's card (496). Each further tenancy adds its card and
+ * a gap, 508; groups stand 24 apart. Measured on the web at 360 and 393 wide with the M14 styles
+ * (one line per figure), plus the 36 points M15 added to the held figures.
  */
-const ONE_CARD_HEIGHT = 520;
-const FURTHER_TENANCY_HEIGHT = 472;
+const ONE_CARD_HEIGHT = 556;
+const FURTHER_TENANCY_HEIGHT = 508;
 const CARD_GAP = space(6);
 
 /**
@@ -487,6 +544,9 @@ function placeholderHeight(counts: readonly number[] | null): number {
 const styles = StyleSheet.create({
   stack: { gap: space(6) },
   offline: { gap: space(2) },
+  // Up over the band's rounded lower edge: the page's gap, and a little of the band itself.
+  overBand: { marginTop: -space(9) },
+  toSignHead: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   terms: { gap: space(1), padding: space(4), backgroundColor: colours.card },
   termsPressed: { backgroundColor: pressedFill.row },
   rowTop: {

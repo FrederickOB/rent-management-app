@@ -23,6 +23,23 @@ export const TABS = [
 /** A tab's button, for tests and the web build: `tab-home`, `tab-payments`, … */
 export const tabTestId = (title: string): string => `tab-${title.toLowerCase()}`;
 
+/** The pill behind the chosen tab's icon, named for the tab it is on: `pill-tab-home`, … */
+export const pillTestId = (title: string): string => `pill-${tabTestId(title)}`;
+
+/** The pill's width, the bar's margin from the screen's sides, and the widest the bar grows. */
+export const PILL_WIDTH = 48;
+export const BAR_SIDE_MARGIN = 16;
+export const BAR_MAX_WIDTH = 448;
+
+/**
+ * How far from the bar's left edge the pill sits behind tab `index`: the five tabs share the bar's
+ * width equally, and the pill is centred in its tab.
+ */
+export function pillLeft(index: number, barWidth: number): number {
+  const tab = barWidth / TABS.length;
+  return index * tab + (tab - PILL_WIDTH) / 2;
+}
+
 const PLACES: ReadonlySet<string> = new Set(TABS.map((tab) => tab.href));
 
 /**
