@@ -222,6 +222,13 @@ export function useSlide(target: number, jump: unknown): Animated.Value {
   return value;
 }
 
+/** Standing `by` points above its place as `value` goes from 0 to 1 (the chosen tab's icon). */
+export function raise(value: Animated.Value, by: number) {
+  return {
+    transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, -by] }) }],
+  };
+}
+
 /**
  * Half a turn in depth, once, when `on` becomes true (the icon of a tab just chosen): 0 to 1. It
  * is 1 at rest, on the first drawing, and whenever nothing may move.

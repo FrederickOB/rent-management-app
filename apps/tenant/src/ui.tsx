@@ -64,7 +64,7 @@ const ripple = (color: string) =>
 export const InTabBar = createContext(false);
 
 /**
- * How much of a place's end the floating tab bar covers, from the screen's bottom edge to the top
+ * How much of a place's end the tab bar's dock covers, from the screen's bottom edge to the top
  * of the bar (M15 plan 4.3). The page scrolls under the bar, so a `Screen` keeps this much clear
  * after its last line, and nothing ends up behind the bar. Zero where there is no tab bar.
  */

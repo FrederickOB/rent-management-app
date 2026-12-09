@@ -3,12 +3,14 @@ import { act, cleanup, renderRouter, screen, within } from 'expo-router/testing-
 import { StyleSheet, Text } from 'react-native';
 import TabsLayout from '../app/(tabs)/_layout';
 import { pillTestId, TABS, tabTestId } from '../src/tabs';
-import { colours } from '../src/theme';
+import { hero, highlight } from '../src/theme';
 
 // M14 plan 4.5 and decision 7: an icon above each tab's label, the chosen tab on a pill. The
 // tabs themselves (order, addresses, Back) are tabs.test.tsx's business and run there unchanged.
-// M15 (ADR-019, the founder's approval of 2026-12-09) changed one assertion here: the pill was
-// mint and drawn by each tab; it is evergreen, and one element that sits behind the chosen tab.
+// M15 (ADR-019, the founder's approvals of 2026-12-09) changed two assertions here, both in the
+// test of the chosen tab. The pill was mint and drawn by each tab; it is a gold disc, one element
+// that sits under the chosen tab. The words were dark and grey on a white bar; they are white and
+// mint on the evergreen dock. Their weights, and that the chosen tab differs, are as they were.
 
 const stand = (name: string) =>
   function StandIn() {
@@ -54,7 +56,7 @@ describe('M14 decision 7 the tab bar: an icon above every label', () => {
     }
   });
 
-  it('the chosen tab has an evergreen pill behind its icon and heavier words; the others have neither', async () => {
+  it('the chosen tab has a gold disc under its icon and heavier words; the others have neither', async () => {
     await renderRouter(ROUTES, { initialUrl: '/payments' });
     for (const tab of TABS) {
       const chosen = tab.title === 'Payments';
@@ -62,10 +64,10 @@ describe('M14 decision 7 the tab bar: an icon above every label', () => {
       const pill = screen.queryByTestId(pillTestId(tab.title));
       const words = flat(button.getByText(tab.title));
       expect(pill ? flat(pill).backgroundColor : undefined).toBe(
-        chosen ? colours.primary : undefined,
+        chosen ? highlight.fill : undefined,
       );
       expect(words.fontWeight).toBe(chosen ? '600' : '400');
-      expect(words.color).toBe(chosen ? colours.foreground : colours.mutedForeground);
+      expect(words.color).toBe(chosen ? hero.ink : hero.quiet);
     }
   });
 

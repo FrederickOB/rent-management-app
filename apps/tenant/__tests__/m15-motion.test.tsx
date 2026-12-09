@@ -8,6 +8,7 @@ import {
   flipIn,
   growIn,
   lean,
+  raise,
   motionAllowed,
   readMotionSetting,
   riseIn,
@@ -267,6 +268,7 @@ describe('M15 ADR-019 motion: what moves, and where it is started', () => {
       sink(value, 4),
       closeUp(value),
       lean(value),
+      raise(value, 12),
       flipIn(value),
     ];
     for (const style of styles)

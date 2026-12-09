@@ -5,20 +5,23 @@ import { AccessibilityInfo, Animated, StyleSheet, Text } from 'react-native';
 import TabsLayout from '../app/(tabs)/_layout';
 import {
   BAR_MAX_WIDTH,
-  BAR_SIDE_MARGIN,
+  DISC_RING,
   PILL_WIDTH,
   pillLeft,
   pillTestId,
+  TAB_LIFT,
   TABS,
   tabTestId,
 } from '../src/tabs';
-import { colours, radius, space, text } from '../src/theme';
+import { hero, highlight, radius, space, text } from '../src/theme';
 import { readMotionSetting } from '../src/motion';
 import { Screen } from '../src/ui';
 
-// M15 plan 4.3 (ADR-019 point 5): the tab bar floats, and one evergreen pill sits behind the
-// chosen tab. Its names, order and addresses are tabs.test.tsx's business; its icons and words
-// are m14-tabs.test.tsx's. Both run as they were, but for the one assertion the founder approved.
+// M15 plan 4.3, option B (ADR-019 points 5 and 7): the tab bar is an evergreen dock, and the
+// chosen tab stands on one gold disc that slides to it. Its names, order and addresses are
+// tabs.test.tsx's business; its icons and words are m14-tabs.test.tsx's. Both run as they were,
+// but for the two assertions the founder approved. These tests were written for option A (a white
+// floating bar, an evergreen pill) and follow the founder's change to option B of 2026-12-09.
 
 const mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -60,15 +63,15 @@ interface Shown {
 const flat = (node: { props: { style?: unknown } }) =>
   (StyleSheet.flatten(node.props.style as never) ?? {}) as Record<string, unknown>;
 
-/** The bar itself: the nearest thing around a tab that is filled white. */
+/** The dock itself: the nearest thing around a tab that is filled evergreen. */
 function barOf(tab: Shown): Record<string, unknown> {
   for (let at: Shown | null = tab; at; at = at.parent)
-    if (flat(at).backgroundColor === colours.card) return flat(at);
+    if (flat(at).backgroundColor === hero.fill) return flat(at);
   throw new Error('no bar around the tab');
 }
 
-/** Where the pill can be on this phone: behind each of the five tabs. */
-const PLACES = TABS.map((_, index) => pillLeft(index, 390 - 2 * BAR_SIDE_MARGIN));
+/** Where the disc can be on this phone: under each of the five tabs. */
+const PLACES = TABS.map((_, index) => pillLeft(index, 390));
 
 /** The slides started towards one of the pill's places (the navigator has animations of its own). */
 const slides = (timing: jest.SpyInstance) =>
@@ -79,6 +82,10 @@ const slides = (timing: jest.SpyInstance) =>
 const translateX = (node: { props: { style?: unknown } }) =>
   (flat(node).transform as { translateX?: number }[]).find((part) => 'translateX' in part)!
     .translateX;
+
+const translateY = (node: { props: { style?: unknown } }) =>
+  (flat(node).transform as { translateY?: number }[]).find((part) => 'translateY' in part)!
+    .translateY;
 
 beforeEach(() => {
   mockWindow.width = 390;
@@ -95,18 +102,22 @@ afterEach(async () => {
   await readMotionSetting();
 });
 
-describe('M15 tab bar: it floats, with one evergreen pill on the chosen tab', () => {
-  it('the pill is on the chosen tab and on no other, behind that tab’s icon', async () => {
+describe('M15 tab bar: an evergreen dock, with the chosen tab on one gold disc', () => {
+  it('the disc is on the chosen tab and on no other, under that tab’s icon', async () => {
     await renderRouter(ROUTES, { initialUrl: '/repairs' });
     await screen.findByTestId(tabTestId('Repairs'));
     const pills = TABS.map((tab) => screen.queryByTestId(pillTestId(tab.title)));
     expect(pills.map((pill) => pill !== null)).toEqual([false, false, true, false, false]);
 
     const pill = screen.getByTestId(pillTestId('Repairs'));
-    expect(flat(pill).backgroundColor).toBe(colours.primary);
-    expect(flat(pill).width).toBe(PILL_WIDTH);
-    // Centred in the third of five equal tabs, across the bar's width on this phone.
-    const barWidth = 390 - 2 * BAR_SIDE_MARGIN;
+    expect(flat(pill).backgroundColor).toBe(highlight.fill);
+    // Gold, with a ring of the dock's own evergreen round it.
+    expect(flat(pill).borderColor).toBe(hero.fill);
+    expect(flat(pill).borderWidth).toBe(DISC_RING);
+    expect(flat(pill).width).toBe(PILL_WIDTH + 2 * DISC_RING);
+    expect(flat(pill).left).toBe(-DISC_RING);
+    // Centred in the third of five equal tabs, across the dock's width on this phone.
+    const barWidth = 390;
     expect(translateX(pill)).toBe(pillLeft(2, barWidth));
     expect(pillLeft(2, barWidth) + PILL_WIDTH / 2).toBeCloseTo(barWidth / 2);
     // A picture only: the tab says for itself that it is the chosen one.
@@ -114,7 +125,7 @@ describe('M15 tab bar: it floats, with one evergreen pill on the chosen tab', ()
     expect(screen.getByTestId(tabTestId('Home'))).not.toBeSelected();
   });
 
-  it('the pill slides to a newly chosen tab', async () => {
+  it('the disc slides to a newly chosen tab', async () => {
     const timing = jest.spyOn(Animated, 'timing');
     await renderRouter(ROUTES, { initialUrl: '/home' });
     expect(await screen.findByTestId(pillTestId('Home'))).toBeTruthy();
@@ -130,7 +141,7 @@ describe('M15 tab bar: it floats, with one evergreen pill on the chosen tab', ()
     expect(slides(timing)[0]!.duration).toBeLessThan(400);
   });
 
-  it('with "Reduce motion" on, the pill is simply on the newly chosen tab', async () => {
+  it('with "Reduce motion" on, the disc is simply on the newly chosen tab', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await readMotionSetting();
     const timing = jest.spyOn(Animated, 'timing');
@@ -144,26 +155,31 @@ describe('M15 tab bar: it floats, with one evergreen pill on the chosen tab', ()
     expect(translateX(pill)).toBe(PLACES[4]);
   });
 
-  it('the chosen tab’s icon is white on the pill; the others are quiet', async () => {
+  it('the chosen tab’s icon is dark on the gold disc and stands above the others, which are quiet', async () => {
     await renderRouter(ROUTES, { initialUrl: '/payments' });
     for (const tab of TABS) {
+      const chosen = tab.title === 'Payments';
       const slot = within(await screen.findByTestId(tabTestId(tab.title))).getByTestId(
         `icon-${tabTestId(tab.title)}`,
-      ) as unknown as { children: { props: Record<string, unknown> }[] };
-      expect(slot.children[0]!.props.stroke).toBe(
-        tab.title === 'Payments' ? colours.primaryForeground : colours.mutedForeground,
-      );
+      ) as unknown as {
+        props: { style?: unknown };
+        children: { props: Record<string, unknown> }[];
+      };
+      expect(slot.children[0]!.props.stroke).toBe(chosen ? highlight.ink : hero.quiet);
+      // Lifted onto the disc, in place from the first drawing; the others rest.
+      expect(translateY(slot)).toBeCloseTo(chosen ? -TAB_LIFT : 0);
     }
   });
 
-  it('the bar is white with the sheet’s corner and the raised shadow, inset and no wider than a phone', async () => {
+  it('the dock is evergreen with the sheet’s corner at its top and the raised shadow, on the screen’s edge and no wider than a phone', async () => {
     await renderRouter(ROUTES, { initialUrl: '/home' });
     const bar = barOf((await screen.findByTestId(tabTestId('Home'))) as unknown as Shown);
-    expect(bar.borderRadius).toBe(radius.sheet);
+    expect(bar.backgroundColor).toBe(hero.fill);
+    expect(bar.borderTopLeftRadius).toBe(radius.sheet);
+    expect(bar.borderTopRightRadius).toBe(radius.sheet);
     expect(bar.shadowColor).toBe(shadow.raised.native.colour);
     expect(bar.elevation).toBe(shadow.raised.native.elevation);
     expect(bar.maxWidth).toBe(BAR_MAX_WIDTH);
-    expect(BAR_SIDE_MARGIN).toBeGreaterThanOrEqual(space(3));
   });
 
   it('the bar grows with the phone’s text size, to twice, and no further', async () => {
@@ -191,6 +207,7 @@ describe('M15 tab bar: it floats, with one evergreen pill on the chosen tab', ()
     const page = flat({
       props: { style: screen.getByTestId('screen-scroll').props.contentContainerStyle },
     });
+    // The dock, the disc standing above its edge, and a little air.
     expect(Number(page.paddingBottom)).toBeGreaterThanOrEqual(Number(bar.height) + space(3));
   });
 
