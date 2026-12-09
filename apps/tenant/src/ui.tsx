@@ -24,6 +24,7 @@ import {
   hero,
   highlight,
   MIN_TOUCH_TARGET,
+  monoEmphasis,
   monoFamily,
   offline,
   pressed as pressedFill,
@@ -592,7 +593,7 @@ export const textStyles = StyleSheet.create({
   code: {
     ...text.bodyLarge,
     fontFamily: monoFamily,
-    fontWeight: fontWeight.semibold,
+    fontWeight: monoEmphasis,
     color: colours.foreground,
   },
   /** Words that open something, in the main action's colour. */

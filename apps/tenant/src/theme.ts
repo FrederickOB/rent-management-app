@@ -53,6 +53,14 @@ export const fontFamily: string | undefined = Platform.OS === 'web' ? font.syste
 export const monoFamily: string =
   Platform.OS === 'web' ? font.mono : Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
+/**
+ * A code that leads a card, with emphasis. Android's own monospace has one weight and draws
+ * semibold as regular; only asking for bold makes it heavier (seen on the M14 phone run). Menlo
+ * draws semibold with its bold face, so the two phones now match. Nothing else in the app is bold.
+ */
+export const monoEmphasis: TextStyle['fontWeight'] =
+  Platform.OS === 'android' ? '700' : fontWeight.semibold;
+
 /** Money and other figures line up: tabular figures wherever the font has them. */
 export const figures: TextStyle = { fontVariant: ['tabular-nums'] };
 
