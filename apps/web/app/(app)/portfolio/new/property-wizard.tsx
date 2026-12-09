@@ -21,6 +21,7 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { toProblem } from '@/lib/errors';
+import { setupStepHref } from '@/lib/setup';
 import {
   addressErrors,
   codeRange,
@@ -62,6 +63,8 @@ export interface PropertyWizardProps {
   readonly owners: readonly OwnerRow[];
   /** In an agency every property needs its owner; a landlord's default to the landlord. */
   readonly agency: boolean;
+  /** M16: on the set-up guide, a created property returns there, where the step then reads done. */
+  readonly fromSetup?: boolean;
 }
 
 interface ApiProblem {
@@ -89,7 +92,7 @@ function matchRegion(found: string, regions: readonly string[]): string | null {
  * New property in four steps (PR-01, PR-03; PRD section 5: a compound house with 12 rooms in
  * under ten minutes). One API call creates the property, its blocks and its units at the end.
  */
-export function PropertyWizard({ options, owners, agency }: PropertyWizardProps) {
+export function PropertyWizard({ options, owners, agency, fromSetup }: PropertyWizardProps) {
   const router = useRouter();
   const live = owners.filter((o) => !o.archived);
   const ownerRequired = agency || live.length > 1;
@@ -158,7 +161,11 @@ export function PropertyWizard({ options, owners, agency }: PropertyWizardProps)
     setProblem(null);
     try {
       const created = await api().register.createProperty(toCreateInput(draft));
-      router.push(`/portfolio/properties/${created.id}?created=1`);
+      if (fromSetup) {
+        // The guide reads the register again, so the step shows done and the next one opens.
+        router.push(`${setupStepHref('property')}&added=1`);
+        router.refresh();
+      } else router.push(`/portfolio/properties/${created.id}?created=1`);
     } catch (failure) {
       const found = toProblem(failure);
       const place = placeOfProblem(found.code);

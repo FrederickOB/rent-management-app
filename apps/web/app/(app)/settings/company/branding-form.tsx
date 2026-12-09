@@ -37,9 +37,12 @@ function check(values: Values): Errors {
 export function BrandingForm({
   company,
   canEdit,
+  onSaved,
 }: {
   readonly company: CompanyProfile;
   readonly canEdit: boolean;
+  /** M16: the set-up guide marks its first step as checked once this is saved. */
+  readonly onSaved?: () => void;
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>({
@@ -74,6 +77,7 @@ export function BrandingForm({
         accentColour: values.accentColour.toUpperCase(),
       });
       setSaved(true);
+      onSaved?.();
       router.refresh();
     } catch (failure) {
       setProblem(toProblem(failure).message);

@@ -17,6 +17,7 @@ import { api } from '@/lib/api';
 import { billingStartChoices, billingStartNote } from '@/lib/billing-start';
 import { todayIn } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
+import { setupLink } from '@/lib/setup';
 import {
   emptyParty,
   emptyTerms,
@@ -47,9 +48,12 @@ function tenantParty(tenant: PickedTenant | null): PartyDraft {
 export function PaperLeaseForm({
   initialUnit,
   initialTenant,
+  fromSetup = false,
 }: {
   readonly initialUnit: PickedUnit | null;
   readonly initialTenant: PickedTenant | null;
+  /** M16: opened from the set-up guide, the recorded lease's page keeps the way back to it. */
+  readonly fromSetup?: boolean;
 }) {
   const router = useRouter();
   const { timeZone } = useApp();
@@ -139,7 +143,8 @@ export function PaperLeaseForm({
         // whatever day the API records it.
         ...(chosenStart ? { billingStartDate: chosenStart } : {}),
       });
-      router.push(`/leases/${lease.id}?saved=paper`);
+      const page = `/leases/${lease.id}?saved=paper`;
+      router.push(fromSetup ? setupLink(page) : page);
     } catch (failure) {
       setStatus(null);
       setProblem(
