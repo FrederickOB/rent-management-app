@@ -2,18 +2,22 @@ import type { CompanyProfile, Me } from '@rent/contracts';
 import { DEFAULT_TIME_ZONE } from '@rent/domain/dates';
 import { SETTLEMENT_COOLING_OFF_HOURS } from '@rent/domain/payments';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { inlineLink, secondaryLink, textLink } from '@/components/link-styles';
+import { Arrival } from '@/components/motion';
 import { navFor } from '@/components/nav';
 import { NoAccess } from '@/components/no-access';
 import { PageHeader } from '@/components/page-header';
+import { SetupBuilding } from '@/components/setup-building';
 import { FormColumn } from '@/components/templates';
 import { Alert } from '@/components/ui/alert';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
+import { arrives, FLOORS_COOKIE, floorsSeen, parseSeen, SEEN_COOKIE } from '@/lib/motion';
 import { companyFeatures } from '@/lib/plan';
 import { allowed } from '@/lib/policy';
 import { getCompany, getMe, loadOwners, loadRegisterOptions } from '@/lib/server/session';
@@ -113,6 +117,8 @@ export default async function SetupGuidePage({ searchParams }: { readonly search
   const later = LATER.filter((item) => openable.has(item.href));
   const waiting = progress.steps.filter((step) => step.state === 'waiting');
   const skipped = progress.steps.filter((step) => step.state === 'skipped');
+  const jar = await cookies();
+  const seen = parseSeen(jar.get(SEEN_COOKIE)?.value);
 
   return (
     <>
@@ -142,9 +148,19 @@ export default async function SetupGuidePage({ searchParams }: { readonly search
       <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <Card>
           <CardBody>
-            <p className="text-sm font-semibold text-foreground" data-testid="setup-count">
-              {setupCountText(progress)}
-            </p>
+            <div className="flex items-center gap-4">
+              {/* Decoration: a floor for each step done. The count beside it says so in words. */}
+              <SetupBuilding
+                companyId={guide.companyId}
+                total={progress.total}
+                done={progress.done}
+                seen={floorsSeen(jar.get(FLOORS_COOKIE)?.value, guide.companyId)}
+                className="h-20"
+              />
+              <p className="text-sm font-semibold text-foreground" data-testid="setup-count">
+                {setupCountText(progress)}
+              </p>
+            </div>
             {waiting.length ? (
               <p className="text-sm text-muted-foreground">
                 {waiting.length === 1
@@ -186,7 +202,15 @@ export default async function SetupGuidePage({ searchParams }: { readonly search
             </nav>
           </CardBody>
         </Card>
-        <div className="min-w-0 space-y-6" data-testid="setup-open-step" data-step={open.key}>
+        {/* ADR-020 point 10: a step's parts arrive once, when it becomes the current step. */}
+        <Arrival
+          key={open.key}
+          name={`step-${open.key}`}
+          fresh={open.key === progress.current && arrives(seen, `step-${open.key}`)}
+          className="motion-rise-each min-w-0 space-y-6"
+          data-testid="setup-open-step"
+          data-step={open.key}
+        >
           <StepHeading
             step={open}
             number={progress.steps.indexOf(open) + 1}
@@ -207,7 +231,7 @@ export default async function SetupGuidePage({ searchParams }: { readonly search
             added={query.added === '1'}
           />
           <StepFooter step={open} guide={guide} />
-        </div>
+        </Arrival>
       </div>
       {later.length ? (
         <Card>

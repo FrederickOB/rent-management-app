@@ -42,7 +42,7 @@ export function ShareBar({
       {parts ? (
         <>
           <span
-            className={cn('block h-full rounded-pill', SHARE_FILLS[tone])}
+            className={cn('motion-grow block h-full rounded-pill', SHARE_FILLS[tone])}
             style={{ flexGrow: parts.filled, flexBasis: 0 }}
           />
           <span className="block h-full" style={{ flexGrow: parts.empty, flexBasis: 0 }} />
@@ -78,7 +78,7 @@ export function StackBar({
       {shown.map((p) => (
         <span
           key={p.key}
-          className={cn('block h-full', p.className)}
+          className={cn('motion-grow block h-full', p.className)}
           style={{ flexGrow: p.amount, flexBasis: 0 }}
         />
       ))}
@@ -114,7 +114,7 @@ export function MonthBars({ rows }: { readonly rows: readonly ReceivedRow[] }) {
           >
             <span
               className={cn(
-                'block h-full rounded-pill',
+                'motion-grow block h-full rounded-pill',
                 row.current ? 'bg-highlight' : 'bg-hero-muted-foreground',
               )}
               style={{ flexGrow: row.bar.filled, flexBasis: 0 }}

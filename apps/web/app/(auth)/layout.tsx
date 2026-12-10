@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ForgetArrivals } from '@/components/motion';
 
 /**
  * Signed-out and set-up screens, in the platform's own colours (M14 plan 3; ADR-018). On a wide
@@ -31,6 +32,8 @@ export default function AuthLayout({ children }: { readonly children: ReactNode 
       >
         {children}
       </main>
+      {/* ADR-020 point 10: an arrival plays once per sign-in, so signing in starts them afresh. */}
+      <ForgetArrivals />
     </div>
   );
 }

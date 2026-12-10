@@ -365,3 +365,261 @@
     --label: var(--col-14, '');
   }
 }
+
+/*
+ * ---- Motion and depth (ADR-020; M16 plan 4.3) ----
+ *
+ * Everything in the web app that moves is declared between this line and "End of motion": the
+ * tokens, every @keyframes, the utilities pages use, and the one rule that turns all of it off.
+ * A page writes no keyframe or arrival of its own (lib/m16-motion.test.ts reads this block and
+ * the source for that).
+ *
+ * - Only transform and opacity animate, so nothing here can shift the layout. The one exception
+ *   is the shadow under a link card while the pointer is on it (ADR-020, consequences).
+ * - Nothing here is put on an element that holds a figure. A card moves as a whole; the amount in
+ *   it is whole from its first frame.
+ * - Nothing loops.
+ * - An arrival (lead, rise, grow, drop) plays only inside an element marked `data-arriving`, which
+ *   components/motion.tsx sets once per sign-in (ADR-020 point 10). Anywhere else the same classes
+ *   do nothing, so a card may carry them always.
+ *
+ * The durations and curves are packages/tokens' `motion` (M15), in a block of their own so the
+ * first :root stays what lib/tokens-parity.test.ts reads. lib/m16-motion.test.ts holds these to
+ * the package.
+ */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 300ms;
+  --motion-slow: 500ms;
+  --motion-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-overshoot: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --motion-stagger: 80ms;
+  --motion-limit: 800ms;
+}
+
+@keyframes motion-lead {
+  from {
+    transform: perspective(1400px) rotateX(4deg) translateY(12px);
+  }
+  to {
+    transform: perspective(1400px) rotateX(0deg) translateY(0);
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes motion-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes motion-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * A page's lead card arrives: it tilts up from a few degrees and rises 12 pixels. Transform only,
+ * so its text is on the page, at full strength, from the first frame.
+ */
+@utility motion-lead {
+  :where([data-arriving]) & {
+    transform-origin: 50% 100%;
+    animation: motion-lead var(--motion-slow) var(--motion-settle) backwards;
+  }
+}
+
+/*
+ * The cards after it rise 8 pixels, one after another: --motion-order is a card's place in the
+ * row (lib/motion `rise`). The wait is capped, so the last has settled inside the limit.
+ */
+@utility motion-rise {
+  :where([data-arriving]) & {
+    animation: motion-rise var(--motion-base) var(--motion-settle) backwards;
+    animation-delay: min(
+      calc(var(--motion-order, 0) * var(--motion-stagger)),
+      calc(var(--motion-limit) - var(--motion-base))
+    );
+  }
+}
+
+/*
+ * The same rise for each part of an arriving element, one after another: the open step of the
+ * set-up guide, whose parts differ from step to step.
+ */
+@utility motion-rise-each {
+  &:where([data-arriving]) > * {
+    animation: motion-rise var(--motion-base) var(--motion-settle) backwards;
+    animation-delay: min(
+      calc(var(--motion-order, 0) * var(--motion-stagger)),
+      calc(var(--motion-limit) - var(--motion-base))
+    );
+  }
+  & > :nth-child(2) {
+    --motion-order: 1;
+  }
+  & > :nth-child(3) {
+    --motion-order: 2;
+  }
+  & > :nth-child(4) {
+    --motion-order: 3;
+  }
+  & > :nth-child(n + 5) {
+    --motion-order: 4;
+  }
+}
+
+/* A bar's fill grows from its left edge to its length. The figure beside it does not move. */
+@utility motion-grow {
+  :where([data-arriving]) & {
+    transform-origin: 0 50%;
+    animation: motion-grow var(--motion-slow) var(--motion-settle) backwards;
+  }
+}
+
+/* A floor of the set-up building drops into place (decoration, hidden from screen readers). */
+@utility motion-drop {
+  :where([data-arriving]) & {
+    animation: motion-drop var(--motion-base) var(--motion-overshoot) backwards;
+    animation-delay: min(
+      calc(var(--motion-order, 0) * var(--motion-stagger)),
+      calc(var(--motion-limit) - var(--motion-base))
+    );
+  }
+}
+
+/* A button sinks a pixel while it is pressed. Its colours ease as they always have. */
+@utility motion-press {
+  transition-property:
+    color, background-color, border-color, text-decoration-color, fill, stroke, transform;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-settle);
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+/*
+ * A card that is a link lifts two pixels, with the sheet's shadow under it, while the pointer is
+ * on it or it has focus (ADR-020 point 6). With a mouse it also leans up to three degrees toward
+ * the pointer: components/motion.tsx sets --lean-x and --lean-y.
+ */
+@utility motion-lean {
+  transition-property: border-color, box-shadow, transform;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-settle);
+  &:focus-visible,
+  &:focus-within {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sheet);
+  }
+  @media (hover: hover) {
+    &:hover {
+      transform: perspective(600px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg))
+        translateY(-2px);
+      box-shadow: var(--shadow-sheet);
+    }
+  }
+}
+
+/* Dialogs, the Menu sheet and the palette open and close as before (tw-animate-css), on the tokens' time and curve. */
+@utility motion-overlay {
+  --tw-animation-duration: var(--motion-fast);
+  --tw-ease: var(--motion-settle);
+}
+
+/*
+ * Moving between pages (ADR-020 point 11), through the browser's view transitions and React's
+ * <ViewTransition> in components/app-shell.tsx. The page's content cross-fades when the address
+ * changes; the menu's marker is carried from the old entry to the new one. This is the only motion
+ * on every click, so it is the shortest. A browser without view transitions changes page as
+ * before.
+ */
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(.page) {
+  animation: motion-fade-out var(--motion-fast) var(--motion-settle) both;
+}
+
+::view-transition-new(.page) {
+  animation: motion-fade-in var(--motion-fast) var(--motion-settle) both;
+}
+
+/* Anything else that changes with the page (a menu group opening) fades as fast. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-fast);
+}
+
+::view-transition-group(.nav-marker) {
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--motion-settle);
+}
+
+/* The page under a transition stays usable: a click during the fade reaches it. */
+::view-transition {
+  pointer-events: none;
+}
+
+/*
+ * Reduced motion: nothing animates, eases or leans, and everything is drawn in its final place at
+ * once. This is the only rule that decides it, for the utilities above, the overlays, the
+ * loading placeholders and anything a library brings.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .motion-press:active,
+  .motion-lean:hover,
+  .motion-lean:focus-visible,
+  .motion-lean:focus-within {
+    transform: none !important;
+  }
+}
+
+/* ---- End of motion ---- */
