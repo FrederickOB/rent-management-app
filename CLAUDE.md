@@ -23,7 +23,7 @@ A Ghana-first platform for landlords and agencies to collect rent by MoMo, card 
 
 ## 3. Stack and repository layout
 
-Decided in ADR-001, amended by ADR-012 (shared server package), ADR-013 (local object storage), ADR-014 (API contracts) and ADR-017 (design tokens; its look amended by ADR-018, and by ADR-019 for motion and depth in the tenant app). Changing any of it needs a new ADR.
+Decided in ADR-001, amended by ADR-012 (shared server package), ADR-013 (local object storage), ADR-014 (API contracts) and ADR-017 (design tokens; its look amended by ADR-018, by ADR-019 for motion and depth in the tenant app, and by ADR-020 for motion and depth in the web app). Changing any of it needs a new ADR.
 
 - TypeScript (strict) everywhere. Node.js 24 LTS, pnpm workspaces, Turborepo.
 - API and worker: NestJS. Web: Next.js (App Router). Tenant app: Expo SDK 58, building iOS (16.4 and above), Android and web from one codebase (ADR-010, OQ-26).
