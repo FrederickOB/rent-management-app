@@ -104,8 +104,15 @@ const ARRIVALS = ['motion-lead', 'motion-rise', 'motion-grow', 'motion-drop'];
 const arrivalsStarted = async (page: Page): Promise<string[]> =>
   (await seenBy(page)).started.filter((name) => ARRIVALS.includes(name));
 
-/** As after a new sign-in: no arrival has played, and no floor of the building has been seen. */
+/**
+ * As after a new sign-in: no arrival has played, and no floor of the building has been seen.
+ *
+ * `signIn` returns as soon as the header shows, and the Home it lands on writes `rent_seen` a
+ * moment later, once it has shown. So the page is left first: a page that is gone can no longer
+ * write the cookie back after it has been cleared. Every caller loads its own page next.
+ */
 async function forget(page: Page): Promise<void> {
+  await page.goto('about:blank');
   await page.context().clearCookies({ name: 'rent_seen' });
   await page.context().clearCookies({ name: 'rent_floors' });
 }
