@@ -16,6 +16,7 @@ import { formatBusinessDate } from '@/lib/business-dates';
 import { toProblem } from '@/lib/errors';
 import { unmatchedTotalText } from '@/lib/figures';
 import { formatTime } from '@/lib/format';
+import { rise } from '@/lib/motion';
 import {
   HOME_LIST_ROWS,
   longestOverdue,
@@ -85,7 +86,7 @@ function Panel({
   readonly children: ReactNode;
 }) {
   return (
-    <Card data-testid={testId} className="flex min-w-0 flex-col">
+    <Card data-testid={testId} {...rise(5, 'flex min-w-0 flex-col')}>
       <CardHeader
         title={title}
         description={description}
@@ -331,7 +332,7 @@ export function NeedsYou({
 }) {
   if (!approvals && !tasks) return null;
   return (
-    <Card data-testid="home-needs-you">
+    <Card data-testid="home-needs-you" {...rise(5)}>
       <CardHeader
         title="Needs you"
         description="Requests that need a second person, and the tasks assigned to you."

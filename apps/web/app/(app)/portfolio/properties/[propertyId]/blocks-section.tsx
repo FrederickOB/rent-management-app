@@ -222,7 +222,7 @@ function BlockCard({
                 <Link
                   href={`/portfolio/units/${unit.id}`}
                   data-testid="unit-tile"
-                  className="block h-full space-y-1 rounded-control border border-border bg-card p-2 hover:border-foreground/60 hover:bg-accent"
+                  className="motion-lean block h-full space-y-1 rounded-control border border-border bg-card p-2 hover:border-foreground/60 hover:bg-accent"
                 >
                   <span className="block font-mono text-sm font-semibold break-all text-foreground">
                     {unit.code}

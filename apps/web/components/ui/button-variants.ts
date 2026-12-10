@@ -16,7 +16,7 @@ import { cva } from 'class-variance-authority';
  * button (link-styles.ts) as well as the client Button.
  */
 export const buttonVariants = cva(
-  'inline-flex max-w-full items-center justify-center gap-2 rounded-control border font-medium transition-colors sm:whitespace-nowrap',
+  'inline-flex max-w-full items-center justify-center gap-2 rounded-control border font-medium motion-press sm:whitespace-nowrap',
   {
     variants: {
       variant: {

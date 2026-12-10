@@ -31,6 +31,7 @@ import {
   unitSquares,
 } from '@/lib/figures';
 import { formatTime } from '@/lib/format';
+import { rise } from '@/lib/motion';
 import { monthLabel } from '@/lib/rent-tax';
 import {
   anyFilter,
@@ -189,7 +190,7 @@ export function DashboardView({
       {notice ? <Alert tone="info">{notice}</Alert> : null}
       {problem ? <Alert tone="error">{problem}</Alert> : null}
 
-      <Card className="overflow-hidden">
+      <Card {...rise(0, 'overflow-hidden')}>
         <FilterBar label="Filter the dashboard" className="border-b-0">
           {fo.owners.length > 1 ? (
             <SelectField
@@ -239,7 +240,7 @@ export function DashboardView({
 
       {/* The lead (ADR-018; M14 plan 4.4): what came in this month against what fell due, and how
           many occupied units are paid up. Both are the API's figures, as before. */}
-      <HeroCard className="grid gap-x-10 gap-y-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <HeroCard className="motion-lead grid gap-x-10 gap-y-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-3" data-testid="figure-collection">
           <p className="text-sm font-medium text-hero-muted-foreground">
             Collection rate, {monthLabel(data.collectionRate.month)}
@@ -321,6 +322,7 @@ export function DashboardView({
         {received ? (
           <Figure
             testId="figure-paid-until"
+            order={1}
             title="Paid up to date"
             value={ratioText(data.paidUntilCoverage.rate)}
             detail={`${ratioCounts(data.paidUntilCoverage.rate)} occupied units paid until today or later; median ${monthsText(data.paidUntilCoverage.medianMonthsPaidAhead)} paid ahead`}
@@ -330,6 +332,7 @@ export function DashboardView({
         ) : null}
         <Figure
           testId="figure-arrears"
+          order={2}
           title="Arrears"
           value={formatMinor(data.arrears.totalMinor)}
           detail={`Earned, unpaid and past due, on ${data.arrears.leases} ${data.arrears.leases === 1 ? 'lease' : 'leases'}`}
@@ -366,6 +369,7 @@ export function DashboardView({
         </Figure>
         <Figure
           testId="figure-occupancy"
+          order={3}
           title="Occupancy"
           value={ratioText(data.occupancy.rate)}
           detail={`${ratioCounts(data.occupancy.rate)} lettable units occupied; ${data.occupancy.vacant} vacant, ${data.occupancy.underRepair} under repair`}
@@ -408,6 +412,7 @@ export function DashboardView({
         </Figure>
         <Figure
           testId="figure-rent-roll"
+          order={4}
           title="Rent roll, a month"
           value={formatMinor(data.rentRoll.totalMinor)}
           detail={`${formatMinor(data.rentRoll.rentMinor)} rent and ${formatMinor(data.rentRoll.serviceChargeMinor)} service charge on the leases in force`}
@@ -415,12 +420,14 @@ export function DashboardView({
         />
         <Figure
           testId="figure-unearned"
+          order={5}
           title="Rent paid ahead, not yet earned"
           value={formatMinor(data.unearnedRentMinor)}
           detail={unearnedDetailText(data)}
         />
         <Figure
           testId="figure-deposits"
+          order={6}
           title="Deposits held"
           value={formatMinor(data.depositsHeldMinor)}
           detail="Held for tenants; never income (BC-11)."
@@ -428,6 +435,7 @@ export function DashboardView({
         {data.arrears.dueNotStartedMinor > 0 ? (
           <Figure
             testId="figure-billed-not-started"
+            order={7}
             title="Billed, not yet due"
             value={formatMinor(data.arrears.dueNotStartedMinor)}
             detail="Billed and past its invoice date, for months not yet started (an annual invoice’s later months). Not arrears."
@@ -436,7 +444,7 @@ export function DashboardView({
       </div>
 
       {properties?.length ? (
-        <Card data-testid="figure-properties">
+        <Card data-testid="figure-properties" {...rise(4)}>
           <CardHeader
             title="Properties"
             description="Each property’s units by status, live from the register and the leases."
@@ -508,7 +516,7 @@ export function DashboardView({
 
       {lists}
 
-      <Card data-testid="figure-expiries">
+      <Card data-testid="figure-expiries" {...rise(6)}>
         <CardHeader
           title="Leases ending"
           description="By how soon they end, and whether a renewal is in hand (DA-02)."
@@ -589,9 +597,12 @@ function Figure({
   value,
   detail,
   link = null,
+  order = 1,
   children,
 }: {
   readonly testId: string;
+  /** Its place among the cards that rise after the lead on arrival (lib/motion `rise`). */
+  readonly order?: number;
   readonly title: string;
   readonly value: string;
   readonly detail: string;
@@ -599,7 +610,7 @@ function Figure({
   readonly children?: ReactNode;
 }) {
   return (
-    <Card data-testid={testId} className="flex flex-col">
+    <Card data-testid={testId} {...rise(order, 'flex flex-col')}>
       <CardBody className="flex flex-1 flex-col space-y-2">
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
         <p
@@ -632,7 +643,7 @@ export const TARGET_TONES: Record<TargetState, 'green' | 'red' | 'neutral'> = {
 export function Gate1Card({ gate1, title }: { readonly gate1: Gate1; readonly title?: string }) {
   const { timeZone } = useApp();
   return (
-    <Card data-testid="gate1">
+    <Card data-testid="gate1" {...rise(6)}>
       <CardHeader
         title={title ?? `Gate 1 measures, ${monthLabel(gate1.month)}`}
         description={gate1StatusText(gate1, (iso) => formatTime(iso, timeZone))}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
+import { forgetArrivals } from './motion';
 import { Button, type ButtonProps } from './ui/button';
 
 /** Ends this session on the server, then leaves with a full page load so nothing stale remains. */
@@ -17,6 +18,7 @@ export function SignOutButton({
     try {
       await authClient().signOut();
     } finally {
+      forgetArrivals();
       window.location.assign('/sign-in');
     }
   }

@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  ViewTransition,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -33,6 +34,7 @@ import { allowed } from '@/lib/policy';
 import { createWorkCountsStore } from '@/lib/work-counts-store';
 import { AppProvider } from './app-context';
 import { CommandPalette } from './command-palette';
+import { LeanPointer } from './motion';
 import { navFor, navSections, type NavSection } from './nav';
 import { navIcon } from './nav-icons';
 import { SignOutButton } from './sign-out-button';
@@ -79,6 +81,29 @@ export interface AppShellProps {
 }
 
 /**
+ * The bar at the left edge of the menu's current entry. In the side menu it travels to the new
+ * entry as the page changes (ADR-020 point 11): old and new share a name, and the browser carries
+ * one to the other, down the menu's edge where there is no text to pass over. The entry's white
+ * pill changes place at once, as before. A browser without view transitions, and a person who
+ * has asked for less motion, see the bar change place at once too.
+ */
+function Marker({ travels }: { readonly travels: boolean }) {
+  const mark = (
+    <span
+      aria-hidden="true"
+      className="absolute inset-y-2.5 left-0 w-1 rounded-pill bg-brand-ink"
+    />
+  );
+  return travels ? (
+    <ViewTransition name="nav-marker" share="nav-marker" default="none">
+      {mark}
+    </ViewTransition>
+  ) : (
+    mark
+  );
+}
+
+/**
  * The menu's links under their headings (M13 plan 4.4). The same list serves the sidebar and the
  * phone's sheet; only one of them is ever on screen, so tests and assistive technology find one
  * "Main" navigation.
@@ -100,6 +125,7 @@ function MainNav({
   onNavigate,
   className,
   pills = {},
+  travels = false,
 }: {
   readonly sections: readonly NavSection[];
   readonly activeHref: string | null;
@@ -109,6 +135,8 @@ function MainNav({
   readonly className?: string;
   /** M14d: counts beside entries, by the entry's link (lib/figures countPills). */
   readonly pills?: Readonly<Record<string, CountPill>>;
+  /** The side menu only: its marker travels to the new entry as the page changes (ADR-020 point 11). */
+  readonly travels?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   // The sidebar and the sheet each draw the menu, so each needs its own ids for aria-controls.
@@ -179,12 +207,7 @@ function MainNav({
                           : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
                       )}
                     >
-                      {current ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-2.5 left-0 w-1 rounded-pill bg-brand-ink"
-                        />
-                      ) : null}
+                      {current ? <Marker travels={travels} /> : null}
                       <Icon
                         aria-hidden="true"
                         className={cn(
@@ -301,6 +324,8 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
   // page once.
   return (
     <AppProvider value={context}>
+      {/* ADR-020: a link card leans toward a mouse pointer. One listener; it draws nothing. */}
+      <LeanPointer />
       <div
         className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]"
         style={brandStyle(company)}
@@ -376,6 +401,7 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
             isOpen={isOpen}
             onToggle={toggle}
             pills={pills}
+            travels
             className="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] lg:block"
           />
 
@@ -409,7 +435,12 @@ export function AppShell({ me, company, openGroups = [], children }: AppShellPro
         >
           <div className="mx-auto max-w-6xl space-y-6">
             <SubscriptionBanner company={company} timeZone={context.timeZone} />
-            {children}
+            {/* ADR-020 point 11: the page cross-fades when the address changes, and only then. The
+                key makes a new page an arrival and the old one a departure; a refresh or a list
+                loading inside a page is neither, and does not animate. */}
+            <ViewTransition key={pathname} enter="page" exit="page" default="none">
+              <div className="space-y-6">{children}</div>
+            </ViewTransition>
           </div>
         </main>
       </div>

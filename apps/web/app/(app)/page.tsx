@@ -1,5 +1,7 @@
 import { DISPLAY_STATUS_LABELS, DISPLAY_STATUSES } from '@rent/domain/portfolio';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { Arrival } from '@/components/motion';
 import { navFor } from '@/components/nav';
 import { PageHeader } from '@/components/page-header';
 import { PendingInvitations } from '@/components/pending-invitations';
@@ -8,6 +10,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { companyKindLabel, roleLabel } from '@/lib/format';
+import { arrives, FLOORS_COOKIE, floorsSeen, parseSeen, rise, SEEN_COOKIE } from '@/lib/motion';
 import { companyFeatures } from '@/lib/plan';
 import { allowed } from '@/lib/policy';
 import { totalOf } from '@/lib/register-format';
@@ -50,6 +53,10 @@ export default async function HomePage() {
     loadSetupPanel(me),
   ]);
   const ending = expiring?.ok ? expiring.data : null;
+  // ADR-020 point 10: Home's cards arrive once per sign-in. The session cookie says whether they
+  // have, so the first frame is already right (lib/motion).
+  const jar = await cookies();
+  const fresh = arrives(parseSeen(jar.get(SEEN_COOKIE)?.value), 'home');
 
   // Each dashboard figure links to the list behind it, but only to a list this person may open:
   // the same `navFor` list the menu shows, so no new policy check is made here.
@@ -74,7 +81,9 @@ export default async function HomePage() {
   );
 
   return (
-    <>
+    // One plain element round the page, with the spacing the shell gives its children: it marks
+    // the page as arriving, and moves nothing itself.
+    <Arrival name="home" fresh={fresh} lead className="space-y-6">
       <PageHeader
         title={`Welcome, ${me.name}`}
         description={
@@ -95,7 +104,11 @@ export default async function HomePage() {
       {/* M11 founder D2: invitations waiting for this person, to accept or decline. */}
       <PendingInvitations />
       {setup && me.activeCompanyId ? (
-        <SetupPanel progress={setup} companyId={me.activeCompanyId} />
+        <SetupPanel
+          progress={setup}
+          companyId={me.activeCompanyId}
+          floorsSeen={floorsSeen(jar.get(FLOORS_COOKIE)?.value, me.activeCompanyId)}
+        />
       ) : null}
       {/* Refresh is for agency admins, managers and landlords (M9 review), who manage leases. */}
       {dashboard ? (
@@ -108,7 +121,7 @@ export default async function HomePage() {
         homeLists
       )}
       {register ? (
-        <Card data-testid="register-summary">
+        <Card data-testid="register-summary" {...rise(1)}>
           <CardHeader
             title="Portfolio at a glance"
             description="Live from the register; choose a status to see those units."
@@ -145,7 +158,7 @@ export default async function HomePage() {
         </Card>
       ) : null}
       {ending ? (
-        <Card data-testid="expiring-summary">
+        <Card data-testid="expiring-summary" {...rise(2)}>
           <CardHeader
             title="Leases ending in the next 90 days"
             description={
@@ -207,6 +220,6 @@ export default async function HomePage() {
           </li>
         ))}
       </ul>
-    </>
+    </Arrival>
   );
 }
