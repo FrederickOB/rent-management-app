@@ -1,0 +1,212 @@
+@import 'tailwindcss';
+
+/*
+ * The marketing site's stylesheet (M17). Colours, corners and shadows come from packages/tokens:
+ * the root layout writes them as custom properties from the package itself, so this file only
+ * names them for Tailwind and can never hold a value of its own (ADR-017).
+ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted-foreground: var(--hero-muted-foreground);
+  --color-hero-track: var(--hero-track);
+  --color-hero-glow: var(--hero-glow);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight-edge: var(--highlight-edge);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-avatar-sand: var(--avatar-sand);
+  --color-avatar-sand-foreground: var(--avatar-sand-foreground);
+
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --ease-settle: cubic-bezier(var(--curve-settle));
+  --ease-overshoot: cubic-bezier(var(--curve-overshoot));
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.on-hero :focus-visible {
+  outline-color: var(--highlight);
+}
+
+/* ----- Surfaces ----------------------------------------------------------------------------- */
+
+/*
+ * The deep green of a hero: one flat surface. Colour and light on the page belong to the 3D
+ * scene and the product cards, not to the backgrounds around them.
+ */
+.surface-hero {
+  background: var(--hero);
+  color: var(--hero-foreground);
+}
+
+/* A product card set over a scene: a plain raised card with a hairline and a soft shadow. */
+.raised {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 0 0 1px rgb(14 27 24 / 0.06),
+    0 8px 24px rgb(14 27 24 / 0.12);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* A sample-data stamp on product cards: the figures are illustrations, not results. */
+.sample-tag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* ----- Motion (M17 plan 3.5) ---------------------------------------------------------------- */
+/*
+ * Only transform and opacity move, on the tokens' durations and the one settle curve. Under
+ * "reduce motion" every rule in this block is switched off by the one rule at its end.
+ */
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The hero's words arrive once, in order, on first paint. The only entrance on load. */
+.arrive {
+  animation: arrive var(--duration-slow) var(--ease-settle) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/*
+ * A section's heading and its content fade up as they scroll into view, scrubbed by the scroll.
+ * Browsers without scroll-driven animations show them at rest: nothing waits for script.
+ */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: arrive linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 20%;
+  }
+}
+
+/* A press sinks a little; a hover only changes colour. */
+.press {
+  transition:
+    transform var(--duration-fast) var(--ease-settle),
+    background-color var(--duration-fast) var(--ease-settle),
+    color var(--duration-fast) var(--ease-settle),
+    box-shadow var(--duration-fast) var(--ease-settle);
+}
+
+.press:active {
+  transform: scale(0.98);
+}
+
+/* The primary action: the brand gold, and the only gold control on a screen. */
+.btn-gold {
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+}
+
+.btn-gold:hover {
+  box-shadow: inset 0 0 0 999px rgb(42 26 0 / 0.08);
+}
+
+/* The how-it-works frames cross-fade as their step comes into view (components/steps.tsx). */
+.frame {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-settle);
+}
+
+.frame[data-current] {
+  opacity: 1;
+}
+
+/* The live scene fades in over its still once its first frame is drawn (components/hero-3d.tsx). */
+.scene-canvas {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-settle);
+}
+
+.scene-canvas[data-ready] {
+  opacity: 1;
+}
+
+/* The mobile menu fades down into place. */
+.menu-panel {
+  animation: arrive var(--duration-base) var(--ease-settle) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .frame:not([data-current]) {
+    opacity: 0;
+  }
+}

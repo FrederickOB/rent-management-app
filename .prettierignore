@@ -17,3 +17,5 @@ BUILD_PLAYBOOK.md
 CLAUDE.md
 next-env.d.ts
 .vitest/
+apps/marketing/out/
+apps/marketing/.next-scenes/

@@ -1,0 +1,5 @@
+out/
+.stills-tmp/
+.next-scenes/
+test-results/
+playwright-report/
