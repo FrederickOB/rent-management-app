@@ -46,6 +46,7 @@ pnpm dev
 | API                                                 | http://localhost:3700 (`/health/ready`) |
 | Web: landlord, manager and admin app                | http://localhost:3701                   |
 | Links: no-login secure pages                        | http://localhost:3702                   |
+| Marketing site (add `?scene=live` to force the 3D)  | http://localhost:3703                   |
 | Expo dev server: the tenant app and its web build   | http://localhost:8081                   |
 | Fake providers inbox: SMS sign-in codes appear here | http://localhost:4010                   |
 | Mailpit: every email the apps send                  | http://localhost:8025 (SMTP on 1025)    |

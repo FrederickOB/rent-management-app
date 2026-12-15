@@ -303,6 +303,9 @@ export function createConfig({ repoRoot }) {
         'packages/db/migrations/**',
         'apps/tenant/ios/**',
         'apps/tenant/android/**',
+        // M17: the marketing site's static export and the still renderer's own dev build.
+        'apps/marketing/out/**',
+        'apps/marketing/.next-scenes/**',
       ],
     },
     js.configs.recommended,
