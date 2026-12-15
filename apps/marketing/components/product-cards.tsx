@@ -65,7 +65,7 @@ export function PaymentCard({
         </p>
         <SampleTag />
       </div>
-      <p className="font-display mt-2 text-[1.75rem] leading-none tabular-nums">GH₵1,500.00</p>
+      <p className="font-display mt-2 text-[1.5rem] leading-none tabular-nums">GH₵1,500.00</p>
       <p className="mt-2">
         <UnitCode code="ACC-OSU-B1-07" />
       </p>
@@ -95,7 +95,7 @@ export function PaidUntilCard({
         <p className="text-sm text-hero-muted-foreground">Paid until</p>
         <SampleTag tone="hero" />
       </div>
-      <p className="font-display mt-2 text-[1.75rem] leading-none tabular-nums">14 Mar 2027</p>
+      <p className="font-display mt-2 text-[1.5rem] leading-none tabular-nums">14 Mar 2027</p>
       <div className="mt-4 h-1.5 rounded-full bg-hero-track">
         <div className="h-1.5 w-2/3 rounded-full bg-highlight" />
       </div>

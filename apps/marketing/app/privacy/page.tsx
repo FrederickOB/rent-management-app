@@ -19,8 +19,8 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main id="main" className="mx-auto max-w-3xl px-5 pt-28 pb-24 md:px-8 md:pt-36">
         <h1
-          className="font-display text-4xl tracking-tight md:text-5xl"
-          style={{ fontWeight: 600 }}
+          className="font-display text-3xl tracking-tight md:text-4xl"
+          style={{ fontWeight: 500 }}
         >
           Privacy on this website
         </h1>
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         </p>
         <div className="mt-10 space-y-8 text-[1.05rem] leading-relaxed">
           <section>
-            <h2 className="font-display text-2xl" style={{ fontWeight: 600 }}>
+            <h2 className="font-display text-xl" style={{ fontWeight: 500 }}>
               No cookies, no tracking
             </h2>
             <p className="mt-2">
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
             </p>
           </section>
           <section>
-            <h2 className="font-display text-2xl" style={{ fontWeight: 600 }}>
+            <h2 className="font-display text-xl" style={{ fontWeight: 500 }}>
               Nothing you type is kept here
             </h2>
             <p className="mt-2">
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
             </p>
           </section>
           <section>
-            <h2 className="font-display text-2xl" style={{ fontWeight: 600 }}>
+            <h2 className="font-display text-xl" style={{ fontWeight: 500 }}>
               Questions
             </h2>
             <p className="mt-2">

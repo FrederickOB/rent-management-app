@@ -1,4 +1,4 @@
-import { Bricolage_Grotesque, Geist_Mono, Inter } from 'next/font/google';
+import { Fragment_Mono, Reddit_Sans, Unbounded } from 'next/font/google';
 import {
   cssColourVariables,
   cssDeclarations,
@@ -15,18 +15,22 @@ import './globals.css';
  * Fonts are downloaded at build time and served from this site (M17 decision 5): no request to
  * Google from a visitor's browser.
  */
-const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const bricolage = Bricolage_Grotesque({
+/*
+ * Unbounded for headlines, Reddit Sans for text, Fragment Mono for unit codes and references.
+ * Each one draws the cedi sign (GH₵) itself, so a figure never mixes in a fallback font.
+ */
+const text = Reddit_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-text' });
+const heading = Unbounded({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-bricolage',
-  weight: ['500', '600', '700', '800'],
+  variable: '--font-heading',
+  weight: ['500'],
 });
-const mono = Geist_Mono({
+const mono = Fragment_Mono({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-geist-mono',
-  weight: ['400', '500'],
+  variable: '--font-code',
+  weight: '400',
 });
 
 const curve = (points: readonly number[]) => points.join(', ');
@@ -75,7 +79,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
   return (
-    <html lang="en-GH" className={`${inter.variable} ${bricolage.variable} ${mono.variable}`}>
+    <html lang="en-GH" className={`${text.variable} ${heading.variable} ${mono.variable}`}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: tokens }} />
       </head>

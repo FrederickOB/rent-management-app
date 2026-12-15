@@ -53,8 +53,8 @@ export function Steps({
               Step {i + 1}
             </p>
             <h3
-              className="font-display mt-2 text-xl text-foreground md:text-2xl"
-              style={{ fontWeight: 600 }}
+              className="font-display mt-2 text-lg text-foreground md:text-xl"
+              style={{ fontWeight: 500 }}
             >
               {step.title}
             </h3>

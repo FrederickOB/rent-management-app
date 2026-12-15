@@ -40,9 +40,9 @@
   --radius-card: var(--radius-card);
   --radius-sheet: var(--radius-sheet);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --ease-settle: cubic-bezier(var(--curve-settle));
   --ease-overshoot: cubic-bezier(var(--curve-overshoot));

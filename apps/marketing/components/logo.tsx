@@ -22,8 +22,8 @@ export function Logo({ tone = 'light' }: { readonly tone?: 'light' | 'hero' }) {
     <span className="inline-flex items-center gap-2.5">
       <LogoMark />
       <span
-        className={`font-display text-[1.125rem] whitespace-nowrap ${tone === 'hero' ? 'text-white' : 'text-foreground'}`}
-        style={{ fontWeight: 600 }}
+        className={`font-display text-base whitespace-nowrap ${tone === 'hero' ? 'text-white' : 'text-foreground'}`}
+        style={{ fontWeight: 500 }}
       >
         {site.name}
       </span>

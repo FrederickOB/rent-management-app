@@ -13,8 +13,8 @@ export default function NotFound() {
         <div>
           <p className="font-mono text-sm text-primary">404</p>
           <h1
-            className="font-display mt-3 text-4xl tracking-tight md:text-5xl"
-            style={{ fontWeight: 600 }}
+            className="font-display mt-3 text-3xl tracking-tight md:text-4xl"
+            style={{ fontWeight: 500 }}
           >
             This unit isn’t on the register.
           </h1>

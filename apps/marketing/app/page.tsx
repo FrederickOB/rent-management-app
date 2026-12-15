@@ -50,8 +50,8 @@ function SectionTitle({
         </p>
       )}
       <h2
-        className={`font-display text-balance mt-3 text-[2rem] leading-[1.1] tracking-[-0.02em] md:text-[2.75rem] ${tone === 'hero' ? 'text-white' : 'text-foreground'}`}
-        style={{ fontWeight: 600 }}
+        className={`font-display text-balance mt-3 text-[1.625rem] leading-[1.15] tracking-[-0.01em] md:text-[2.25rem] ${tone === 'hero' ? 'text-white' : 'text-foreground'}`}
+        style={{ fontWeight: 500 }}
       >
         {title}
       </h2>
@@ -106,8 +106,8 @@ export default function HomePage() {
                 {hero.eyebrow} · <span className="text-white">Pilot open</span>
               </p>
               <h1
-                className="font-display arrive text-balance mt-5 text-[2.75rem] leading-[1.02] tracking-[-0.03em] text-white sm:text-6xl lg:text-[4.5rem]"
-                style={{ fontWeight: 600, '--i': 1 } as React.CSSProperties}
+                className="font-display arrive text-balance mt-5 text-[2.125rem] leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.5rem]"
+                style={{ fontWeight: 500, '--i': 1 } as React.CSSProperties}
               >
                 {hero.title}
               </h1>
@@ -152,7 +152,7 @@ export default function HomePage() {
                 <div className={`overflow-hidden rounded-[var(--radius-card)] ${PANEL}`}>
                   <Illustration name={item.scene} sizes="(min-width: 768px) 33vw, 100vw" />
                 </div>
-                <h3 className="font-display mt-5 text-xl" style={{ fontWeight: 600 }}>
+                <h3 className="font-display mt-5 text-lg" style={{ fontWeight: 500 }}>
                   {item.title}
                 </h3>
                 <p className="mt-2 leading-relaxed text-muted-foreground">{item.body}</p>
@@ -187,10 +187,7 @@ export default function HomePage() {
             <article className="grid overflow-hidden rounded-[var(--radius-sheet)] border border-border bg-card md:grid-cols-2 lg:col-span-4">
               <div className="flex flex-col justify-between gap-8 p-6 md:p-8">
                 <div>
-                  <h3
-                    className="font-display text-2xl md:text-[1.75rem]"
-                    style={{ fontWeight: 600 }}
-                  >
+                  <h3 className="font-display text-xl md:text-2xl" style={{ fontWeight: 500 }}>
                     {features.paidUntil.title}
                   </h3>
                   <p className="mt-3 leading-relaxed text-muted-foreground">
@@ -223,7 +220,7 @@ export default function HomePage() {
             />
             <article className="flex flex-col gap-6 rounded-[var(--radius-sheet)] border border-border bg-card p-6 lg:col-span-2">
               <div>
-                <h3 className="font-display text-xl" style={{ fontWeight: 600 }}>
+                <h3 className="font-display text-lg" style={{ fontWeight: 500 }}>
                   {features.statements.title}
                 </h3>
                 <p className="mt-2 leading-relaxed text-muted-foreground">
@@ -236,7 +233,7 @@ export default function HomePage() {
             </article>
             <article className="grid items-center gap-6 rounded-[var(--radius-sheet)] border border-border bg-card p-6 md:grid-cols-2 md:p-8 lg:col-span-6">
               <div>
-                <h3 className="font-display text-2xl" style={{ fontWeight: 600 }}>
+                <h3 className="font-display text-xl" style={{ fontWeight: 500 }}>
                   {features.repairs.title}
                 </h3>
                 <p className="mt-2 max-w-md leading-relaxed text-muted-foreground">
@@ -285,7 +282,7 @@ export default function HomePage() {
                 key={o.title}
                 className="grid gap-2 py-6 md:grid-cols-[1fr_2fr] md:gap-8 md:py-8"
               >
-                <dt className="font-display text-xl md:text-2xl" style={{ fontWeight: 600 }}>
+                <dt className="font-display text-lg md:text-xl" style={{ fontWeight: 500 }}>
                   {o.title}
                   {'later' in o && o.later && (
                     <span className="ml-3 align-middle font-sans text-sm font-normal text-muted-foreground">
@@ -332,7 +329,7 @@ export default function HomePage() {
           <div className="reveal mt-12 grid divide-y divide-border rounded-[var(--radius-sheet)] border border-border bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
             {pricing.tiers.map((t) => (
               <article key={t.name} className="p-6 md:p-8">
-                <h3 className="font-display text-2xl" style={{ fontWeight: 600 }}>
+                <h3 className="font-display text-xl" style={{ fontWeight: 500 }}>
                   {t.name}
                 </h3>
                 <p className="mt-2 text-sm text-muted-foreground">{t.for}</p>
@@ -383,8 +380,8 @@ export default function HomePage() {
         <section className="border-t border-border">
           <div className="reveal mx-auto max-w-3xl px-5 py-24 text-center md:px-8 md:py-32">
             <h2
-              className="font-display text-balance text-4xl leading-[1.08] tracking-[-0.03em] md:text-[3.25rem]"
-              style={{ fontWeight: 600 }}
+              className="font-display text-balance text-3xl leading-[1.12] tracking-[-0.01em] md:text-[2.5rem]"
+              style={{ fontWeight: 500 }}
             >
               {closing.title}
             </h2>
@@ -423,7 +420,7 @@ function FeatureCard({
         <Illustration name={scene} sizes="(min-width: 1024px) 400px, 100vw" />
       </div>
       <div className="p-6">
-        <h3 className="font-display text-xl" style={{ fontWeight: 600 }}>
+        <h3 className="font-display text-lg" style={{ fontWeight: 500 }}>
           {title}
         </h3>
         <p className="mt-2 leading-relaxed text-muted-foreground">{body}</p>

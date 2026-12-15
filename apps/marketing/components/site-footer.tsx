@@ -11,7 +11,7 @@ export function SiteFooter() {
           <div>
             <Logo tone="hero" />
             <p
-              className="font-display mt-6 max-w-sm text-xl leading-snug text-white"
+              className="font-display mt-6 max-w-sm text-balance text-lg leading-snug text-white"
               style={{ fontWeight: 500 }}
             >
               {site.tagline}

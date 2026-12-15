@@ -21,8 +21,8 @@ export default function PilotPage() {
           <div>
             <p className="arrive text-sm font-medium text-primary">{pilot.eyebrow}</p>
             <h1
-              className="font-display arrive text-balance mt-3 text-[2.6rem] leading-[1.05] tracking-[-0.03em] md:text-6xl"
-              style={{ fontWeight: 600, '--i': 1 } as React.CSSProperties}
+              className="font-display arrive text-balance mt-3 text-[2.125rem] leading-[1.08] tracking-[-0.03em] md:text-5xl"
+              style={{ fontWeight: 500, '--i': 1 } as React.CSSProperties}
             >
               {pilot.title}
             </h1>
@@ -71,7 +71,7 @@ export default function PilotPage() {
         <section className="border-t border-border bg-card">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 lg:grid-cols-[1fr_1.5fr]">
             <div className="reveal">
-              <h2 className="font-display text-3xl" style={{ fontWeight: 600 }}>
+              <h2 className="font-display text-2xl" style={{ fontWeight: 500 }}>
                 {pilot.forWho.title}
               </h2>
               <ul className="mt-6 space-y-3">
@@ -97,7 +97,7 @@ export default function PilotPage() {
               </ul>
             </div>
             <div>
-              <h2 className="font-display reveal text-3xl" style={{ fontWeight: 600 }}>
+              <h2 className="font-display reveal text-2xl" style={{ fontWeight: 500 }}>
                 {pilot.next.title}
               </h2>
               <ol className="mt-6 grid gap-4 md:grid-cols-3">
