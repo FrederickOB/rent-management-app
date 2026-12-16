@@ -104,13 +104,13 @@ export default function HomePage() {
                 className="arrive text-sm text-hero-muted-foreground"
                 style={{ '--i': 0 } as React.CSSProperties}
               >
-                {hero.eyebrow} · <ParticleWords text="Pilot open" className="text-white" />
+                {hero.eyebrow} · <span className="text-white">Pilot open</span>
               </p>
               <h1
                 className="font-display arrive text-balance mt-5 text-[2.125rem] leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.5rem]"
                 style={{ fontWeight: 500, '--i': 1 } as React.CSSProperties}
               >
-                {hero.title}
+                <ParticleWords text={hero.title} />
               </h1>
               <p
                 className="arrive text-pretty mt-6 max-w-lg text-lg leading-relaxed text-hero-muted-foreground md:text-xl md:leading-relaxed"

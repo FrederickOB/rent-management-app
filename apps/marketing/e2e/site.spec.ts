@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { hero } from '../content/home';
 import { PLACEHOLDER_WHATSAPP, site } from '../site.config';
 
 const PAGES = ['/', '/pilot/', '/privacy/'];
@@ -49,14 +50,14 @@ test.describe('M17 marketing site', () => {
     await expect(page.locator('[data-hero-scene="still"] img')).toBeVisible();
   });
 
-  test('ADR-021 (amended 2026-12-16): "Pilot open" gathers once, then is plain text with no canvas', async ({
+  test('ADR-021 (amended 2026-12-16): the hero title gathers once, then is plain text with no canvas', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    // Note any canvas that ever appears in the eyebrow: the particles come and go within 800 ms.
+    // Note any canvas that ever appears in the title: the particles come and go within 800 ms.
     await page.addInitScript(() => {
       new MutationObserver(() => {
-        if (document.querySelector('main p canvas'))
+        if (document.querySelector('main h1 canvas'))
           (window as unknown as { sawParticles: boolean }).sawParticles = true;
       }).observe(document, { childList: true, subtree: true });
     });
@@ -64,12 +65,13 @@ test.describe('M17 marketing site', () => {
     await page.waitForFunction(
       () => (window as unknown as { sawParticles?: boolean }).sawParticles,
     );
-    const eyebrow = page.locator('main p').first();
-    // The particles last 800 ms (the motion limit in packages/tokens), then the canvas goes. The
+    const title = page.locator('main h1');
+    // The particles last 800 ms (the motion limit in packages/tokens), then the canvases go. The
     // wait is longer than that because a busy runner, drawing the 3D hero in software, delays timers.
-    await expect(eyebrow.locator('canvas')).toHaveCount(0, { timeout: 10_000 });
-    await expect(eyebrow).toHaveText(/· Pilot open$/);
-    await expect(page.getByText('Pilot open', { exact: true })).toHaveCount(1);
+    await expect(title.locator('canvas')).toHaveCount(0, { timeout: 10_000 });
+    await expect(
+      page.getByRole('heading', { level: 1, name: hero.title, exact: true }),
+    ).toBeVisible();
   });
 
   test('every illustration on the home page is a still with words', async ({ page }) => {

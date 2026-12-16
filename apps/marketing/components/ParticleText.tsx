@@ -664,8 +664,9 @@ const ParticleText = ({
 
       const left = Math.ceil(metrics.actualBoundingBoxLeft || 0);
       const right = Math.ceil(metrics.actualBoundingBoxRight || metrics.width);
-      const ascent = Math.ceil(metrics.actualBoundingBoxAscent || resolvedSize * 0.78);
-      const descent = Math.ceil(metrics.actualBoundingBoxDescent || resolvedSize * 0.22);
+      // The font's ascent and descent, not this text's ink, so separate words share one baseline.
+      const ascent = Math.ceil(metrics.fontBoundingBoxAscent || resolvedSize * 0.78);
+      const descent = Math.ceil(metrics.fontBoundingBoxDescent || resolvedSize * 0.22);
       const padding = Math.max(12, Math.ceil(resolvedSize * 0.08));
       const textWidth = Math.max(1, left + right);
       const textHeight = Math.max(1, ascent + descent);
