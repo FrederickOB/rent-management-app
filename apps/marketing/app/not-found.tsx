@@ -1,5 +1,5 @@
 import { ButtonLink } from '../components/button';
-import { Illustration } from '../components/illustration';
+import { SceneSlot } from '../components/scene-slot';
 import { SiteHeader } from '../components/site-header';
 
 export default function NotFound() {
@@ -25,7 +25,7 @@ export default function NotFound() {
             Back to the home page
           </ButtonLink>
         </div>
-        <Illustration name="problem-notice" sizes="(min-width: 768px) 480px, 100vw" />
+        <SceneSlot name="problem-notice" sizes="(min-width: 768px) 480px, 100vw" />
       </main>
     </>
   );

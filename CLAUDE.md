@@ -38,7 +38,7 @@ apps/
   web/             Next.js: landlord and manager app, platform admin console
   links/           Next.js: no-login secure pages (pay, sign lease, sign notice, renewal offer, artisan job sheet)
   tenant/          Expo: tenant app for iOS, Android and web
-  marketing/       Next.js static export: the public marketing site, with one live 3D scene (ADR-021)
+  marketing/       Next.js static export: the public marketing site, its 3D illustrations live on one shared canvas (ADR-021)
   fake-providers/  local fakes for payments, WhatsApp, SMS, email, push, identity and address lookup
 packages/
   domain/          pure business logic: money, posting rules, allocation, paid-until, tax, dates, state machines

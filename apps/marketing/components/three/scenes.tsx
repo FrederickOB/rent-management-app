@@ -4,6 +4,7 @@ import { ContactShadows } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { Bob, Glide, Spin, Sway } from './motion';
 import { clay } from './palette';
 import type { SceneName } from './scene-meta';
 import {
@@ -29,9 +30,10 @@ import {
 
 /**
  * The named 3D illustrations of the site (M17 plan 3.2). Each is drawn twice from the same code:
- * live in the browser (only the hero, ADR-021 point 2), and as a still that
+ * live in the browser (every scene, ADR-021 as amended 2026-12-16), and as a still that
  * scripts/render-stills.mjs photographs at build time. `live` is false for a still: everything is
- * drawn in its final, most telling pose, and nothing moves.
+ * drawn in its final, most telling pose, and nothing moves. The movement wrappers (motion.tsx) are
+ * plain groups in a still, so the photographs are unchanged.
  */
 
 type Vec3 = readonly [number, number, number];
@@ -95,6 +97,9 @@ const START = 0.7;
 const GAP = 1.35;
 const FLY = 1.0;
 const GLIDE = 0.8;
+/** The last coin lands, the lit windows hold for a moment, then a new month begins. */
+const HOLD = 3.2;
+const CYCLE = START + (ARRIVING.length - 1) * GAP + FLY + GLIDE + HOLD;
 
 function arc(to: THREE.Vector3): THREE.QuadraticBezierCurve3 {
   const from = new THREE.Vector3(PHONE_AT[0] + 0.1, PHONE_AT[1] + 0.9, PHONE_AT[2]);
@@ -145,11 +150,12 @@ function HeroCity({ live }: { readonly live: boolean }) {
   const flying = useRef<(THREE.Group | null)[]>([]);
   const gliding = useRef<(THREE.Group | null)[]>([]);
   const [arrived, setArrived] = useState(live ? 0 : ARRIVING.length);
-  const [floatOn, setFloatOn] = useState(live);
 
   useFrame(({ clock }) => {
     if (!live) return;
-    const t = clock.elapsedTime;
+    // Rent arrives for the month, unit by unit, and then the next month begins (ADR-021, amended
+    // 2026-12-16: the scene keeps moving while it is on screen).
+    const t = clock.elapsedTime % CYCLE;
     let count = 0;
     ARRIVING.forEach((_, i) => {
       const begin = START + i * GAP;
@@ -171,7 +177,6 @@ function HeroCity({ live }: { readonly live: boolean }) {
       if (f >= 1) count += 1;
     });
     if (count !== arrived) setArrived(count);
-    if (floatOn && t > 20) setFloatOn(false);
   });
 
   const litNow = new Set(PAID_BEFORE);
@@ -207,7 +212,7 @@ function HeroCity({ live }: { readonly live: boolean }) {
       <Palm position={[4.1, 0, -2.85]} height={2.3} lean={-0.08} />
 
       {/* A tenant's phone at the kerb, paying */}
-      <Float active={live && floatOn} amplitude={0.05} speed={1.4}>
+      <Float active={live} amplitude={0.05} speed={1.4}>
         <Phone position={PHONE_AT} rotation={[-0.08, 0.55, 0.04]} scale={0.95}>
           <PayScreen />
         </Phone>
@@ -296,7 +301,8 @@ function MonthTile({
   );
 }
 
-function Padlock() {
+/** A padlock that opens only with two keys. Live, the keys turn a little in their locks. */
+function Padlock({ live }: { readonly live: boolean }) {
   return (
     <group>
       <mesh position={[0, 1.25, 0]} castShadow>
@@ -320,17 +326,22 @@ function Padlock() {
           <Drum radius={0.09} height={0.04} rotation={[Math.PI / 2, 0, 0]} color={clay.ink} />
           {/* the key in it */}
           <group rotation={[0, 0, i === 0 ? 0.25 : -0.15]}>
-            <Drum
-              radius={0.04}
-              height={0.5}
-              position={[0, 0, 0.25]}
-              rotation={[Math.PI / 2, 0, 0]}
-              color={i === 0 ? clay.mint : clay.gold}
-            />
-            <mesh position={[0, 0, 0.62]} castShadow>
-              <torusGeometry args={[0.16, 0.06, 12, 32]} />
-              <meshStandardMaterial color={i === 0 ? clay.evergreen : clay.gold} roughness={0.5} />
-            </mesh>
+            <Sway live={live} axis="z" amount={0.22} speed={1.3} phase={i * Math.PI}>
+              <Drum
+                radius={0.04}
+                height={0.5}
+                position={[0, 0, 0.25]}
+                rotation={[Math.PI / 2, 0, 0]}
+                color={i === 0 ? clay.mint : clay.gold}
+              />
+              <mesh position={[0, 0, 0.62]} castShadow>
+                <torusGeometry args={[0.16, 0.06, 12, 32]} />
+                <meshStandardMaterial
+                  color={i === 0 ? clay.evergreen : clay.gold}
+                  roughness={0.5}
+                />
+              </mesh>
+            </Sway>
           </group>
         </group>
       ))}
@@ -436,10 +447,10 @@ function TenantScreen() {
 }
 
 function Spreadsheet({
-  position,
+  position = [0, 0, 0],
   rotation = [0, 0, 0],
 }: {
-  readonly position: Vec3;
+  readonly position?: Vec3;
   readonly rotation?: Vec3;
 }) {
   return (
@@ -506,30 +517,40 @@ export const drawings = {
   'problem-cash': {
     camera: { position: [3.6, 3.9, 6.0], target: [0.15, 0.55, -0.2], fov: 30 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <NoteBundle position={[-0.1, 0, 0.1]} rotation={[0, 0.35, 0]} layers={7} />
-        <Block
-          size={[1.1, 0.03, 0.55]}
-          position={[0.95, 0.6, -0.15]}
-          rotation={[0.35, 0.7, 0.25]}
-          color="#6DBB98"
-          radius={0.012}
-        />
-        <Block
-          size={[1.0, 0.03, 0.5]}
-          position={[1.35, 1.05, -0.55]}
-          rotation={[0.7, 0.3, -0.25]}
-          color="#5FAE8C"
-          radius={0.012}
-        />
-        <Block
-          size={[0.9, 0.03, 0.45]}
-          position={[1.6, 1.45, -0.95]}
-          rotation={[0.25, 1.0, 0.5]}
-          color="#6DBB98"
-          radius={0.012}
-        />
+        {/* three notes drifting away, and they keep drifting */}
+        {(
+          [
+            {
+              at: [0.95, 0.6, -0.15],
+              turn: [0.35, 0.7, 0.25],
+              size: [1.1, 0.03, 0.55],
+              color: '#6DBB98',
+            },
+            {
+              at: [1.35, 1.05, -0.55],
+              turn: [0.7, 0.3, -0.25],
+              size: [1.0, 0.03, 0.5],
+              color: '#5FAE8C',
+            },
+            {
+              at: [1.6, 1.45, -0.95],
+              turn: [0.25, 1.0, 0.5],
+              size: [0.9, 0.03, 0.45],
+              color: '#6DBB98',
+            },
+          ] as const
+        ).map((note, i) => (
+          <group key={i} position={[...note.at]}>
+            <Bob live={live} amplitude={0.07} speed={1.1} phase={i * 1.3}>
+              <Sway live={live} axis="z" amount={0.14} speed={1.4} phase={i * 0.9}>
+                <Block size={note.size} rotation={note.turn} color={note.color} radius={0.012} />
+              </Sway>
+            </Bob>
+          </group>
+        ))}
         <ReceiptBook position={[-1.25, 0, 0.55]} rotation={[0, -0.4, 0]} />
       </group>
     ),
@@ -537,17 +558,19 @@ export const drawings = {
   'problem-advance': {
     camera: { position: [3.4, 2.8, 5.2], target: [0.45, 0.45, -0.2], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <CoinStack count={14} position={[-1.35, 0, 0.4]} />
+        {/* the months rise and fall in turn, and none of them says which is paid */}
         {Array.from({ length: 6 }, (_, i) => (
-          <MonthTile
-            key={i}
-            position={[-0.55 + i * 0.5, 0, -0.05 - i * 0.22]}
-            rotation={[0, -0.35, 0]}
-            color={clay.concrete}
-            top={clay.concreteShade}
-          />
+          <Bob key={i} live={live} amplitude={0.05} speed={1.8} phase={-i * 0.7}>
+            <MonthTile
+              position={[-0.55 + i * 0.5, 0, -0.05 - i * 0.22]}
+              rotation={[0, -0.35, 0]}
+              color={clay.concrete}
+              top={clay.concreteShade}
+            />
+          </Bob>
         ))}
       </group>
     ),
@@ -555,7 +578,7 @@ export const drawings = {
   'problem-notice': {
     camera: { position: [3.4, 2.9, 5.8], target: [0, 0.95, 0], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <Block
           size={[2.2, 0.16, 1.2]}
@@ -577,14 +600,21 @@ export const drawings = {
           rotation={[Math.PI / 2, 0, 0]}
           color={clay.gold}
         />
-        <Envelope position={[0.2, 0.2, 0.45]} rotation={[-Math.PI / 2, 0, 0.35]} scale={0.6} />
+        {/* the envelope stirs on the step, unopened */}
+        <group position={[0.2, 0.2, 0.45]}>
+          <Bob live={live} amplitude={0.025} speed={1.3}>
+            <Sway live={live} axis="y" amount={0.12} speed={0.7}>
+              <Envelope rotation={[-Math.PI / 2, 0, 0.35]} scale={0.6} />
+            </Sway>
+          </Bob>
+        </group>
       </group>
     ),
   },
   'step-register': {
     camera: { position: [7.2, 6.4, 8.8], target: [0.1, 1.35, -0.5], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <CompoundHouse position={[-0.6, 0, 0.6]} lit={(i) => (i % 2 === 0 ? 1 : 0)} />
         <Building
@@ -595,24 +625,33 @@ export const drawings = {
           built={0.67}
           lit={(i) => (i % 3 === 0 ? 1 : 0)}
         />
-        <Block
-          size={[2.18, 0.82, 2.7]}
-          position={[2.0, 3.9, -1.6]}
-          color={clay.sand}
-          radius={0.04}
-        />
-        <Spreadsheet position={[-2.5, 1.4, -1.0]} rotation={[-0.15, 0.6, 0.05]} />
+        {/* the top floor being lowered into place */}
+        <Bob live={live} amplitude={0.22} speed={0.9}>
+          <Block
+            size={[2.18, 0.82, 2.7]}
+            position={[2.0, 3.9, -1.6]}
+            color={clay.sand}
+            radius={0.04}
+          />
+        </Bob>
+        <group position={[-2.5, 1.4, -1.0]}>
+          <Bob live={live} amplitude={0.06} speed={1.1} phase={1}>
+            <Spreadsheet rotation={[-0.15, 0.6, 0.05]} />
+          </Bob>
+        </group>
       </group>
     ),
   },
   'step-pay': {
     camera: { position: [4.6, 3.8, 7.2], target: [0.35, 1.3, -0.4], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
-        <Phone position={[-0.9, 1.05, 0.5]} rotation={[-0.1, 0.45, 0.03]}>
-          <PayScreen />
-        </Phone>
+        <Float active={live} amplitude={0.05} speed={1.4}>
+          <Phone position={[-0.9, 1.05, 0.5]} rotation={[-0.1, 0.45, 0.03]}>
+            <PayScreen />
+          </Phone>
+        </Float>
         <Building
           position={[1.5, 0, -1.2]}
           floors={2}
@@ -620,34 +659,55 @@ export const drawings = {
           shops={false}
           lit={(i) => (i === 1 || i === 5 ? 1 : 0)}
         />
-        <Coin position={[-0.2, 2.35, 0.1]} rotation={[Math.PI / 2, 0.4, 0.3]} />
-        <Coin position={[0.45, 2.75, -0.35]} rotation={[Math.PI / 2.3, 0.1, -0.2]} />
-        <Coin position={[1.05, 2.6, -0.75]} rotation={[Math.PI / 2, -0.3, 0.1]} />
+        {/* coins on their way from the phone, spinning */}
+        {(
+          [
+            { at: [-0.2, 2.35, 0.1], turn: [Math.PI / 2, 0.4, 0.3] },
+            { at: [0.45, 2.75, -0.35], turn: [Math.PI / 2.3, 0.1, -0.2] },
+            { at: [1.05, 2.6, -0.75], turn: [Math.PI / 2, -0.3, 0.1] },
+          ] as const
+        ).map((coin, i) => (
+          <group key={i} position={[...coin.at]}>
+            <Bob live={live} amplitude={0.08} speed={1.6} phase={i * 1.1}>
+              <Spin live={live} speed={2.2 + i * 0.4}>
+                <Coin rotation={coin.turn} />
+              </Spin>
+            </Bob>
+          </group>
+        ))}
       </group>
     ),
   },
   'step-receipt': {
     camera: { position: [3.0, 2.6, 5.0], target: [0.1, 1.0, 0], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <Phone position={[-0.6, 1.05, 0.4]} rotation={[-0.08, 0.4, 0.02]}>
           <ChatScreen />
         </Phone>
-        <Sheet
-          size={[1.0, 1.3]}
-          position={[0.95, 1.4, -0.4]}
-          rotation={[0.05, -0.3, 0.1]}
-          lines={5}
-        />
-        <Tick position={[1.35, 0.85, -0.05]} scale={0.8} rotation={[0, -0.3, 0]} />
+        <Bob live={live} amplitude={0.07} speed={1.2}>
+          <Sheet
+            size={[1.0, 1.3]}
+            position={[0.95, 1.4, -0.4]}
+            rotation={[0.05, -0.3, 0.1]}
+            lines={5}
+          />
+        </Bob>
+        <group position={[1.35, 0.85, -0.05]}>
+          <Bob live={live} amplitude={0.05} speed={1.2} phase={1.4}>
+            <Sway live={live} axis="y" amount={0.35} speed={1}>
+              <Tick scale={0.8} rotation={[0, -0.3, 0]} />
+            </Sway>
+          </Bob>
+        </group>
       </group>
     ),
   },
   'paid-until': {
     camera: { position: [2.4, 3.6, 6.6], target: [0.3, 0.35, -0.3], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <CoinStack count={10} position={[-1.65, 0, 0.55]} />
         {Array.from({ length: 6 }, (_, i) => {
@@ -663,14 +723,21 @@ export const drawings = {
                 top={clay.mint}
               />
             );
-          return (
+          const tile = (
             <MonthTile
-              key={i}
               position={[x, 0, z]}
               rotation={[0, -0.3, 0]}
               color={i === 2 ? clay.white : clay.evergreen}
               top={i === 2 ? clay.gold : clay.deep}
             />
+          );
+          // The current month lifts a little: this is the one the rent has paid up to.
+          return i === 2 ? (
+            <Bob key={i} live={live} amplitude={0.07} speed={1.6}>
+              {tile}
+            </Bob>
+          ) : (
+            <group key={i}>{tile}</group>
           );
         })}
       </group>
@@ -679,9 +746,9 @@ export const drawings = {
   'cash-control': {
     camera: { position: [3.0, 2.8, 5.4], target: [0.05, 0.65, 0.1], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
-        <Padlock />
+        <Padlock live={live} />
         <NoteBundle position={[1.45, 0, 0.5]} rotation={[0, -0.6, 0]} layers={5} />
         <ReceiptBook position={[-1.5, 0, 0.55]} rotation={[0, 0.5, 0]} />
       </group>
@@ -690,26 +757,28 @@ export const drawings = {
   notice: {
     camera: { position: [3.2, 2.9, 5.6], target: [0.35, 0.85, 0.1], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
-        <Sheet
-          size={[1.4, 1.85]}
-          position={[-0.3, 1.0, -0.2]}
-          rotation={[-0.08, 0.35, 0]}
-          lines={7}
-          accent={clay.deep}
-        >
-          <Drum
-            radius={0.17}
-            height={0.05}
-            position={[0.4, -0.62, 0.04]}
-            rotation={[Math.PI / 2, 0, 0]}
-            color={clay.gold}
-          />
-          <Fingerprint position={[-0.38, -0.6, 0.03]} scale={0.9} />
-        </Sheet>
+        <group position={[-0.3, 1.0, -0.2]}>
+          <Sway live={live} axis="y" amount={0.1} speed={0.6}>
+            <Sheet size={[1.4, 1.85]} rotation={[-0.08, 0.35, 0]} lines={7} accent={clay.deep}>
+              <Drum
+                radius={0.17}
+                height={0.05}
+                position={[0.4, -0.62, 0.04]}
+                rotation={[Math.PI / 2, 0, 0]}
+                color={clay.gold}
+              />
+              <Fingerprint position={[-0.38, -0.6, 0.03]} scale={0.9} />
+            </Sheet>
+          </Sway>
+        </group>
         <Phone position={[1.1, 0.07, 0.75]} rotation={[-Math.PI / 2, 0, -0.45]} scale={0.7}>
-          <Tick position={[0, 0.1, 0.02]} scale={0.9} rotation={[0, 0, 0]} />
+          <group position={[0, 0.1, 0.02]}>
+            <Bob live={live} amplitude={0.04} speed={2}>
+              <Tick scale={0.9} rotation={[0, 0, 0]} />
+            </Bob>
+          </group>
         </Phone>
       </group>
     ),
@@ -717,61 +786,102 @@ export const drawings = {
   inbox: {
     camera: { position: [2.4, 2.2, 5.2], target: [0.1, 1.1, 0], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <Phone position={[0, 1.05, 0]} rotation={[-0.06, 0.2, 0]}>
           <ChatScreen />
         </Phone>
-        <Bubble position={[-1.35, 1.75, -0.3]} rotation={[0, 0.4, 0.06]} color="#25A35A" />
-        <Bubble
-          position={[1.35, 1.95, -0.4]}
-          rotation={[0, -0.3, -0.05]}
-          color={clay.glow}
-          w={0.75}
-        />
-        <Envelope
-          position={[1.3, 0.75, 0.2]}
-          rotation={[0, -0.4, 0.08]}
-          scale={0.5}
-          sealColor={clay.evergreen}
-        />
+        {/* every channel drifts round the one record */}
+        <Bob live={live} amplitude={0.08} speed={1.1}>
+          <Bubble position={[-1.35, 1.75, -0.3]} rotation={[0, 0.4, 0.06]} color="#25A35A" />
+        </Bob>
+        <Bob live={live} amplitude={0.08} speed={1.1} phase={2}>
+          <Bubble
+            position={[1.35, 1.95, -0.4]}
+            rotation={[0, -0.3, -0.05]}
+            color={clay.glow}
+            w={0.75}
+          />
+        </Bob>
+        <group position={[1.3, 0.75, 0.2]}>
+          <Bob live={live} amplitude={0.06} speed={1.1} phase={4}>
+            <Sway live={live} axis="z" amount={0.1} speed={0.9}>
+              <Envelope rotation={[0, -0.4, 0.08]} scale={0.5} sealColor={clay.evergreen} />
+            </Sway>
+          </Bob>
+        </group>
       </group>
     ),
   },
   tenant: {
     camera: { position: [2.2, 2.0, 5.0], target: [0.1, 1.05, 0], fov: 32 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
-        <Phone position={[-0.2, 1.05, 0.2]} rotation={[-0.06, 0.32, 0.02]}>
-          <TenantScreen />
-        </Phone>
-        <Sheet
-          size={[0.9, 1.15]}
-          position={[1.15, 0.9, -0.35]}
-          rotation={[0.02, -0.35, 0.12]}
-          lines={4}
-        />
-        <Tick position={[1.3, 1.75, -0.2]} scale={0.6} rotation={[0, -0.3, 0]} />
+        <Float active={live} amplitude={0.04} speed={1.2}>
+          <Phone position={[-0.2, 1.05, 0.2]} rotation={[-0.06, 0.32, 0.02]}>
+            <TenantScreen />
+          </Phone>
+        </Float>
+        <Bob live={live} amplitude={0.06} speed={1.2} phase={1.5}>
+          <Sheet
+            size={[0.9, 1.15]}
+            position={[1.15, 0.9, -0.35]}
+            rotation={[0.02, -0.35, 0.12]}
+            lines={4}
+          />
+        </Bob>
+        <group position={[1.3, 1.75, -0.2]}>
+          <Bob live={live} amplitude={0.05} speed={1.2} phase={3}>
+            <Sway live={live} axis="y" amount={0.35} speed={1}>
+              <Tick scale={0.6} rotation={[0, -0.3, 0]} />
+            </Sway>
+          </Bob>
+        </group>
       </group>
     ),
   },
   vault: {
     camera: { position: [3.0, 3.1, 6.0], target: [-0.35, 0.45, 0.4], fov: 30 },
     floor: 'shadow',
-    render: () => (
+    render: (live) => (
       <group>
         <GroundPath from={[-2.4, 0.02, 1.7]} to={[-0.15, 0.02, 1.0]} dashes={6} />
-        <Coin position={[-1.85, 0.22, 1.53]} rotation={[0, 1.15, Math.PI / 2]} scale={1.15} />
-        <Coin position={[-0.95, 0.22, 1.25]} rotation={[0, 1.15, Math.PI / 2]} scale={1.15} />
+        {/* coins rolling along the path, straight into the owner's safe */}
+        {(
+          [
+            { at: 0.244, rest: [-1.85, 0.22, 1.53] },
+            { at: 0.644, rest: [-0.95, 0.22, 1.25] },
+          ] as const
+        ).map((coin) => (
+          <Glide
+            key={coin.at}
+            live={live}
+            from={[-2.4, 0.22, 1.7]}
+            to={[-0.15, 0.22, 1.0]}
+            at={coin.at}
+            rest={coin.rest}
+            period={4.5}
+          >
+            <group rotation={[0, 1.15, Math.PI / 2]} scale={1.15}>
+              <Spin live={live} speed={-5}>
+                <Coin rotation={[0, 0, 0]} />
+              </Spin>
+            </group>
+          </Glide>
+        ))}
         <Vault position={[0.55, 0, -0.1]} rotation={[0, 0.5, 0]} scale={1} doorOpen={0.35} />
       </group>
     ),
   },
 } satisfies Record<SceneName, SceneDrawing>;
 
-/** A soft shadow under the small object scenes, instead of a slab. */
-export function SceneFloor() {
+/**
+ * A soft shadow under the small object scenes, instead of a slab. Live, it is drawn a few times
+ * and then held: redrawn every frame it would cost three extra passes per scene, and the objects
+ * only bob a few centimetres above it.
+ */
+export function SceneFloor({ live = false }: { readonly live?: boolean }) {
   return (
     <ContactShadows
       position={[0, 0, 0]}
@@ -779,7 +889,8 @@ export function SceneFloor() {
       blur={2.6}
       far={3}
       opacity={0.42}
-      resolution={512}
+      resolution={live ? 256 : 512}
+      frames={live ? 3 : Infinity}
       color={clay.deep}
     />
   );

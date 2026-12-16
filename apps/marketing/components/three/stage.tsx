@@ -7,20 +7,33 @@ import type { SceneName } from './scene-meta';
 import { drawings, SceneFloor } from './scenes';
 
 /**
- * The stage every scene stands on: camera, light and renderer (ADR-021). The same stage draws
- * the live hero and photographs the stills, so the two always match.
+ * The stage the stills are photographed on (ADR-021 point 3, scripts/render-stills.mjs). The live
+ * canvas (live-canvas.tsx) uses the same lights and the same scene code, so a still and its live
+ * scene always match.
  */
 
-interface StageProps {
-  readonly scene: SceneName;
-  readonly live: boolean;
-  /** Called once the scene has drawn a few frames: the moment the still may give way. */
-  readonly onReady?: () => void;
-  /** Called if the device cannot keep up (ADR-021 point 2); the still takes over again. */
-  readonly onSlow?: () => void;
-  /** Stops drawing while the scene is off screen. */
-  readonly paused?: boolean;
-  readonly className?: string;
+/** Light for every scene: warm sun from the front right, a cool fill, a soft sky. */
+export function StageLights({ shadowMap }: { readonly shadowMap: number }) {
+  return (
+    <>
+      <hemisphereLight args={['#FFF4DE', '#8FB3A3', 1.25]} />
+      <directionalLight
+        position={[6, 11, 7]}
+        intensity={2.1}
+        color="#FFF1D6"
+        castShadow
+        shadow-mapSize={[shadowMap, shadowMap]}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={9}
+        shadow-camera-bottom={-9}
+        shadow-bias={-0.0004}
+        shadow-radius={6}
+      />
+      <directionalLight position={[-7, 4, -3]} intensity={0.45} color="#BFE3D8" />
+      <ambientLight intensity={0.18} color={clay.mintSoft} />
+    </>
+  );
 }
 
 function Aim({ target }: { readonly target: readonly [number, number, number] }) {
@@ -29,34 +42,6 @@ function Aim({ target }: { readonly target: readonly [number, number, number] })
     camera.lookAt(target[0], target[1], target[2]);
     camera.updateProjectionMatrix();
   }, [camera, target]);
-  return null;
-}
-
-/** Signals readiness after the first frames, and gives up if frames are too slow for too long. */
-function Watch({
-  onReady,
-  onSlow,
-}: {
-  readonly onReady?: () => void;
-  readonly onSlow?: () => void;
-}) {
-  const frames = useRef(0);
-  const elapsed = useRef(0);
-  const told = useRef(false);
-  const judged = useRef(false);
-  useFrame((_, delta) => {
-    frames.current += 1;
-    elapsed.current += delta;
-    if (!told.current && frames.current >= 3) {
-      told.current = true;
-      onReady?.();
-    }
-    // Two seconds in: fewer than 24 frames a second on average means this phone is struggling.
-    if (!judged.current && elapsed.current > 2) {
-      judged.current = true;
-      if (frames.current / elapsed.current < 24) onSlow?.();
-    }
-  });
   return null;
 }
 
@@ -70,7 +55,13 @@ function StillReady() {
   return null;
 }
 
-export function Stage({ scene, live, onReady, onSlow, paused = false, className }: StageProps) {
+export function Stage({
+  scene,
+  className,
+}: {
+  readonly scene: SceneName;
+  readonly className?: string;
+}) {
   const definition = drawings[scene];
   const { camera } = definition;
   const objectScene = 'floor' in definition && definition.floor === 'shadow';
@@ -79,37 +70,16 @@ export function Stage({ scene, live, onReady, onSlow, paused = false, className 
       className={className}
       flat
       shadows
-      dpr={live ? [1, 1.75] : 2}
-      frameloop={paused ? 'never' : 'always'}
-      gl={{
-        alpha: true,
-        antialias: true,
-        preserveDrawingBuffer: !live,
-        powerPreference: 'high-performance',
-      }}
+      dpr={2}
+      gl={{ alpha: true, antialias: true, preserveDrawingBuffer: true }}
       camera={{ position: [...camera.position], fov: camera.fov, near: 0.1, far: 100 }}
       aria-hidden
     >
       <Aim target={camera.target} />
-      <hemisphereLight args={['#FFF4DE', '#8FB3A3', 1.25]} />
-      <directionalLight
-        position={[6, 11, 7]}
-        intensity={2.1}
-        color="#FFF1D6"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={9}
-        shadow-camera-bottom={-9}
-        shadow-bias={-0.0004}
-        shadow-radius={6}
-      />
-      <directionalLight position={[-7, 4, -3]} intensity={0.45} color="#BFE3D8" />
-      <ambientLight intensity={0.18} color={clay.mintSoft} />
-      {definition.render(live)}
+      <StageLights shadowMap={2048} />
+      {definition.render(false)}
       {objectScene && <SceneFloor />}
-      {live ? <Watch onReady={onReady} onSlow={onSlow} /> : <StillReady />}
+      <StillReady />
     </Canvas>
   );
 }

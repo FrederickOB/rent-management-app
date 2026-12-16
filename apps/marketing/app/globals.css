@@ -179,14 +179,22 @@ body {
   opacity: 1;
 }
 
-/* The live scene fades in over its still once its first frame is drawn (components/hero-3d.tsx). */
-.scene-canvas {
-  opacity: 0;
-  transition: opacity var(--duration-slow) var(--ease-settle);
+/*
+ * A live scene is drawn by the one shared canvas, fixed over the page (components/three/
+ * live-canvas.tsx, z-index 40, under the header's 50). Once its scene has been drawn, the still
+ * under it steps back; it stays in the page for screen readers. Anything that must sit on top of
+ * a picture says so with .above-scenes.
+ */
+.scene-still {
+  transition: opacity var(--duration-fast) var(--ease-settle);
 }
 
-.scene-canvas[data-ready] {
-  opacity: 1;
+.scene-slot[data-live] > .scene-still {
+  opacity: 0;
+}
+
+.above-scenes {
+  z-index: 45;
 }
 
 /* The mobile menu fades down into place. */

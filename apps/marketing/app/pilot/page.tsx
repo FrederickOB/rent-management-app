@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { WhatsAppIcon } from '../../components/button';
-import { Illustration } from '../../components/illustration';
+import { SceneSlot } from '../../components/scene-slot';
 import { SiteFooter } from '../../components/site-footer';
 import { SiteHeader } from '../../components/site-header';
 import { pilot } from '../../content/pilot';
@@ -64,7 +64,7 @@ export default function PilotPage() {
             </div>
           </div>
           <div className="overflow-hidden rounded-[var(--radius-sheet)] bg-muted">
-            <Illustration name="step-register" sizes="(min-width: 1024px) 560px, 100vw" priority />
+            <SceneSlot name="step-register" sizes="(min-width: 1024px) 560px, 100vw" priority />
           </div>
         </section>
 
