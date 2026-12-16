@@ -47,7 +47,54 @@ test.describe('M17 marketing site', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3000);
     await expect(page.locator('canvas')).toHaveCount(0);
-    await expect(page.locator('[data-hero-scene="still"] img')).toBeVisible();
+    await expect(page.locator('[data-scene="hero"]:not([data-live]) img')).toBeVisible();
+  });
+
+  test('ADR-021 (amended 2026-12-16): every illustration comes alive through one canvas, and the still stays for screen readers', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Note the most canvases ever on the page, and which scenes went live. A runner drawing in
+    // software may be judged too slow and get its stills back, so this records what happened
+    // rather than waiting for a state that may already have passed.
+    await page.addInitScript(() => {
+      const seen = { canvases: 0, live: [] as string[] };
+      (window as unknown as { seen: typeof seen }).seen = seen;
+      new MutationObserver(() => {
+        const scenes = [...document.querySelectorAll('canvas')].filter((c) => !c.closest('h1'));
+        seen.canvases = Math.max(seen.canvases, scenes.length);
+        for (const el of document.querySelectorAll<HTMLElement>('[data-scene][data-live]'))
+          if (!seen.live.includes(el.dataset.scene!)) seen.live.push(el.dataset.scene!);
+      }).observe(document, { childList: true, subtree: true, attributes: true });
+    });
+    await page.goto('/?scene=live');
+    await page.waitForFunction(
+      () => (window as unknown as { seen: { live: string[] } }).seen.live.includes('hero'),
+      undefined,
+      { timeout: 15_000 },
+    );
+    await page.locator('[data-scene="problem-cash"]').scrollIntoViewIfNeeded();
+    // Further down, the scene comes alive too, unless this machine was judged too slow, in which
+    // case the canvas has gone and every still is back (ADR-021 point 2). Software WebGL on a CI
+    // runner can be either.
+    await page.waitForFunction(
+      () => {
+        const live = (window as unknown as { seen: { live: string[] } }).seen.live;
+        const gaveUp =
+          [...document.querySelectorAll('canvas')].every((c) => c.closest('h1')) &&
+          document.querySelector('[data-live]') === null;
+        return live.includes('problem-cash') || gaveUp;
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: { canvases: number } }).seen,
+    );
+    // One canvas for every scene (the hero title's particles have their own, inside the h1).
+    expect(seen.canvases).toBe(1);
+    // The still is never removed: its words stay in the page.
+    await expect(page.getByRole('img', { name: /Osu/ })).toHaveCount(1);
   });
 
   test('ADR-021 (amended 2026-12-16): the hero title gathers once, then is plain text with no canvas', async ({

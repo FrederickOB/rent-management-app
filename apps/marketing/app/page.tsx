@@ -1,6 +1,4 @@
 import { ButtonLink, Arrow } from '../components/button';
-import { Hero3D } from '../components/hero-3d';
-import { Illustration } from '../components/illustration';
 import { ParticleWords } from '../components/particle-words';
 import {
   PaidUntilCard,
@@ -11,6 +9,7 @@ import {
 import { SiteFooter } from '../components/site-footer';
 import { SiteHeader } from '../components/site-header';
 import { Steps } from '../components/steps';
+import { SceneSlot } from '../components/scene-slot';
 import {
   closing,
   faq,
@@ -132,8 +131,8 @@ export default function HomePage() {
             </div>
 
             <div className="relative">
-              <Hero3D sizes="(min-width: 1024px) 640px, 100vw" />
-              <PaymentCard className="absolute bottom-[4%] left-0 hidden md:block" />
+              <SceneSlot name="hero" sizes="(min-width: 1024px) 640px, 100vw" priority />
+              <PaymentCard className="above-scenes absolute bottom-[4%] left-0 hidden md:block" />
             </div>
           </div>
           <div className="relative border-t border-white/10">
@@ -151,7 +150,7 @@ export default function HomePage() {
             {problems.items.map((item) => (
               <article key={item.title}>
                 <div className={`overflow-hidden rounded-[var(--radius-card)] ${PANEL}`}>
-                  <Illustration name={item.scene} sizes="(min-width: 768px) 33vw, 100vw" />
+                  <SceneSlot name={item.scene} sizes="(min-width: 768px) 33vw, 100vw" />
                 </div>
                 <h3 className="font-display mt-5 text-lg" style={{ fontWeight: 500 }}>
                   {item.title}
@@ -171,7 +170,7 @@ export default function HomePage() {
                 steps={steps.items.map((s) => ({
                   title: s.title,
                   body: <p>{s.body}</p>,
-                  picture: <Illustration name={s.scene} sizes="(min-width: 1024px) 560px, 100vw" />,
+                  picture: <SceneSlot name={s.scene} sizes="(min-width: 1024px) 560px, 100vw" />,
                 }))}
               />
             </div>
@@ -198,7 +197,7 @@ export default function HomePage() {
                 <PaidUntilCard className="w-full max-w-64" />
               </div>
               <div className={`flex items-center ${PANEL}`}>
-                <Illustration name="paid-until" sizes="(min-width: 1024px) 420px, 100vw" />
+                <SceneSlot name="paid-until" sizes="(min-width: 1024px) 420px, 100vw" />
               </div>
             </article>
             <FeatureCard
@@ -269,7 +268,7 @@ export default function HomePage() {
               <p className="mt-8 text-sm text-hero-muted-foreground">{trust.footnote}</p>
             </div>
             <div className="reveal mx-auto w-full max-w-md overflow-hidden rounded-[var(--radius-sheet)] bg-primary-soft">
-              <Illustration name="vault" sizes="(min-width: 1024px) 448px, 100vw" />
+              <SceneSlot name="vault" sizes="(min-width: 1024px) 448px, 100vw" />
             </div>
           </div>
         </section>
@@ -305,7 +304,7 @@ export default function HomePage() {
             <div
               className={`order-2 overflow-hidden rounded-[var(--radius-sheet)] lg:order-1 ${PANEL}`}
             >
-              <Illustration name="tenant" sizes="(min-width: 1024px) 560px, 100vw" />
+              <SceneSlot name="tenant" sizes="(min-width: 1024px) 560px, 100vw" />
             </div>
             <div className="order-1 lg:order-2">
               <SectionTitle eyebrow={tenants.eyebrow} title={tenants.title} lead={tenants.lead} />
@@ -418,7 +417,7 @@ function FeatureCard({
       className={`flex flex-col overflow-hidden rounded-[var(--radius-sheet)] border border-border bg-card ${className}`}
     >
       <div className={PANEL}>
-        <Illustration name={scene} sizes="(min-width: 1024px) 400px, 100vw" />
+        <SceneSlot name={scene} sizes="(min-width: 1024px) 400px, 100vw" />
       </div>
       <div className="p-6">
         <h3 className="font-display text-lg" style={{ fontWeight: 500 }}>

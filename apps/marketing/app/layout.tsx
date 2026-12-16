@@ -8,6 +8,7 @@ import {
 } from '@rent/tokens';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { LiveScenes } from '../components/live-scenes';
 import { site } from '../site.config';
 import './globals.css';
 
@@ -83,7 +84,10 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
       <head>
         <style dangerouslySetInnerHTML={{ __html: tokens }} />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <LiveScenes />
+      </body>
     </html>
   );
 }

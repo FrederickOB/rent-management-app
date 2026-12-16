@@ -19,7 +19,7 @@ export default function ScenePage() {
   return (
     <div style={{ width, height, background: 'transparent' }}>
       <style>{'html,body{background:transparent!important}'}</style>
-      <Stage scene={name} live={false} />
+      <Stage scene={name} />
     </div>
   );
 }
