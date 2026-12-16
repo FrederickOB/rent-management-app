@@ -1,6 +1,7 @@
 import { ButtonLink, Arrow } from '../components/button';
 import { Hero3D } from '../components/hero-3d';
 import { Illustration } from '../components/illustration';
+import { ParticleWords } from '../components/particle-words';
 import {
   PaidUntilCard,
   PaymentCard,
@@ -103,7 +104,7 @@ export default function HomePage() {
                 className="arrive text-sm text-hero-muted-foreground"
                 style={{ '--i': 0 } as React.CSSProperties}
               >
-                {hero.eyebrow} · <span className="text-white">Pilot open</span>
+                {hero.eyebrow} · <ParticleWords text="Pilot open" className="text-white" />
               </p>
               <h1
                 className="font-display arrive text-balance mt-5 text-[2.125rem] leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.5rem]"

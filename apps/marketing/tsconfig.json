@@ -2,7 +2,14 @@
   "extends": "@rent/config/tsconfig/react.json",
   "compilerOptions": {
     "types": ["node"],
-    "plugins": [{ "name": "next" }]
+    "paths": {
+      "@/*": ["./*"]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mjs"],
   "exclude": ["node_modules", ".next", "out", "test-results", "playwright-report"]
